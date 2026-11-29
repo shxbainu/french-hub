@@ -115,6 +115,10 @@ for (let i = 0; i < 2000; i++) {
 assert.ok(seen('trap', /^sont$/));
 assert.ok(check({ lang: 'fr', answers: ['bruns', 'noirs'] }, 'noirs').ok);
 
+// 3B in the quiz: opposites use 3B pairs, and il est / c'est is a quiz part.
+assert.ok(seen('opp', /^(faibles?|méchante?s?|paresseu(x|se|ses)|antipathiques?|tristes?)$/));
+assert.ok(FR.SHEET.some(([t]) => t === 'cest'));
+
 console.log('ok');
 
 // Leçon 3B: forms from the sheet, professions, and the c'est / il est drill.

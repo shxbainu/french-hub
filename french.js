@@ -315,6 +315,7 @@
     ['trad', 'V', 'Traduction', 'Translate into French.', 5],
     ['gender', 'VI', 'Le genre des noms', 'Write un or une. Each of these is l’… with “the”, which hides the gender.', 6],
     ['trap', 'VII', 'Les pièges', 'Traps: hair colour or colour? les cheveux? bel or beaux? Fill in the blank.', 8],
+    ['cest', 'VIII', 'Il est ou c’est ?', 'Translate. A job with no adjective: Il / Elle est + job, or C’est un / une + job. With an adjective: only C’est un / une…', 5],
   ];
   const sayIt = (art, form, noun, pl, before) => (pl ? 'Ce sont ' : "C'est ") + art + ' ' + (before ? form + ' ' + noun : noun + ' ' + form) + '.';
   const kind = (n, pl) => n.sg + ' is ' + (n.g === 'f' ? 'feminine' : 'masculine') + (pl ? ' plural' : ' singular');
@@ -345,6 +346,7 @@
   const CALME = { id: 'calme', f: ['calme', 'calme', 'calmes', 'calmes'] }; // only ever the given word, opposite of nerveux
   const OPP = [['beau', 'laid'], ['jeune', 'vieux'], ['petit', 'grand'], ['heureux', 'malheureux'], ['calme', 'nerveux'],
     ['agréable', 'désagréable'], ['poli', 'impoli'], ['patient', 'impatient'], ['optimiste', 'pessimiste']];
+  const OPP3B = [['fort', 'faible'], ['gentil', 'méchant'], ['gentil', 'cruel'], ['sympathique', 'antipathique'], ['actif', 'paresseux'], ['heureux', 'triste']];
   // Traps: the mistakes the class sheet is built to catch, as fill-in-the-blanks.
   const CHEVEUX = 'Les cheveux is always masculine plural, whoever has the hair: ';
   const HAIRCOL = 'Hair colour is not colour: brown hair is châtain, a brown thing is marron. brun / châtain / blond / roux are only for hair and people.';
@@ -444,7 +446,8 @@
         return { topic: 'opp', word: y.id, ask: 'The opposite', show: 'Mes cheveux ne sont pas ' + x.f[2] + ', ils sont …', showLang: 'fr', lang: 'fr', answers: [y.f[2]],
           why: 'The opposite of ' + x.id + ' is ' + y.id + '. Les cheveux is masculine plural: ' + y.f[2] + '.', hint: 'Les cheveux: masculine plural.' };
       }
-      let [x, y] = pick(Math.random() < 0.8 ? OPP.slice(0, 5) : OPP.slice(5)); // the first 5 are the sheet's words
+      const r = Math.random(); // half from the 3A sheet's pairs, most of the rest from 3B, a few cognates
+      let [x, y] = pick(r < 0.5 ? OPP.slice(0, 5) : r < 0.85 ? OPP3B : OPP.slice(5));
       if (x !== 'calme' && Math.random() < 0.5) [x, y] = [y, x];
       const X = byId[x] || CALME, Y = byId[y], s1 = who([]), s2 = who(s1.name.split(' et '));
       return { topic: 'opp', word: Y.id, ask: 'The opposite', show: s1.name + s1.verb + X.f[s1.slot] + ', mais ' + s2.name + s2.verb + '…', showLang: 'fr', lang: 'fr', answers: [Y.f[s2.slot]],
