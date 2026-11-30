@@ -3,7 +3,7 @@
 French vocab + grammar practice for the user's class, built as a sibling of the Latin hub (github.com/shxbainu/latin-hub) but with its own look. Vanilla JS, no build step, no dependencies.
 
 - Repo: github.com/shxbainu/french-hub (public, push to `main` deploys).
-- GitHub Pages: https://shxbainu.github.io/french-hub/ (progress stays in that browser; Copy/Paste backup buttons in the sidebar move it).
+- GitHub Pages: https://shxbainu.github.io/french-hub/ ("Sync with GitHub" in the sidebar: the user pastes a classic token with only the `gist` scope once per device, saved at localStorage `frhub:ghtoken`; progress goes to a secret gist holding `french-hub-progress.json`, found by that filename, its id cached at `frhub:gist`. Newer `t` wins, and it pulls again when the tab regains focus).
 - Claude page (artifact): https://claude.ai/artifact/VECt1ZhzgoB1TwYkihLJCp, declared capabilities `db` + `user`. The user's main copy: progress syncs to their Claude account across devices. After every change, republish it with the Artifact tool: `file_path` = `index.html`, `files: {"french.js": "french.js"}`, `url` = the link above, no `capabilities` (keeps db + user).
 
 ## Commands
@@ -17,7 +17,7 @@ French vocab + grammar practice for the user's class, built as a sibling of the 
 - `.github/workflows/pages.yml`: runs tests, copies index.html + french.js, swaps `french.js?v=dev` for the commit SHA (cache-bust; Safari once paired a new page with a stale script), deploys.
 
 ## Progress: never lose it
-- Stored in `P = { words, topics, days, cards, t }` under localStorage `frhub:progress`, and inside Claude at db doc `data/users/<uid>/french-progress`. `save()` stamps `t`; on connect the newer copy (by `t`) wins.
+- Stored in `P = { words, topics, days, cards, t }` under localStorage `frhub:progress`, inside Claude at db doc `data/users/<uid>/french-progress`, and on GitHub Pages in the gist above. `save()` stamps `t`; on connect the newer copy (by `t`) wins.
 - Never rename these keys or the doc path, never change the shape of `P` destructively; add fields only. Learn saves each word's FSRS card as soon as it's answered in Recall (not at the summary).
 
 ## Decisions the user made
