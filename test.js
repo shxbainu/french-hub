@@ -137,4 +137,13 @@ for (let i = 0; i < 400; i++) {
 }
 for (let i = 0; i < 400; i++) assert.notEqual(Q.two().word && FR.byId[Q.two().word].group, 'job'); // jobs never used as adjectives
 
+// Endings guide: each word lands in the pattern its forms actually follow.
+const E = (id) => FR.endingOf(A[id]);
+for (const [id, fem, pl] of [['heureux', 'eux', 'sx'], ['jaloux', 'x', 'sx'], ['sportif', 'f', 'reg'], ['cruel', 'el', 'reg'], ['gentil', 'il', 'reg'],
+  ['italien', 'en', 'reg'], ['bon', 'on', 'reg'], ['fier', 'er', 'reg'], ['inquiet', 'et', 'reg'], ['gros', 's', 'sx'], ['long', 'g', 'reg'],
+  ['coiffeur', 'eur', 'reg'], ['beau', 'eau', 'eau'], ['petit', 'reg', 'reg'], ['jeune', 'same', 'reg'], ['marron', 'inv', 'inv'], ['châtain', 'inv', 'reg'],
+  ['vieux', 'irr', 'sx'], ['doux', 'irr', 'sx'], ['fou', 'irr', 'reg'], ['génial', 'reg', 'al'], ['anglais', 'reg', 'sx'], ['ingénieur', 'reg', 'reg']]) {
+  assert.deepEqual(E(id), { fem, pl }, id);
+}
+
 console.log('ok');

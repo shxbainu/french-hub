@@ -270,7 +270,7 @@ td.fr { font-size: 1.25rem; }
 </div>
 <script src="french.js?v=dev"></script>
 <script>
-const { LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
+const { FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
 const $main = document.getElementById('main');
 
@@ -419,9 +419,9 @@ function grammarAcc() {
 }
 
 /* ---------- navigation ---------- */
-const PAGES = { home: Home, vocab: Vocab, grammar: Grammar, sheet: Sheet, rules: Rules };
+const PAGES = { home: Home, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
-const NAV = [['home', 'Dashboard'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['rules', 'Rules']];
+const NAV = [['home', 'Dashboard'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['endings', 'Endings'], ['rules', 'Rules']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -693,7 +693,7 @@ function Learn(ids) {
     const all = frBoxes.concat(en);
     all.forEach((x, k) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); k < all.length - 1 ? all[k + 1].focus() : nextW(); } }));
     const card = h('div.qcard.meet', null,
-      h('div.chips', null, h('span.chip.accent', null, 'New word ' + (i + 1) + ' of ' + words.length), h('span.chip', null, GROUPS[a.group])),
+      h('div.chips', null, h('span.chip.accent', null, 'New word ' + (i + 1) + ' of ' + words.length), h('span.chip', null, GROUPS[a.group]), h('span.chip.warm', null, 'Pattern: ' + patternOf(a)[1])),
       h('div.word.fr', { lang: 'fr', style: 'margin-top:1rem' }, a.f[0], a.alt ? h('span.tag.warm', null, a.alt) : null),
       h('div.meaning', null, a.en.join(', ')),
       a.before ? beforeBox(a) : null,
@@ -892,6 +892,36 @@ function Sheet() {
     bar, h('div.stack', null, parts), h('div.row', { style: 'margin-top:1.2rem' }, checkBtn));
 }
 
+/* ---------- endings guide ---------- */
+// Every pattern for building the other forms, each with the words from the lessons that follow it.
+const patternOf = (a) => FEM.find((x) => x[0] === endingOf(a).fem);
+function Endings() {
+  const order = ['reg', 'same', 'eux', 'x', 'f', 'el', 'il', 'en', 'on', 'er', 'et', 's', 'g', 'eur', 'eau', 'irr', 'inv'];
+  const cards = (pats, key, slot) => h('div.rules', null, pats.map(([id, title, eg, note]) => {
+    const ws = ADJ.filter((a) => endingOf(a)[key] === id);
+    if (!ws.length) return null;
+    return h('section.panel.stack', null, h('h2', null, title), h('p.big', { lang: 'fr' }, eg), h('p.note', null, note),
+      h('div.words', { lang: 'fr' }, ws.map((a) => h('span', null, a.f[0] + ' → ' + a.f[slot]))),
+      h('button.btn.sm', { type: 'button', onclick: () => go('vocab', Review(shuffle(ws).slice(0, 15).map((a) => a.id), false)) }, 'Practise these (' + Math.min(15, ws.length) + ') →'));
+  }));
+  const el = h('div', null,
+    h('h1', null, 'Endings'),
+    h('p.lede', null, 'How to get every form from the masculine singular. Find the ending, follow the pattern. Each card lists the words from your lessons that follow it.'),
+    h('section.panel', null, h('h2', null, 'The short version'),
+      h('div.scroll', null, h('table', null, h('tbody', null, [
+        ['Feminine', 'Add -e, unless it already ends in -e. Then check the special endings below.'],
+        ['Masculine plural', 'Add -s, unless it already ends in -s or -x. -al → -aux, -eau → -eaux.'],
+        ['Feminine plural', 'Feminine + s, always (heureuse → heureuses, belle → belles).'],
+        ['Never changes', 'marron, in every form.'],
+      ].map(([a, b]) => h('tr', null, h('td', null, h('b', null, a)), h('td', null, b))))))),
+    h('h2', { style: 'margin-top:1.8rem' }, 'Masculine → feminine'),
+    cards(order.map((id) => FEM.find((x) => x[0] === id)), 'fem', 1),
+    h('h2', { style: 'margin-top:1.8rem' }, 'Singular → masculine plural'),
+    cards(PLURAL, 'pl', 2));
+  [...el.querySelectorAll('section.panel')].forEach((c, i) => fadeUp(c, 30 * i));
+  return el;
+}
+
 /* ---------- rules ---------- */
 const ex = (pairs) => h('div.ex', null, pairs.flatMap(([en, fr]) => [h('div.en-ex.muted', null, en), h('div.fr', { lang: 'fr' }, fr)]));
 const card = (title, ...kids) => h('section.panel', null, h('h2', null, title), ...kids);
@@ -910,7 +940,8 @@ const RULES = {
       ['-er → -ère', 'fier, fière'], ['-on → -onne', 'bon, bonne'], ['-g → -gue', 'long, longue'], ['-s doubles', 'gros, grosse'],
       ['-eau → -elle', 'beau, belle · nouveau, nouvelle'], ['-en → -enne', 'italien, italienne · coréen, coréenne'], ['-al → -aux', 'amical, amicaux (fem. amicales)'], ['others', 'vieux, vieille · roux, rousse'],
     ].map(([p, e]) => h('tr', null, h('td', null, p), h('td.fr', { lang: 'fr' }, e)))))),
-    h('p.note', null, 'Many English adjectives in -ous are -eux in French: curious → curieux, nervous → nerveux. -x words don’t add -s in the plural: heureux, gros, vieux.')),
+    h('p.note', null, 'Many English adjectives in -ous are -eux in French: curious → curieux, nervous → nerveux. -x words don’t add -s in the plural: heureux, gros, vieux.'),
+    h('button.btn.ghost.sm', { type: 'button', onclick: () => go('endings') }, 'Full endings guide →')),
   bel: () => card('bel, nouvel, vieil',
     h('p', null, 'Three adjectives have a second masculine singular form, used before a vowel or silent h.'),
     ex([['a new book', 'un nouveau livre'], ['a new friend', 'un nouvel ami'], ['a beautiful high school', 'un beau lycée'], ['a handsome man', 'un bel homme (h muet)'], ['an old backpack', 'un vieux sac à dos'], ['an old bird', 'un vieil oiseau']]),

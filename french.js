@@ -467,6 +467,39 @@
         answers: [subj + ' ' + verb + ' les cheveux ' + len.f[2] + ' et ' + col.f[2] + '.'], why: 'Les cheveux is always masculine plural: ' + len.f[2] + ', ' + col.f[2] + '. Both go after, joined by et.', hint: HINT.hair };
     },
   });
+  // Endings guide: how the masculine singular turns into the other forms. Checked in order, first match wins,
+  // and every pattern is tested against the real forms, so a word only lands where its forms actually fit.
+  // [id, title, example, note, test(m, f)]
+  const cut = (w, n) => w.slice(0, w.length - n);
+  const FEM = [
+    ['same', 'Ends in -e: no change', 'jeune → jeune', 'Already ends in -e, so no extra -e.', (m, f) => f === m && m.endsWith('e')],
+    ['inv', 'Never changes', 'marron → marron', 'These keep one form for masculine and feminine.', (m, f) => f === m],
+    ['eux', '-eux → -euse', 'heureux → heureuse', 'English -ous is often French -eux: curious → curieux, nervous → nerveux.', (m, f) => m.endsWith('eux') && f === cut(m, 1) + 'se'],
+    ['x', '-x → -se', 'jaloux → jalouse', 'Careful: doux → douce and roux → rousse are irregular.', (m, f) => m.endsWith('x') && f === cut(m, 1) + 'se'],
+    ['f', '-f → -ve', 'sportif → sportive', 'The f softens to v.', (m, f) => m.endsWith('f') && f === cut(m, 1) + 've'],
+    ['el', '-el → -elle', 'cruel → cruelle', 'Double the l, then -e.', (m, f) => m.endsWith('el') && f === m + 'le'],
+    ['il', '-il → -ille', 'gentil → gentille', 'Double the l, then -e.', (m, f) => m.endsWith('il') && f === m + 'le'],
+    ['en', '-en → -enne', 'italien → italienne', 'Double the n, then -e. Most nationalities and jobs in -ien.', (m, f) => m.endsWith('en') && f === m + 'ne'],
+    ['on', '-on → -onne', 'bon → bonne', 'Double the n, then -e.', (m, f) => m.endsWith('on') && f === m + 'ne'],
+    ['er', '-er → -ère', 'fier → fière', 'Add -e and put a grave accent on the e before the r.', (m, f) => m.endsWith('er') && f === cut(m, 2) + 'ère'],
+    ['et', '-et → -ète', 'inquiet → inquiète', 'Add -e and put a grave accent on the e before the t.', (m, f) => m.endsWith('et') && f === cut(m, 2) + 'ète'],
+    ['s', '-s → -sse', 'gros → grosse', 'Only a few: most -s words just add -e (anglais → anglaise, mauvais → mauvaise).', (m, f) => m.endsWith('s') && f === m + 'se'],
+    ['g', '-g → -gue', 'long → longue', 'Add -ue so the g stays hard.', (m, f) => m.endsWith('g') && f === m + 'ue'],
+    ['eur', '-eur → -euse', 'coiffeur → coiffeuse', 'Careful: ingénieur → ingénieure just adds -e.', (m, f) => m.endsWith('eur') && f === cut(m, 1) + 'se'],
+    ['eau', '-eau → -elle', 'beau → belle', 'Also bel / nouvel before a vowel in the masculine.', (m, f) => m.endsWith('eau') && f === cut(m, 3) + 'elle'],
+    ['reg', 'Regular: + e', 'petit → petite', 'Most adjectives: just add -e.', (m, f) => f === m + 'e'],
+    ['irr', 'Irregular: learn by heart', 'vieux → vieille', 'No pattern to follow.', () => true],
+  ];
+  const PLURAL = [
+    ['inv', 'Never changes', 'marron → marron', 'Not even in the plural: des chats marron.', (m, p, a) => a.f.every((x) => x === m)],
+    ['sx', 'Ends in -s or -x: no change', 'heureux → heureux', 'Already ends in -s or -x, so no extra -s (masculine plural only; the feminine still adds -s: heureuses).', (m, p) => p === m && /[sx]$/.test(m)],
+    ['al', '-al → -aux', 'génial → géniaux', 'Masculine plural only: the feminine is regular (géniales, amicales).', (m, p) => m.endsWith('al') && p === cut(m, 2) + 'aux'],
+    ['eau', '-eau → -eaux', 'beau → beaux', 'Add -x, not -s.', (m, p) => m.endsWith('eau') && p === m + 'x'],
+    ['reg', 'Regular: + s', 'petit → petits', 'Most adjectives: just add -s. The feminine plural is almost always feminine + s.', (m, p) => p === m + 's'],
+    ['irr', 'Other', 'homme d’affaires → hommes d’affaires', 'In a two-word name, the first word takes the -s.', () => true],
+  ];
+  const endingOf = (a) => ({ fem: FEM.find((x) => x[4](a.f[0], a.f[1], a))[0], pl: PLURAL.find((x) => x[4](a.f[0], a.f[2], a))[0] });
+
   function question(topics, words) { focus = words || []; return Q[pick(topics)](); }
 
   // Answer checking: case, spacing and apostrophes don't matter. In French, accents do: "fiere" for "fière" is wrong,
@@ -519,7 +552,7 @@
     return c;
   }
 
-  const api = { LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  const api = { FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();
