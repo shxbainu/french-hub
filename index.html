@@ -681,6 +681,15 @@ function Learn(ids) {
     frBoxes.forEach((x, k) => x.addEventListener('input', () => mark(x, check({ lang: 'fr', answers: [forms[k][1]] }, x.value).ok)));
     en.addEventListener('input', () => mark(en, check({ lang: 'en', answers: a.en }, en.value).ok));
     const nextW = () => { if (i < words.length - 1) { i++; meet(1); } else match(); };
+    // Already known: skip it here and schedule its first review about two weeks out (two "easy" grades), not 10 minutes.
+    const knowIt = (w) => {
+      const now = Date.now();
+      P.cards[w.id] = review(review(null, 4, now), 4, now); save(); renderNav();
+      words.splice(i, 1);
+      if (!words.length) return go('vocab');
+      if (i >= words.length) return match();
+      meet(1);
+    };
     const all = frBoxes.concat(en);
     all.forEach((x, k) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); k < all.length - 1 ? all[k + 1].focus() : nextW(); } }));
     const card = h('div.qcard.meet', null,
@@ -697,7 +706,8 @@ function Learn(ids) {
       accentKeys(),
       h('div.row', { style: 'margin-top:1rem' },
         h('button.btn.primary', { type: 'button', onclick: nextW }, i < words.length - 1 ? 'Next word →' : 'Match them up →'),
-        i ? h('button.btn', { type: 'button', onclick: () => { i--; meet(-1); } }, 'Back') : null));
+        i ? h('button.btn', { type: 'button', onclick: () => { i--; meet(-1); } }, 'Back') : null,
+        h('button.btn.ghost', { type: 'button', style: 'margin-left:auto', onclick: () => knowIt(a) }, '✓ I already know this')));
     wrap.replaceChildren(Steps('Meet'), card);
     anim(card, [{ opacity: 0, transform: 'translateX(' + 40 * dir + 'px)' }, { opacity: 1, transform: 'none' }], 300);
     setTimeout(() => frBoxes[0].focus(), 40);

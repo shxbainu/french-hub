@@ -119,7 +119,8 @@ assert.ok(check({ lang: 'fr', answers: ['bruns', 'noirs'] }, 'noirs').ok);
 assert.ok(seen('opp', /^(faibles?|méchante?s?|paresseu(x|se|ses)|antipathiques?|tristes?)$/));
 assert.ok(FR.SHEET.some(([t]) => t === 'cest'));
 
-console.log('ok');
+// "I already know this": two easy grades put the first review well over a week out.
+{ const k = FR.review(FR.review(null, 4, t0), 4, t0); assert.ok(k.state === 'review' && k.due - t0 > 7 * FR.DAY, String((k.due - t0) / FR.DAY)); }
 
 // Leçon 3B: forms from the sheet, professions, and the c'est / il est drill.
 assert.deepEqual(FR.byId.génial.f, ['génial', 'géniale', 'géniaux', 'géniales']);
@@ -132,6 +133,8 @@ assert.deepEqual(FR.byId.médecin.f, ['médecin', 'médecin', 'médecins', 'méd
 for (let i = 0; i < 400; i++) {
   const x = Q.cest();
   if (x.answers.length === 1) assert.ok(/^C'est (un|une) /.test(x.answers[0]), x.answers[0]); // with an adjective: only c'est
-  if (x.word === 'médecin') assert.ok(!x.answers.some((a) => a.includes('une ')), 'médecin stays masculine');
+  if (x.word === 'médecin') assert.ok(!x.answers.some((a) => /\bune /.test(a)), 'médecin stays masculine: ' + x.answers);
 }
 for (let i = 0; i < 400; i++) assert.notEqual(Q.two().word && FR.byId[Q.two().word].group, 'job'); // jobs never used as adjectives
+
+console.log('ok');
