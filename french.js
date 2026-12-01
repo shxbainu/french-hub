@@ -552,7 +552,24 @@
     return c;
   }
 
-  const api = { FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  // Two saves of the same progress (two devices) → one, keeping the most of each:
+  // a word's latest review, the bigger count for each word/topic stat and each day.
+  const SYNCED = { cards: (c) => c.last || 0, words: (w) => w.n || 0, topics: (w) => w.n || 0, days: (n) => n || 0 };
+  function mergeP(a, b) {
+    a = a || {}; b = b || {};
+    const out = { ...b, ...a, t: Math.max(a.t || 0, b.t || 0) };
+    for (const [k, score] of Object.entries(SYNCED)) {
+      out[k] = {};
+      for (const x of [a[k] || {}, b[k] || {}]) for (const id in x) if (!(id in out[k]) || score(x[id]) > score(out[k][id])) out[k][id] = x[id];
+    }
+    return out;
+  }
+  const sameP = (a, b) => Object.keys(SYNCED).every((k) => {
+    const x = (a && a[k]) || {}, y = (b && b[k]) || {};
+    return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
+  });
+
+  const api = { mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();

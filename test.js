@@ -146,4 +146,15 @@ for (const [id, fem, pl] of [['heureux', 'eux', 'sx'], ['jaloux', 'x', 'sx'], ['
   assert.deepEqual(E(id), { fem, pl }, id);
 }
 
+// Sync: two devices' saves merge, nothing either one did is lost.
+{
+  const phone = { t: 5, cards: { beau: { last: 10, due: 99 }, grand: { last: 3 } }, words: { beau: { n: 4, r: 3, s: 1 } }, topics: { fix: { n: 2, r: 1 } }, days: { '2026-12-01': 7 } };
+  const laptop = { t: 9, cards: { grand: { last: 8 }, petit: { last: 1 } }, words: { beau: { n: 2, r: 2, s: 2 } }, topics: { fix: { n: 5, r: 5 } }, days: { '2026-12-01': 3, '2026-11-30': 4 } };
+  const m = FR.mergeP(phone, laptop);
+  assert.deepEqual(Object.keys(m.cards).sort(), ['beau', 'grand', 'petit']);
+  assert.equal(m.cards.grand.last, 8); assert.equal(m.words.beau.n, 4); assert.equal(m.topics.fix.n, 5);
+  assert.equal(m.days['2026-12-01'], 7); assert.equal(m.days['2026-11-30'], 4); assert.equal(m.t, 9);
+  assert(FR.sameP(m, FR.mergeP(laptop, phone))); assert(!FR.sameP(m, phone)); assert(FR.sameP(FR.mergeP(phone, null), phone));
+}
+
 console.log('ok');

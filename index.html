@@ -268,6 +268,9 @@ td.fr { font-size: 1.25rem; }
   </aside>
   <main id="main"></main>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
 <script>
 const { FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
@@ -333,84 +336,66 @@ const P = Object.assign({ words: {}, topics: {}, days: {}, cards: {} }, store.ge
 P.cards ||= {};
 const save = () => { P.t = Date.now(); store.set('progress', P); cloudPush(); };
 
-/* ---------- account sync: inside Claude's page, progress follows your Claude account (like the Latin hub) ---------- */
-let cloud = null, cloudName = '', syncState = 'local', pushT = 0;
+/* ---------- account sync: website → your Google account (Firebase); inside Claude's page → your Claude account ---------- */
+let cloud = null, cloudName = '', syncState = 'local', pushT = 0, busy = null;
 const copyP = () => JSON.parse(JSON.stringify(P));
+function replaceP(d) { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, { words: {}, topics: {}, days: {}, cards: {} }, JSON.parse(JSON.stringify(d))); store.set('progress', P); }
+// Pull, merge with this browser, push back: two devices never erase each other.
+// shortcut: a save landing between our get and set can still be lost; use a transaction if that ever bites.
+function sync() {
+  if (!cloud) return Promise.resolve();
+  if (busy) return busy.then(sync);
+  syncState = 'saving'; renderNav();
+  const ref = cloud;
+  busy = (async () => {
+    const snap = await ref.get();
+    const remote = snap.exists ? snap.data() : null;
+    const m = FR.mergeP(P, remote);
+    if (!FR.sameP(m, P)) { replaceP(m); if (onPage) go(current); }
+    if (!remote || !FR.sameP(m, remote)) await ref.set(copyP());
+    syncState = 'saved';
+  })().catch(() => { syncState = 'error'; }).finally(() => { busy = null; renderNav(); });
+  return busy;
+}
 function cloudPush(now) {
   if (!cloud) return;
-  syncState = 'saving';
   clearTimeout(pushT);
-  const send = () => { pushT = 0; cloud.set(copyP()).then(() => { syncState = 'saved'; renderNav(); }, () => { syncState = 'error'; renderNav(); }); };
-  if (now) send(); else pushT = setTimeout(send, 600);
+  if (now) { pushT = 0; sync(); } else pushT = setTimeout(() => { pushT = 0; sync(); }, 1500);
 }
-function replaceP(d) { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, { words: {}, topics: {}, days: {}, cards: {} }, JSON.parse(JSON.stringify(d))); store.set('progress', P); }
-// Shared by both backends: the newer copy (by t) wins.
-async function attach(ref) {
-  const snap = await ref.get();
-  cloud = ref;
-  const remote = snap.exists ? snap.data() : null;
-  if (remote && (remote.t || 0) > (P.t || 0)) { replaceP(remote); syncState = 'saved'; if (onPage) go(current); }
-  else if (P.t && (!remote || remote.t !== P.t)) cloudPush(true); // this browser is newer
-  else syncState = 'saved';
-  renderNav();
-}
+function attach(ref) { cloud = ref; return sync(); }
+const FIREBASE = { apiKey: 'AIzaSyDMjLl65Jf0YLra4TQk3GaW8lssjdGcujQ', authDomain: 'study-hubs-shxba.firebaseapp.com', projectId: 'study-hubs-shxba', storageBucket: 'study-hubs-shxba.firebasestorage.app', messagingSenderId: '716443763660', appId: '1:716443763660:web:6a0322f9d2537806549369' };
+let fbUser = null;
 async function connect() {
-  try {
-    if (window.claude && window.claude.use) {
+  if (window.claude && window.claude.use) {
+    try {
       const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
       const uid = db && user ? await user.id() : null;
-      if (uid) { cloudName = 'your Claude account'; return await attach(db.doc('data/users/' + uid + '/french-progress')); }
-    }
-    const token = store.get('ghtoken', null);
-    if (token) { cloudName = 'GitHub'; await attach(gistCloud(token)); }
-  } catch (e) { syncState = e === 401 ? 'badtoken' : 'error'; renderNav(); }
-}
-/* GitHub Pages copy: progress lives in a secret gist on your GitHub account, so every device that has the token shares it. */
-const GISTS = 'https://api.github.com/gists', GFILE = 'french-hub-progress.json';
-function gistCloud(token) {
-  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
-  const api = async (url, opts) => { const r = await fetch(url, { cache: 'no-store', ...opts, headers }); if (!r.ok) throw r.status; return r.json(); };
-  const body = (d) => JSON.stringify({ description: 'French Hub progress (do not delete)', public: false, files: { [GFILE]: { content: JSON.stringify(d) } } });
-  let id = store.get('gist', null);
-  async function find() {
-    if (id) return id;
-    for (let page = 1; page <= 10; page++) {
-      const list = await api(GISTS + '?per_page=100&page=' + page);
-      const g = list.find((x) => x.files && x.files[GFILE]);
-      if (g) { store.set('gist', g.id); return (id = g.id); }
-      if (list.length < 100) break;
-    }
-    return null;
+      if (uid) { cloudName = 'your Claude account'; return attach(db.doc('data/users/' + uid + '/french-progress')); }
+    } catch (e) { syncState = 'error'; renderNav(); }
+    return;
   }
-  return {
-    async get() {
-      if (!(await find())) return { exists: false };
-      const f = (await api(GISTS + '/' + id)).files[GFILE];
-      const text = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content;
-      return { exists: true, data: () => JSON.parse(text) };
-    },
-    async set(d) {
-      if (await find()) return api(GISTS + '/' + id, { method: 'PATCH', body: body(d) });
-      const g = await api(GISTS, { method: 'POST', body: body(d) });
-      store.set('gist', (id = g.id));
-    },
-  };
+  if (!window.firebase) return; // offline or the script was blocked: this browser still saves
+  firebase.initializeApp(FIREBASE);
+  firebase.auth().onAuthStateChanged((u) => {
+    fbUser = u;
+    if (u) { cloudName = 'your Google account'; attach(firebase.firestore().doc('users/' + u.uid + '/progress/french')); }
+    else { cloud = null; syncState = 'local'; renderNav(); }
+  });
 }
-// Coming back to the tab picks up what you did on another device.
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud && onPage && !pushT) attach(cloud).catch(() => {}); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) cloudPush(true); });
-const SYNC = () => ({ saved: '✓ Saved to ' + cloudName, saving: 'Saving…', error: 'Couldn’t reach ' + (cloudName || 'GitHub') + '. Saved here; it’ll retry.', badtoken: 'GitHub token didn’t work. Turn sync on again.', local: 'Saved in this browser only' })[syncState];
-function githubButtons() {
-  if (cloud) return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => {
-    if (!confirm('Stop syncing this browser with GitHub? Your progress stays here and in the gist.')) return;
-    store.set('ghtoken', null); store.set('gist', null); cloud = null; syncState = 'local'; renderNav();
-  } }, 'Stop GitHub sync'));
-  return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => {
-    if (!store.get('ghtoken', null)) window.open('https://github.com/settings/tokens/new?scopes=gist&description=French%20Hub%20sync', '_blank', 'noopener');
-    const t = (prompt('Turn on sync: on the GitHub tab that just opened, set Expiration to "No expiration", click Generate token, then paste it here. (Only the "gist" box needs to be ticked.)') || '').trim();
-    if (!t) return;
-    store.set('ghtoken', t); store.set('gist', null); syncState = 'saving'; renderNav(); connect();
-  } }, 'Sync with GitHub'));
+// Coming back to the tab picks up what you did on another device; leaving it sends what's pending.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloud && onPage) sync();
+  if (document.visibilityState === 'hidden' && pushT) cloudPush(true);
+});
+const SYNC = () => ({ saved: '✓ Synced to ' + cloudName, saving: 'Syncing…', error: 'Couldn’t reach ' + (cloudName || 'the cloud') + '. Saved here; it’ll retry.', local: 'Saved in this browser only' })[syncState];
+function accountButtons() {
+  if (!window.firebase || cloudName === 'your Claude account') return null;
+  if (fbUser) return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.ghost.sm', { type: 'button', title: fbUser.email || '', onclick: () => {
+    if (confirm('Sign out? Your progress stays saved in your Google account and in this browser.')) firebase.auth().signOut();
+  } }, 'Sign out'));
+  return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.sm', { type: 'button', onclick: () => {
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Sign-in didn’t work: ' + (e.message || e.code)); });
+  } }, 'Sign in with Google to sync'));
 }
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function record(q, ok) {
@@ -464,7 +449,7 @@ function renderNav() {
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   document.getElementById('side-foot').replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' words learned'), meter((l / ADJ.length) * 100),
-    h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), cloudName === 'your Claude account' ? null : githubButtons());
+    h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons());
 }
 function go(page, view) {
   page = OLD[page] || page;
