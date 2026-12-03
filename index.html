@@ -417,6 +417,8 @@ function unrecord(q) { // "I was correct": turn the last miss into a hit
 const learned = (id) => !!P.cards[id];
 const dueWords = (now = Date.now()) => ADJ.filter((a) => P.cards[a.id] && P.cards[a.id].due <= now).sort((a, b) => P.cards[a.id].due - P.cards[b.id].due);
 const newWords = () => ADJ.filter((a) => !learned(a.id));
+// The next 5 to learn: a random 5 from every lesson (default), or in list order.
+const nextGroup = () => (store.get('shuffle', true) ? shuffle(newWords()) : newWords()).slice(0, 5).map((a) => a.id);
 const nextDue = () => Math.min(...ADJ.map((a) => (P.cards[a.id] ? P.cards[a.id].due : Infinity)));
 const trouble = () => ADJ.filter((a) => { const w = P.words[a.id]; return w && w.n && (w.s === 0 || (w.n >= 3 && w.r / w.n < 0.6)); });
 function dayStreak() {
@@ -675,13 +677,15 @@ function Vocab() {
     tabs, body);
 }
 function LearnTab() {
-  const group = newWords().slice(0, 5);
+  const group = nextGroup().map((id) => byId[id]);
   if (!group.length) return h('section.panel', null, h('h2', null, 'Every word is learned'), h('p', null, 'Keep them fresh with reviews. They come back just before you’d forget them.'), h('button.btn.primary', { type: 'button', onclick: () => { store.set('vtab', 'review'); go('vocab'); } }, 'Go to review'));
   return h('section.panel.stack', null,
     h('h2', null, 'Next 5 words'),
     h('div.words', { lang: 'fr' }, group.map((a) => h('span', null, a.f[0]))),
     h('p.note', null, 'Groups of 5: meet each word and copy out all its forms, match them up, then recall the meaning and every form. Words you miss come back until you get them.'),
-    h('button.btn.primary', { type: 'button', onclick: () => go('vocab', Learn(group.map((a) => a.id))) }, 'Start learning →'));
+    h('div.row', null, h('button.btn.primary', { type: 'button', onclick: () => go('vocab', Learn(group.map((a) => a.id))) }, 'Start learning →'),
+      h('label.row', { style: 'gap:0.4rem;font-weight:600;cursor:pointer' }, h('input', { type: 'checkbox', checked: store.get('shuffle', true), onchange: (e) => { store.set('shuffle', e.target.checked); go('vocab'); } }), 'Shuffle order'),
+      store.get('shuffle', true) ? h('button.btn.ghost.sm', { type: 'button', onclick: () => go('vocab') }, '↻ Different 5') : null));
 }
 const beforeBox = () => h('div.before-box', null, 'Goes ', h('b', null, 'before'), ' the noun');
 function Steps(on) {
@@ -776,7 +780,7 @@ function Learn(ids) {
         if (!got.length) return null;
         return h('div', null, h('div.words', { lang: 'fr' }, got.map((a) => h('span', { style: missed[a.id] ? 'border-color:rgb(var(--warm)/.5);color:rgb(var(--warm))' : '' }, a.f[0] + (missed[a.id] ? ' · comes back sooner' : '')))),
           h('p.note', null, 'Learned. The first review is in about 10 minutes, the gap that makes words stick.'),
-          newWords().length ? h('button.btn', { type: 'button', onclick: () => go('vocab', Learn(newWords().slice(0, 5).map((x) => x.id))) }, 'Learn the next ' + Math.min(5, newWords().length) + ' →') : null);
+          newWords().length ? h('button.btn', { type: 'button', onclick: () => go('vocab', Learn(nextGroup())) }, 'Learn the next ' + Math.min(5, newWords().length) + ' →') : null);
       },
     }));
   }
@@ -1068,7 +1072,7 @@ function Home() {
         h('section.panel', null, h('h2', null, 'Next up'),
           h('div.actions', null,
             due.length ? act('Review ' + Math.min(20, due.length) + ' due words', () => go('vocab', Review(due.slice(0, 20).map((a) => a.id), true)), true) : null,
-            fresh.length ? act('Learn the next ' + Math.min(5, fresh.length) + ' words', () => go('vocab', Learn(fresh.slice(0, 5).map((a) => a.id))), !due.length) : null,
+            fresh.length ? act('Learn the next ' + Math.min(5, fresh.length) + ' words', () => go('vocab', Learn(nextGroup())), !due.length) : null,
             act('Take a quiz (like the class handouts)', () => go('sheet'), !due.length && !fresh.length),
             nextG ? act((untried ? 'Grammar, try: ' : 'Grammar, weakest: ') + nextG[1], () => startGrammar([nextG[0]], 10)) : null,
             tr.length ? act('Practise trouble words (' + tr.length + ')', () => go('vocab', Review(tr.map((a) => a.id), false))) : null),
