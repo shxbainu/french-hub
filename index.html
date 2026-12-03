@@ -61,6 +61,9 @@ nav .badge { margin-left: auto; background: #e03a4a; color: #fff; border-radius:
 .side-foot { margin-top: auto; padding: 0.9rem 0.8rem; border-radius: 0.5rem; background: rgb(255 255 255 / 0.06); font-size: 0.88rem; }
 .side-foot .meter { background: rgb(255 255 255 / 0.15); margin-top: 0.5rem; }
 .side-foot .meter i { background: #fff; }
+.side-foot .btn { width: 100%; white-space: nowrap; background: #fff; border-color: transparent; color: rgb(var(--side)); }
+.side-foot .btn.ghost { background: rgb(255 255 255 / 0.1); color: rgb(var(--side-ink)); }
+.side-foot .btn:hover:not(:disabled) { border-color: transparent; }
 main { flex: 1; min-width: 0; padding: 2.25rem 2.75rem 4.5rem; }
 h1 { font: 700 2.9rem/1.05 'Cormorant Garamond', Georgia, serif; margin: 0 0 0.5rem; color: rgb(var(--navy)); }
 h2 { font: 700 1.5rem/1.2 'Cormorant Garamond', Georgia, serif; margin: 0 0 0.65rem; color: rgb(var(--navy)); }
@@ -395,7 +398,7 @@ function accountButtons() {
   } }, 'Sign out'));
   return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.sm', { type: 'button', onclick: () => {
     firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Sign-in didn’t work: ' + (e.message || e.code)); });
-  } }, 'Sign in with Google to sync'));
+  } }, 'Sign in with Google'));
 }
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function record(q, ok) {
