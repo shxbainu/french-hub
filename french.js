@@ -151,10 +151,11 @@
   const GRAMMAR = [
     ['sent', 'Sentences'], ['phrase', 'Write the phrase'], ['place', 'Before or after the noun?'],
     ['bel', 'bel, nouvel, vieil'], ['de', 'de or des?'], ['hair', 'Hair'], ['gender', 'Noun gender (l’ words)'], ['trap', 'Traps'], ['cest', 'Il est or c’est? (jobs)'],
+    ['num', 'Numbers 60 – 1,000,000'], ['numop', 'Operations (plus, moins, fois…)'],
   ];
   const TOPICS = VOCAB.concat(GRAMMAR);
   // Which rule cards to show beside each grammar drill (ids of the cards on the Rules page).
-  const RULE_OF = { sent: ['agree', 'before'], phrase: ['before', 'agree'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair'], gender: ['gender'], trap: ['colors', 'hair'], cest: ['cest'] };
+  const RULE_OF = { sent: ['agree', 'before'], phrase: ['before', 'agree'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair'], gender: ['gender'], trap: ['colors', 'hair'], cest: ['cest'], num: ['num'], numop: ['num'] };
 
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // focus: word ids to drill (trouble words); falls back to every word when none fit the question.
@@ -316,6 +317,8 @@
     ['gender', 'VI', 'Le genre des noms', 'Write un or une. Each of these is l’… with “the”, which hides the gender.', 6],
     ['trap', 'VII', 'Les pièges', 'Traps: hair colour or colour? les cheveux? bel or beaux? Fill in the blank.', 8],
     ['cest', 'VIII', 'Il est ou c’est ?', 'Translate. A job with no adjective: Il / Elle est + job, or C’est un / une + job. With an adjective: only C’est un / une…', 5],
+    ['num', 'IX', 'Les numéros', 'Write it out in French (or in numbers). Watch the hyphens, et, and the -s on vingt / cent.', 6],
+    ['numop', 'X', 'Opérations', 'Say the operation in French: plus, moins, fois, divisé par… font…', 4],
   ];
   const sayIt = (art, form, noun, pl, before) => (pl ? 'Ce sont ' : "C'est ") + art + ' ' + (before ? form + ' ' + noun : noun + ' ' + form) + '.';
   const kind = (n, pl) => n.sg + ' is ' + (n.g === 'f' ? 'feminine' : 'masculine') + (pl ? ' plural' : ' singular');
@@ -467,6 +470,103 @@
         answers: [subj + ' ' + verb + ' les cheveux ' + len.f[2] + ' et ' + col.f[2] + '.'], why: 'Les cheveux is always masculine plural: ' + len.f[2] + ', ' + col.f[2] + '. Both go after, joined by et.', hint: HINT.hair };
     },
   });
+  // Leçon 3B1, les numéros, with the class sheet's rules (the traditional spelling the teacher uses):
+  // hyphen only between two numbers both under 100 (vingt-deux, but cent deux); "et" takes no hyphen (quarante et un);
+  // 21–71 take et un / et onze, 81 and 91 don't; vingt and cent take -s only when they end the number AND are multiplied;
+  // mille never changes; un million, deux millions.
+  const UNITS = 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split(' ');
+  const TENS = { 2: 'vingt', 3: 'trente', 4: 'quarante', 5: 'cinquante', 6: 'soixante' };
+  function under100(n, last) {
+    if (n < 17) return UNITS[n];
+    if (n < 20) return 'dix-' + UNITS[n - 10];
+    if (n < 70) { const t = TENS[Math.floor(n / 10)], u = n % 10; return u === 0 ? t : u === 1 ? t + ' et un' : t + '-' + UNITS[u]; }
+    if (n < 80) return n === 71 ? 'soixante et onze' : 'soixante-' + under100(n - 60);
+    return n === 80 ? (last ? 'quatre-vingts' : 'quatre-vingt') : 'quatre-vingt-' + under100(n - 80);
+  }
+  function under1000(n, last) {
+    const c = Math.floor(n / 100), r = n % 100;
+    if (!c) return under100(r, last);
+    const cent = c === 1 ? 'cent' : UNITS[c] + (r === 0 && last ? ' cents' : ' cent');
+    return r ? cent + ' ' + under100(r, last) : cent;
+  }
+  // last: the number ends here (no noun-like mille after it). Millions only up to 99 here, like the sheet.
+  function frNum(n) {
+    if (n === 0) return 'zéro';
+    const m = Math.floor(n / 1e6), k = Math.floor(n / 1000) % 1000, r = n % 1000, out = [];
+    if (m) out.push(m === 1 ? 'un million' : under1000(m, true) + ' millions');
+    if (k) out.push(k === 1 ? 'mille' : under1000(k, false) + ' mille');
+    if (r) out.push(under1000(r, true));
+    return out.join(' ');
+  }
+  // The rules this number's spelling depends on, for the explanation after an answer.
+  function whyNum(n) {
+    const w = frNum(n), out = [];
+    if (/ et (un|onze)\b/.test(w)) out.push('21 to 71: et un / et onze, with no hyphen (but 81, 91: quatre-vingt-un, quatre-vingt-onze).');
+    if (/-/.test(w)) out.push('Hyphens only between two numbers under 100 (vingt-deux); never next to cent, mille or million.');
+    if (/quatre-vingts\b/.test(w)) out.push('quatre-vingts takes -s: vingt ends the number and is multiplied (4 × 20).');
+    else if (/quatre-vingt\b|quatre-vingt-/.test(w)) out.push('quatre-vingt has no -s here: something comes after vingt' + (/quatre-vingt mille/.test(w) ? ' (mille)' : '') + '.');
+    if (/cents\b/.test(w)) out.push('cents with -s: cent ends the number and is multiplied.');
+    else if (/\w cent\b/.test(w)) out.push('cent has no -s here: something comes after it.');
+    if (/(^|mille |millions? )cent\b/.test(w)) out.push('One hundred is just cent, never un cent.');
+    if (/mille/.test(w)) out.push('mille never changes: no -s, and one thousand is just mille (never un mille).');
+    if (/millions/.test(w)) out.push('millions takes -s in the plural.');
+    return out.join(' ');
+  }
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const SHEET_NUMS = [61, 71, 81, 91, 80, 99, 124, 82, 1381, 1300, 3480, 1000081, 3200375, 1244301, 2020, 500080, 16620500];
+  // Numbers that hit the rules: 60–99, round hundreds, x80, x1, thousands, millions.
+  function someNumber() {
+    const k = Math.random(), end = () => pick([0, 80, 21, 71, 81, 91, ri(60, 99), ri(1, 99)]);
+    if (k < 0.12) return pick(SHEET_NUMS);
+    if (k < 0.35) return ri(60, 99);
+    if (k < 0.5) return ri(1, 9) * 100 + end();
+    if (k < 0.7) return ri(1, 9) * 1000 + ri(0, 9) * 100 + end();
+    if (k < 0.85) return ri(2, 999) * 1000 + ri(0, 9) * 100 + end();
+    return ri(1, 20) * 1e6 + pick([0, end(), ri(1, 999) * 1000, ri(1, 999) * 1000 + ri(0, 9) * 100 + end()]);
+  }
+  const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+  // Nouns and adjectives from the sheet's Traduction and Leçon 3B.
+  const NUM_NOUNS = [['étudiants', 'students', 'm'], ['journalistes', 'journalists', 'm'], ['animaux', 'animals', 'm'], ['dentistes', 'dentists', 'm'], ['hommes', 'men', 'm'],
+    ['femmes', 'women', 'f'], ['ingénieurs', 'engineers', 'm'], ['avocats', 'lawyers', 'm'], ['artistes', 'artists', 'm'], ['musiciennes', 'musicians (f.)', 'f']];
+  // "2,000,000 journalists": de / d' only when the number ends in million(s).
+  function numNoun(n, noun) {
+    const w = frNum(n), vowel = /^[aeiouéh]/.test(noun);
+    return /millions?$/.test(w) ? w + (vowel ? " d'" : ' de ') + noun : w + ' ' + noun;
+  }
+  const OPS = [['+', 'plus', (a, b) => a + b], ['×', 'fois', (a, b) => a * b], ['−', 'moins', (a, b) => a - b], ['÷', 'divisé par', (a, b) => a / b]];
+
+  Object.assign(Q, {
+    num() {
+      const base = { topic: 'num', word: 'num', hint: 'Hyphens only between two numbers under 100. vingt / cent take -s only at the very end.' };
+      const r = Math.random();
+      if (r < 0.3) {
+        const n = someNumber();
+        return { ...base, ask: 'Write it in numbers', show: frNum(n), showLang: 'fr', lang: 'num', answers: [String(n)], full: grouped(n), en: frNum(n), why: grouped(n) + ' = ' + frNum(n) + '. ' + whyNum(n) };
+      }
+      if (r < 0.55) {
+        const [noun, en, g] = pick(NUM_NOUNS);
+        let n;
+        do { n = Math.random() < 0.5 ? ri(1, 16) * 1e6 + pick([0, 0, ri(1, 99)]) : someNumber(); } while (n < 2 || (g === 'f' && /\bun$|-un$/.test(frNum(n))));
+        const fr = numNoun(n, noun), de = /millions?$/.test(frNum(n));
+        return { ...base, ask: 'Write it in French', show: grouped(n) + ' ' + en, showLang: 'en', lang: 'fr', answers: [fr], full: fr, en: grouped(n) + ' ' + en,
+          why: (de ? 'The number ends in million' + (n >= 2e6 ? 's' : '') + ', so add ' + (/^[aeiouéh]/.test(noun) ? 'd’' : 'de') + ' before the noun. ' : 'de / d’ only when the number ends in million(s); here it doesn’t. ') + whyNum(n) };
+      }
+      const n = someNumber(), w = frNum(n);
+      return { ...base, ask: 'Write it in French', show: grouped(n), showLang: 'en', lang: 'fr', answers: [w], full: w, en: grouped(n), why: whyNum(n) };
+    },
+    numop() {
+      const [sym, word, f] = pick(OPS);
+      let a, b;
+      if (sym === '+') { a = ri(10, 999); b = ri(10, 999); }
+      else if (sym === '−') { a = ri(100, 999); b = ri(10, a - 1); }
+      else if (sym === '×') { a = Math.random() < 0.5 ? ri(2, 12) : ri(100, 2000); b = a > 12 ? 2 : ri(2, 12); }
+      else { b = pick([2, 2, 3, 4, 5, 10]); a = b * (Math.random() < 0.5 ? ri(2, 50) : ri(20, 500)); }
+      const c = f(a, b), fr = frNum(a) + ' ' + word + ' ' + frNum(b) + ' font ' + frNum(c), alt = word === 'divisé par' ? [fr.replace(' divisé par ', ' par ')] : [];
+      return { topic: 'numop', word: 'num', ask: 'Say it in French', show: grouped(a) + ' ' + sym + ' ' + grouped(b) + ' = ' + grouped(c), showLang: 'en', lang: 'fr', answers: [fr, ...alt], full: fr, en: grouped(a) + ' ' + sym + ' ' + grouped(b) + ' = ' + grouped(c),
+        why: '+ plus, − moins, × fois, ÷ divisé par (or par), = font. ' + whyNum(c), hint: 'A plus / moins / fois / divisé par B font C.' };
+    },
+  });
+
   // Endings guide: how the masculine singular turns into the other forms. Checked in order, first match wins,
   // and every pattern is tested against the real forms, so a word only lands where its forms actually fit.
   // [id, title, example, note, test(m, f)]
@@ -508,6 +608,7 @@
   const bare = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
   const enNorm = (s) => norm(s).replace(/^(a|an|the|to be|to) /, '').replace(/-/g, ' ');
   function check(q, input) {
+    if (q.lang === 'num') { const d = (x) => String(x).replace(/\D/g, ''); return { ok: !!d(input) && q.answers.map(d).includes(d(input)), accent: false }; }
     const n = q.lang === 'en' ? enNorm : norm;
     const got = n(input || '');
     if (!got) return { ok: false, accent: false };
@@ -569,7 +670,7 @@
     return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
   });
 
-  const api = { mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  const api = { frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();

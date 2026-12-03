@@ -36,7 +36,7 @@ for (const [t] of TOPICS.concat(FR.SHEET)) for (let i = 0; i < 400; i++) {
   else if (x.cells) assert.ok(x.cells.every((c) => check({ lang: 'fr', answers: c.answers }, c.answers[0]).ok), t);
   else assert.ok(check(x, x.answers[0]).ok, t);
   assert.ok(x.show && x.why, t);
-  assert.ok(A[x.word] || (t === 'gender' && FR.LNOUNS.some((n) => n.w === x.word)), t + ' has a word');
+  assert.ok(A[x.word] || x.word === 'num' || (t === 'gender' && FR.LNOUNS.some((n) => n.w === x.word)), t + ' has a word');
   assert.ok(x.hint, t + ' has a hint');
   if (x.full) assert.ok(x.en && !x.full.includes('___'), t + ' full sentence + translation');
 }
@@ -92,7 +92,7 @@ assert.deepEqual(A.russe.f, ['russe', 'russe', 'russes', 'russes']);
 assert.ok(seen('opp', /^désagréables$/));
 
 // Quizzes mostly use the class sheet's words, not the cognates / nationalities.
-for (const [t] of FR.SHEET.filter(([t]) => t !== 'gender')) {
+for (const [t] of FR.SHEET.filter(([t]) => t !== 'gender' && !t.startsWith('num'))) {
   let extra = 0;
   for (let i = 0; i < 2000; i++) { const g = A[FR.question([t]).word].group; if (g === 'cog' || g === 'nat') extra++; }
   assert.ok(extra / 2000 < 0.25, t + ': ' + extra / 20 + '% cognates/nationalities');
@@ -155,6 +155,22 @@ for (const [id, fem, pl] of [['heureux', 'eux', 'sx'], ['jaloux', 'x', 'sx'], ['
   assert.equal(m.cards.grand.last, 8); assert.equal(m.words.beau.n, 4); assert.equal(m.topics.fix.n, 5);
   assert.equal(m.days['2026-12-01'], 7); assert.equal(m.days['2026-11-30'], 4); assert.equal(m.t, 9);
   assert(FR.sameP(m, FR.mergeP(laptop, phone))); assert(!FR.sameP(m, phone)); assert(FR.sameP(FR.mergeP(phone, null), phone));
+}
+
+// Leçon 3B1 numbers: every example on the class sheet, spelled the way the teacher does.
+{
+  const want = { 61: 'soixante et un', 71: 'soixante et onze', 80: 'quatre-vingts', 81: 'quatre-vingt-un', 91: 'quatre-vingt-onze', 100: 'cent', 102: 'cent deux',
+    124: 'cent vingt-quatre', 82: 'quatre-vingt-deux', 300: 'trois cents', 303: 'trois cent trois', 1381: 'mille trois cent quatre-vingt-un', 1300: 'mille trois cents',
+    3480: 'trois mille quatre cent quatre-vingts', 80000: 'quatre-vingt mille', 1000081: 'un million quatre-vingt-un',
+    3200375: 'trois millions deux cent mille trois cent soixante-quinze', 1244301: 'un million deux cent quarante-quatre mille trois cent un',
+    2020: 'deux mille vingt', 500080: 'cinq cent mille quatre-vingts', 16620500: 'seize millions six cent vingt mille cinq cents' };
+  for (const [n, w] of Object.entries(want)) assert.equal(FR.frNum(+n), w, n);
+  assert.equal(FR.numNoun(1e6, 'étudiants'), "un million d'étudiants");
+  assert.equal(FR.numNoun(2e6, 'journalistes'), 'deux millions de journalistes');
+  assert.equal(FR.numNoun(2000006, 'étudiants'), 'deux millions six étudiants');
+  assert.equal(FR.numNoun(16200003, 'animaux'), 'seize millions deux cent mille trois animaux');
+  assert.ok(check({ lang: 'num', answers: ['1381'] }, '1,381').ok && !check({ lang: 'num', answers: ['1381'] }, '1380').ok);
+  assert.ok(!check({ lang: 'fr', answers: ['vingt-deux'] }, 'vingt deux').ok, 'hyphens count');
 }
 
 console.log('ok');

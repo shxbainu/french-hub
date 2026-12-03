@@ -467,9 +467,9 @@ window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 window.addEventListener('keydown', (e) => { if (keyHandler && !e.metaKey && !e.ctrlKey && !e.altKey) keyHandler(e); });
 
 /* ---------- one question card ---------- */
-const KIND = { 'fr-en': 'French → English', 'en-fr': 'English → French', forms: 'One form', all: 'All forms', sent: 'Sentence', phrase: 'Phrase', place: 'Word order', bel: 'bel · nouvel · vieil', de: 'de or des', hair: 'Hair', gender: 'Noun gender', trap: 'Trap', cest: 'Il est / c’est' };
+const KIND = { 'fr-en': 'French → English', 'en-fr': 'English → French', forms: 'One form', all: 'All forms', sent: 'Sentence', phrase: 'Phrase', place: 'Word order', bel: 'bel · nouvel · vieil', de: 'de or des', hair: 'Hair', gender: 'Noun gender', trap: 'Trap', cest: 'Il est / c’est', num: 'Numbers', numop: 'Operations' };
 const SHORT = { 'masculine singular': 'masc.', 'feminine singular': 'fem.', 'masculine plural': 'masc. pl.', 'feminine plural': 'fem. pl.', 'before a vowel': 'before a vowel' };
-const textInput = (lang, id, extra) => h('input.answer' + (lang === 'fr' ? '.fr' : ''), { type: 'text', id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang, ...extra });
+const textInput = (lang, id, extra) => h('input.answer' + (lang === 'fr' ? '.fr' : ''), { type: 'text', id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: lang === 'num' ? null : lang, inputmode: lang === 'num' ? 'numeric' : null, ...extra });
 // Accent buttons type into whichever box was last focused.
 let lastBox = null;
 document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input.answer')) lastBox = e.target; });
@@ -483,7 +483,7 @@ const accentKeys = () => h('div.keys', { 'aria-label': 'Accented letters' }, ['�
 function QCard(q, onDone) {
   let res = null, hinted = false, override = false, timer = null, closed = false;
   // A question is one or more boxes; a plain question is a single box.
-  const cells = q.cells || [{ label: q.lang === 'en' ? 'English' : 'French', answers: q.answers }];
+  const cells = q.cells || [{ label: q.lang === 'en' ? 'English' : q.lang === 'num' ? 'Number' : 'French', answers: q.answers }];
   const multi = cells.length > 1;
   const el = h('div.qcard');
   const result = h('div.result', { 'aria-live': 'polite' });
@@ -869,7 +869,7 @@ function Sheet() {
     for (let k = 0; qs.length < count && k < 50; k++) { const q = question([t]); if (!qs.some((x) => x.show === q.show)) qs.push(q); }
     return h('section.panel', null, h('h2', null, num + ' · ', h('span', { lang: 'fr' }, title)), h('p.note', null, help),
       h('ol.sheet-list', null, qs.map((q) => {
-        const inp = textInput('fr', 'sh' + items.length, { 'aria-label': q.show });
+        const inp = textInput(q.lang, 'sh' + items.length, { 'aria-label': q.show });
         const out = h('div.sheet-out');
         items.push({ q, inp, out });
         return h('li', null, h('div.' + (q.showLang === 'fr' ? 'fr' : 'en-q'), { lang: q.showLang }, q.show), inp, out);
@@ -908,7 +908,7 @@ function Sheet() {
     h('h1', null, 'Quiz'),
     h('p.lede', null, 'A quiz like the class handouts, with new questions every time. Press Enter to check each answer as you go, or fill them all in and check at the end: mistakes show the right answer and the rule.'),
     picker,
-    h('div.note-box', null, h('b', null, 'Remember. '), REMIND.hair[1], ' ', REMIND.colors[1]),
+    h('div.note-box', null, h('b', null, 'Remember. '), (only ? REMIND_OF[only] || [] : ['hair', 'colors', 'num']).map((k) => REMIND[k][1]).join(' ')),
     bar, h('div.stack', null, parts), h('div.row', { style: 'margin-top:1.2rem' }, checkBtn));
 }
 
@@ -994,6 +994,21 @@ const RULES = {
     h('p', null, 'With an adjective, ', h('b', null, 'only C’est un / une'), ':'),
     ex([['He is a good teacher.', 'C’est un bon professeur.'], ['She is an intellectual doctor.', 'C’est un médecin intellectuel.'], ['She is a lawyer.', 'Elle est avocate. / C’est une avocate.']]),
     h('p.note', null, 'Jobs ending in -e don’t change (un / une architecte). Others do: avocat → avocate, musicien → musicienne, coiffeur → coiffeuse. médecin is always masculine.')),
+  num: () => card('Numbers 60 – 1,000,000',
+    h('div.scroll', null, h('table', null, h('tbody', null, [
+      ['60, 61, 62', 'soixante, soixante et un, soixante-deux'], ['70, 71, 72', 'soixante-dix, soixante et onze, soixante-douze'],
+      ['80, 81, 82', 'quatre-vingts, quatre-vingt-un, quatre-vingt-deux'], ['90, 91, 92', 'quatre-vingt-dix, quatre-vingt-onze, quatre-vingt-douze'],
+      ['100, 101, 110', 'cent, cent un, cent dix'], ['1,000', 'mille'], ['1,000,000', 'un million'],
+    ].map(([n, w]) => h('tr', null, h('td', null, h('b', null, n)), h('td.fr', { lang: 'fr' }, w)))))),
+    h('p', null, h('b', null, 'Hyphens'), ' only between two numbers that are both under 100: ', h('span.fr', null, 'vingt-deux'), ', but ', h('span.fr', null, 'cent deux'), '. No hyphen with ', h('b', null, 'et'), ': ', h('span.fr', null, 'quarante et un'), '.'),
+    h('p', null, h('b', null, 'et un'), ' for 21, 31, 41, 51, 61 and ', h('span.fr', null, 'soixante et onze'), '. But 81 and 91 have no et: ', h('span.fr', null, 'quatre-vingt-un, quatre-vingt-onze'), '.'),
+    h('p', null, h('b', null, 'vingt and cent take -s'), ' only when both are true: they end the number, and they are multiplied.'),
+    ex([['80', 'quatre-vingts'], ['82 (vingt doesn’t end it)', 'quatre-vingt-deux'], ['300', 'trois cents'], ['303 (cent doesn’t end it)', 'trois cent trois'], ['100 (not multiplied)', 'cent'], ['80,000 (mille comes after)', 'quatre-vingt mille']]),
+    h('p', null, h('b', null, 'cent'), ' and ', h('b', null, 'mille'), ' never take un: one hundred = cent, one thousand = mille. ', h('b', null, 'mille never changes'), ': trois mille. ', h('b', null, 'million'), ' does: un million, deux millions.'),
+    h('p', null, h('b', null, 'de / d’'), ' only when the number ends in million(s):'),
+    ex([['1,000,000 students', 'un million d’étudiants'], ['2,000,000 journalists', 'deux millions de journalistes'], ['2,000,006 students', 'deux millions six étudiants'], ['16,200,003 animals', 'seize millions deux cent mille trois animaux']]),
+    h('p', null, h('b', null, 'Operations'), ': + plus, − moins, × fois, ÷ divisé par (or par), = font.'),
+    ex([['2 + 2 = 4', 'Deux plus deux font quatre.'], ['2 × 2 = 4', 'Deux fois deux font quatre.'], ['2 ÷ 2 = 1', 'Deux divisé par deux font un.'], ['2 − 2 = 0', 'Deux moins deux font zéro.']])),
 };
 // One-line reminders of the rules that trip people up, shown on the dashboard and on the cards they apply to.
 const REMIND = {
@@ -1004,9 +1019,10 @@ const REMIND = {
   hair: ['Les cheveux', 'Les cheveux is masculine plural, even for a girl: elle a les cheveux longs (not longues). My hair is… = mes cheveux sont… (never mon cheveu est).'],
   colors: ['Hair colour ≠ colour', 'Brown hair = châtain (les cheveux châtains); a brown thing = marron (une chaise marron). brun / châtain / blond / roux are only for hair and people.'],
   cest: ['C’est + adjective', 'He is a teacher = Il est professeur or C’est un professeur. With an adjective, only C’est: c’est un bon professeur.'],
+  num: ['Numbers', 'Hyphen only between two numbers under 100 (vingt-deux, cent deux). quatre-vingts / deux cents take -s only at the very end (quatre-vingt-deux, deux cent trois). mille never changes; un million d’…'],
   gender: ['l’ hides the gender', 'Learn l’ nouns with un / une: un homme, un oiseau, un appartement, une école, une histoire.'],
 };
-const REMIND_OF = { sent: ['agree', 'before'], phrase: ['before', 'de', 'bel'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair', 'colors'], gender: ['gender'], trap: ['hair', 'colors'], cest: ['cest'] };
+const REMIND_OF = { sent: ['agree', 'before'], phrase: ['before', 'de', 'bel'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair', 'colors'], gender: ['gender'], trap: ['hair', 'colors'], cest: ['cest'], num: ['num'], numop: ['num'] };
 function remindFor(q) {
   const a = byId[q.word];
   const keys = REMIND_OF[q.topic] || (a && a.before ? (a.alt && q.topic === 'all' ? ['bel'] : ['before']) : []);
