@@ -658,7 +658,12 @@
   const SYNCED = { cards: (c) => c.last || 0, words: (w) => w.n || 0, topics: (w) => w.n || 0, days: (n) => n || 0 };
   function mergeP(a, b) {
     a = a || {}; b = b || {};
+    // "Reset word progress" on one device wins over older copies: their word stats go, and only reviews made after the reset survive.
+    const reset = Math.max(a.wordsReset || 0, b.wordsReset || 0);
+    const wipe = (x) => ((x.wordsReset || 0) === reset ? x : { ...x, words: {}, cards: Object.fromEntries(Object.entries(x.cards || {}).filter(([, c]) => (c.last || 0) > reset)) });
+    a = wipe(a); b = wipe(b);
     const out = { ...b, ...a, t: Math.max(a.t || 0, b.t || 0) };
+    if (reset) out.wordsReset = reset;
     for (const [k, score] of Object.entries(SYNCED)) {
       out[k] = {};
       for (const x of [a[k] || {}, b[k] || {}]) for (const id in x) if (!(id in out[k]) || score(x[id]) > score(out[k][id])) out[k][id] = x[id];

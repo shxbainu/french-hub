@@ -813,7 +813,11 @@ function AllWords() {
       h('td.fr.m', { lang: 'fr' }, a.f[0], a.alt ? h('span.tag.warm', { title: 'before a vowel or silent h' }, a.alt) : null),
       h('td', null, a.en.join(', '), a.before ? h('span.tag', null, 'before') : null, a.note ? h('div.note', null, a.note) : null),
       h('td.fr.f', { lang: 'fr' }, a.f[1]), h('td.fr.m', { lang: 'fr' }, a.f[2]), h('td.fr.f', { lang: 'fr' }, a.f[3]),
-      h('td', null, status(a))))))))));
+      h('td', null, status(a))))))))),
+    h('div', null, h('button.btn.ghost.sm', { type: 'button', onclick: () => {
+      if (!confirm('Reset every word back to new? Your grammar scores and streak stay.')) return;
+      P.cards = {}; P.words = {}; P.wordsReset = Date.now(); save(); renderNav(); go('vocab');
+    } }, 'Reset word progress')));
 }
 
 /* ---------- grammar ---------- */

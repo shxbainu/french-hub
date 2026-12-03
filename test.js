@@ -174,3 +174,13 @@ for (const [id, fem, pl] of [['heureux', 'eux', 'sx'], ['jaloux', 'x', 'sx'], ['
 }
 
 console.log('ok');
+
+// a word reset on one device beats older copies when merging
+{
+  const { mergeP } = require('./french.js');
+  const old = { t: 5, cards: { grand: { last: 5 }, petit: { last: 20 } }, words: { grand: { n: 9 } }, topics: { sent: { n: 3 } } };
+  const fresh = { t: 10, wordsReset: 10, cards: {}, words: {}, topics: {} };
+  for (const m of [mergeP(old, fresh), mergeP(fresh, old)]) {
+    assert(!m.cards.grand && m.cards.petit && !m.words.grand && m.topics.sent.n === 3 && m.wordsReset === 10, 'reset merge');
+  }
+}
