@@ -175,9 +175,9 @@ h2 { font: 700 1.5rem/1.2 'Cormorant Garamond', Georgia, serif; margin: 0 0 0.65
 .forms span { background: rgb(var(--sunken)); border-radius: 0.5rem; padding: 0.5rem 0.7rem; font-size: 1.5rem; }
 .forms small { display: block; font: 700 0.7rem Manrope, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--muted)); }
 .copy { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.match { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.match .col { display: flex; flex-direction: column; gap: 0.6rem; }
-.match button { padding: 0.8rem 1rem; border-radius: 0.75rem; border: 2px solid rgb(var(--line)); background: rgb(var(--surface)); text-align: left; font-size: 1.05rem; transition: border-color .2s, background .2s, transform .15s; }
+/* One grid, French left / English right, every row the same height so the two sides line up. */
+.match { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0.6rem 0.75rem; }
+.match button { display: flex; align-items: center; min-height: 3.6rem; padding: 0.6rem 1rem; border-radius: 0.75rem; border: 2px solid rgb(var(--line)); background: rgb(var(--surface)); text-align: left; font-size: 1.05rem; transition: border-color .2s, background .2s, transform .15s; }
 .match button.fr { font-size: 1.5rem; }
 .match button:hover { border-color: rgb(var(--accent) / 0.5); }
 .match button.sel { border-color: rgb(var(--accent)); background: rgb(var(--accent-soft)); }
@@ -531,17 +531,20 @@ function QCard(q, onDone) {
       nextBtn.disabled = true;
       const boxes = wrong.map((i, k) => {
         const inp = textInput(q.lang, 'retype' + k, { 'data-retype': '1' });
-        inp.addEventListener('input', () => { if (cellCheck(cells[i], inp.value).ok && !inp.readOnly) { inp.classList.add('ok'); inp.readOnly = true; pop(inp); const nxt = boxes.find((b) => !b.readOnly); if (nxt) nxt.focus(); else unlock(); } });
+        // Green as soon as it's right, but it only locks on Enter, so nothing you're still typing gets cut off or lands in the next box.
+        inp.addEventListener('input', () => { if (!inp.readOnly) inp.classList.toggle('ok', cellCheck(cells[i], inp.value).ok); });
         inp.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault(); e.stopPropagation();
           if (!nextBtn.disabled) return finish();
-          if (inp.value.trim() && !inp.readOnly) { inp.classList.add('no'); shake(inp); setTimeout(() => inp.classList.remove('no'), 500); }
+          if (inp.readOnly) return;
+          if (cellCheck(cells[i], inp.value).ok) { inp.classList.add('ok'); inp.readOnly = true; pop(inp); const nxt = boxes.find((b) => !b.readOnly); if (nxt) nxt.focus(); else unlock(); }
+          else if (inp.value.trim()) { inp.classList.add('no'); shake(inp); setTimeout(() => inp.classList.remove('no'), 500); }
         });
         return inp;
       });
-      const unlock = () => { nextBtn.disabled = false; timer = setTimeout(finish, 650); };
-      parts.push(h('div.retype', null, h('div.retype-title', null, 'Type ' + (wrong.length > 1 ? 'them' : 'it') + ' again, correctly, to move on'),
+      const unlock = () => { nextBtn.disabled = false; finish(); };
+      parts.push(h('div.retype', null, h('div.retype-title', null, 'Type ' + (wrong.length > 1 ? 'them' : 'it') + ' again, correctly, then press Enter'),
         h('div' + (multi ? '.formgrid' : ''), null, wrong.map((i, k) => h('div.field', null, multi ? h('label', { for: 'retype' + k }, SHORT[cells[i].label] || cells[i].label) : null, boxes[k]))),
         q.lang === 'fr' ? accentKeys() : null));
       setTimeout(() => boxes[0].focus(), 60);
@@ -748,19 +751,24 @@ function Learn(ids) {
       if (b.disabled) return;
       if (!sel || sel.side === side) { if (sel) sel.b.classList.remove('sel'); sel = { a, side, b }; b.classList.add('sel'); return; }
       if (sel.a.id === a.id) {
-        [sel.b, b].forEach((x) => { x.classList.remove('sel'); x.disabled = true; anim(x, [{ opacity: 1, transform: 'scale(1)', background: 'rgb(var(--good-soft))' }, { opacity: 0, transform: 'scale(0.9)' }], 300).finished.then(() => { x.style.visibility = 'hidden'; }); });
+        // Flash green, then dissolve where it stands; the tile keeps its space so nothing else moves.
+        [sel.b, b].forEach((x) => {
+          x.classList.remove('sel'); x.disabled = true; x.style.borderColor = 'rgb(var(--good))'; x.style.background = 'rgb(var(--good-soft))';
+          anim(x, [{ opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1.03)', offset: 0.25 }, { opacity: 0, filter: 'blur(6px)', transform: 'scale(0.97)' }], 520, { easing: 'ease-out' });
+          setTimeout(() => { x.style.visibility = 'hidden'; }, still() ? 250 : 520);
+        });
         sel = null; done++; count.textContent = done + ' / ' + words.length;
-        if (done === words.length) setTimeout(recall, 450);
+        if (done === words.length) setTimeout(recall, 650);
       } else {
         missed[a.id] = missed[sel.a.id] = true;
         [sel.b, b].forEach((x) => { x.classList.remove('sel'); x.classList.add('no'); shake(x); setTimeout(() => x.classList.remove('no'), 450); });
         sel = null;
       }
     };
-    const col = (list, side) => h('div.col', null, list.map((a) => { const b = h('button' + (side === 'l' ? '.fr' : ''), { type: 'button', lang: side === 'l' ? 'fr' : 'en' }, side === 'l' ? a.f[0] : a.en.join(', ')); b.onclick = () => tap(a, side, b); return b; }));
+    const tile = (a, side) => { const b = h('button' + (side === 'l' ? '.fr' : ''), { type: 'button', lang: side === 'l' ? 'fr' : 'en' }, side === 'l' ? a.f[0] : a.en.join(', ')); b.onclick = () => tap(a, side, b); return b; };
     stage('Match', h('div.qcard', null,
       h('div.row', { style: 'justify-content:space-between;margin-bottom:1rem' }, h('h2', { style: 'margin:0' }, 'Tap a French word, then its meaning'), count),
-      h('div.match', null, col(left, 'l'), col(right, 'r')),
+      h('div.match', null, left.map((a, k) => [tile(a, 'l'), tile(right[k], 'r')])),
       h('div', { style: 'margin-top:1rem' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { i = 0; meet(-1); } }, 'See the words again'))));
   }
   function recall() {
