@@ -510,7 +510,7 @@
     if (/(^|mille |millions? )cent\b/.test(w)) out.push('One hundred is just cent, never un cent.');
     if (/mille/.test(w)) out.push('mille never changes: no -s, and one thousand is just mille (never un mille).');
     if (/millions/.test(w)) out.push('millions takes -s in the plural.');
-    return out.join(' ');
+    return out.join(' ') || 'No special rule in this one: ' + w + '.';
   }
   const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const SHEET_NUMS = [61, 71, 81, 91, 80, 99, 124, 82, 1381, 1300, 3480, 1000081, 3200375, 1244301, 2020, 500080, 16620500];
