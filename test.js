@@ -29,7 +29,7 @@ assert.equal(check({ lang: 'en', answers: ['black-haired'] }, 'black haired').ok
 assert.equal(check({ lang: 'en', answers: ['small'] }, 'a small').ok, true);
 
 // Every topic, many times: each question has an answer, and the answer passes its own check.
-for (const [t] of TOPICS.concat(FR.SHEET)) for (let i = 0; i < 400; i++) {
+for (const [t] of TOPICS.concat(FR.SHEET, FR.DEVOIR)) for (let i = 0; i < 400; i++) {
   const x = Q[t]();
   assert.ok(x.answers.length && x.answers.every(Boolean), t);
   if (x.choices) assert.ok(x.choices.includes(x.answers[0]), t);

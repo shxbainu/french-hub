@@ -152,10 +152,11 @@
     ['sent', 'Sentences'], ['phrase', 'Write the phrase'], ['place', 'Before or after the noun?'],
     ['bel', 'bel, nouvel, vieil'], ['de', 'de or des?'], ['hair', 'Hair'], ['gender', 'Noun gender (l’ words)'], ['trap', 'Traps'], ['cest', 'Il est or c’est? (jobs)'],
     ['num', 'Numbers 60 – 1,000,000'], ['numop', 'Operations (plus, moins, fois…)'],
+    ['prof', 'Quelle est leur profession ?'], ['syn', 'Synonymes (au féminin)'], ['ant', 'Antonymes'], ['numadj', 'Number + feminine noun and adjectives'], ['trad3b', 'Traduction (3B)'],
   ];
   const TOPICS = VOCAB.concat(GRAMMAR);
   // Which rule cards to show beside each grammar drill (ids of the cards on the Rules page).
-  const RULE_OF = { sent: ['agree', 'before'], phrase: ['before', 'agree'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair'], gender: ['gender'], trap: ['colors', 'hair'], cest: ['cest'], num: ['num'], numop: ['num'] };
+  const RULE_OF = { sent: ['agree', 'before'], phrase: ['before', 'agree'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair'], gender: ['gender'], trap: ['colors', 'hair'], cest: ['cest'], num: ['num'], numop: ['num'], prof: ['jobs'], syn: ['synant'], ant: ['synant'], numadj: ['num', 'before'], trad3b: ['cest', 'num'] };
 
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // focus: word ids to drill (trouble words); falls back to every word when none fit the question.
@@ -600,6 +601,118 @@
   ];
   const endingOf = (a) => ({ fem: FEM.find((x) => x[4](a.f[0], a.f[1], a))[0], pl: PLURAL.find((x) => x[4](a.f[0], a.f[2], a))[0] });
 
+  // Devoir 3B: the format the test follows. I profession from a clue, II feminine + synonym, III antonym,
+  // IV number + noun + adjectives in the feminine, V numbers and operations (num / numop), VI translation.
+  const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  const PW = (id, f, en) => ({ id, f, en: [en] }); // words the devoir uses in a prompt only (never the answer)
+  const BRAVE = PW('brave', ['brave', 'brave', 'braves', 'braves'], 'brave'), ANXIEUX = PW('anxieux', ['anxieux', 'anxieuse', 'anxieux', 'anxieuses'], 'anxious');
+  const LENT = PW('lent', ['lent', 'lente', 'lents', 'lentes'], 'slow');
+  const word = (x) => (typeof x === 'string' ? byId[x] : x);
+  const enOf = (a) => (a.id === 'travailleur' ? 'hardworking' : a.en[0]);
+  const FIELDS = [['les structures', 'structures', 'architecte'], ["l'IA", 'AI', 'ingénieur'], ['les investissements', 'investments', "homme d'affaires"],
+    ["l'hôpital", 'the hospital', 'médecin'], ['la justice', 'justice', 'avocat'], ['les cheveux', 'hair', 'coiffeur'], ['la musique', 'music', 'musicien'],
+    ['le sport', 'sport', 'athlète'], ["l'art", 'art', 'artiste']];
+  const enJob = (j, fem) => (fem && j.id === "homme d'affaires" ? 'businesswoman' : j.en[0]);
+  const femNote = (j) => (j.f[1] === j.f[0] ? j.note || 'Same word for a man or a woman.' : j.note || j.id + ' → ' + j.f[1] + '.');
+  const SYN = [['méchant', 'cruel', 'antipathique'], [BRAVE, 'courageux'], [ANXIEUX, 'inquiet', 'nerveux'], ['ennuyeux', 'pénible'], ['sportif', 'actif'],
+    ['drôle', 'amusant'], ['triste', 'malheureux'], ['gentil', 'sympathique']];
+  // [masculine, feminine, plural]
+  const MF = [['Mes grands-pères', 'Mes grands-mères', 1], ['Mon époux', 'Mon épouse', 0], ["Cet homme d'affaires", "Cette femme d'affaires", 0],
+    ['Mon coiffeur', 'Ma coiffeuse', 0], ['Mon fils', 'Ma fille', 0], ['Mon frère', 'Ma sœur', 0], ['Mes amis', 'Mes amies', 1], ['Cet homme', 'Cette femme', 0],
+    ['Mes musiciens', 'Mes musiciennes', 1], ['Ce garçon', 'Cette fille', 0]];
+  const ANT = [['travailleur', 'paresseux'], ['paresseux', 'travailleur'], ['méchant', 'gentil'], ['cruel', 'gentil'], ['faible', 'fort'], ['fort', 'faible'],
+    [LENT, 'rapide'], ['pénible', 'agréable'], ['triste', 'heureux'], ['malheureux', 'heureux'], ['ennuyeux', 'intéressant'], ['antipathique', 'sympathique']];
+  // [subject, pronoun, slot, English subject]
+  const ASK = [['Tes élèves', 'ils', 2, 'your students'], ['Ta sœur', 'elle', 1, 'your sister'], ['Tes chiens', 'ils', 2, 'your dogs'], ['Mon frère', 'il', 0, 'my brother'],
+    ['Tes enfants', 'ils', 2, 'your children'], ['Tes amies', 'elles', 3, 'your friends'], ['Ton père', 'il', 0, 'your father'], ['Ta mère', 'elle', 1, 'your mother']];
+  // People nouns for "300 bons musiciens favoris" → "trois cents bonnes musiciennes favorites": [masc. pl., fem. pl., English].
+  const PEOPLE = ['travailleur', 'musicien', 'avocat', 'coiffeur', 'ingénieur', "homme d'affaires", 'athlète', 'artiste', 'dentiste', 'journaliste']
+    .map((id) => [byId[id].f[2], byId[id].f[3], byId[id].en[0] + 's', id]).concat([['chiens', 'chiennes', 'dogs', 'chien'], ['amis', 'amies', 'friends', 'ami']]);
+  const personAdj = () => pool((x) => x.on.includes('p') && x.group !== 'job' && x.group !== 'nat' && !x.hair);
+  function adjPair() {
+    const fit = personAdj();
+    let a = pick(fit), b = Math.random() < 0.6 ? pick(fit) : null;
+    while (b && (a === b || (a.before && b.before))) b = pick(fit);
+    const list = b ? [a, b] : [a];
+    return { a, bef: list.find((x) => x.before), aft: list.filter((x) => !x.before) };
+  }
+  const withAdj = (t, noun, slot) => (t.bef ? t.bef.f[slot] + ' ' : '') + noun + (t.aft.length ? ' ' + t.aft.map((x) => x.f[slot]).join(' et ') : '');
+  const bigNum = () => pick([ri(2, 999), ri(2, 999), pick([100, 200, 300, 80, 180, 280, 480, 680, 81, 91, 71, 21, 481]), someNumber(), 1e6 * ri(1, 16)]);
+  function jobWith(j, fem, a) {
+    const g = fem && j.id !== 'médecin' ? 'f' : 'm', noun = j.f[g === 'f' ? 1 : 0], art = g === 'f' ? 'une' : 'un';
+    const form = formFor(a, { g, v: /^[aeiouéèh]/.test(noun) }, false);
+    return { fr: art + ' ' + (a.before ? form + ' ' + noun : noun + ' ' + form), en: an(a.en[0] + ' ' + enJob(j, fem)), form, noun };
+  }
+  Object.assign(Q, {
+    prof() {
+      const [clue, en, id] = pick(FIELDS), j = byId[id], fem = Math.random() < 0.5, name = pick(NAMES[fem ? 'f' : 'm']), job = j.f[fem ? 1 : 0];
+      const fr = name + ' est ' + job + '.';
+      return { topic: 'prof', word: id, ask: 'Quelle est sa profession ?', show: cap(clue) + ' / ' + name, showLang: 'fr', sub: en, lang: 'fr',
+        answers: [fr, (fem ? 'Elle' : 'Il') + ' est ' + job + '.'], full: fr, en: name + ' is ' + an(enJob(j, fem)) + '.', hint: 'Name + est + job, with no un / une.',
+        why: cap(clue) + ' → ' + j.id + '. No adjective, so no article: ' + fr + (fem ? ' ' + name + ' is a woman: ' + femNote(j) : '') };
+    },
+    syn() {
+      const g = pick(SYN).map(word), others = (x) => g.filter((y) => y !== x && byId[y.id]), x = pick(g.filter((y) => others(y).length)), ys = others(x);
+      const [m, f, pl] = pick(MF), fav = Math.random() < 0.25, fv = byId.favori, ms = pl ? 2 : 0, fs = pl ? 3 : 1, v = pl ? ' sont ' : ' est ';
+      const show = m + (fav ? ' ' + fv.f[ms] : '') + v + x.f[ms] + '.';
+      const answers = ys.map((y) => f + (fav ? ' ' + fv.f[fs] : '') + v + y.f[fs] + '.');
+      const bits = [m + ' → ' + f + '.', 'Same meaning as ' + x.id + ': ' + ys.map((y) => y.id).join(' or ') + '.', 'Feminine ' + (pl ? 'plural' : 'singular') + ': ' + ys.map((y) => y.f[fs]).join(' / ') + (fav ? ', and favorite' + (pl ? 's' : '') : '') + '.'];
+      if (f.startsWith('Mon ')) bits.push('mon, not ma, before a vowel: mon épouse.');
+      return { topic: 'syn', word: ys[0].id, ask: 'Mettez au féminin + un synonyme', show, showLang: 'fr', lang: 'fr', answers, why: bits.join(' '), hint: 'Make the person feminine, then swap the adjective for one that means the same.' };
+    },
+    ant() {
+      const [s, pr, slot, ens] = pick(ASK), pl = slot > 1;
+      if (Math.random() < 0.12) {
+        const fier = byId.fier, y = fier.f[slot], q = s + ', ' + (pl ? 'ont-' : 'a-t-') + pr + ' honte de leur performance ? Non, ' + pr + (pl ? ' sont' : ' est') + '…';
+        return { topic: 'ant', word: 'fier', ask: 'Utilisez un antonyme', show: q, showLang: 'fr', lang: 'fr', answers: [y, 'Non, ' + pr + (pl ? ' sont ' : ' est ') + y], hint: 'The opposite of being ashamed?',
+          why: 'avoir honte (to be ashamed) ↔ fier (proud). Agree with ' + s.toLowerCase() + ': ' + y + '.', full: q.replace('…', ' ' + y + '.'), en: (pl ? 'Are ' : 'Is ') + ens + ' ashamed? No, ' + (pl ? 'they are' : slot ? 'she is' : 'he is') + ' proud.' };
+      }
+      const [x, y] = pick(ANT).map(word), q = s + ', ' + (pl ? 'sont-' : 'est-') + pr + ' ' + x.f[slot] + ' ? Mais non, ' + pr + (pl ? ' sont' : ' est') + '…';
+      return { topic: 'ant', word: y.id, ask: 'Utilisez un antonyme', show: q, showLang: 'fr', lang: 'fr', answers: [y.f[slot], 'Mais non, ' + pr + (pl ? ' sont ' : ' est ') + y.f[slot]],
+        hint: 'Opposite first, then make it agree with ' + s.toLowerCase() + '.', why: 'The opposite of ' + x.id + ' is ' + y.id + '. ' + cap(pr) + ': ' + SLOT[slot] + ', so ' + y.f[slot] + '.' + (y.note && slot ? ' ' + y.note : ''),
+        full: q.replace('…', ' ' + y.f[slot] + '.'), en: (pl ? 'Are ' : 'Is ') + ens + ' ' + enOf(x) + '? No, ' + (pl ? 'they are' : slot ? 'she is' : 'he is') + ' ' + enOf(y) + '.' };
+    },
+    numadj() {
+      const n = bigNum(), [m, f, , pid] = pick(PEOPLE), t = adjPair();
+      const show = grouped(n) + ' ' + withAdj(t, m, 2), ans = numNoun(n, withAdj(t, f, 3));
+      const bits = [whyNum(n), m + ' → ' + f + '.', t.bef ? t.bef.id + ' goes before the noun, the rest after.' : 'None of them is BAGS: after the noun' + (t.aft.length > 1 ? ', joined by et.' : '.'),
+        'Feminine plural: ' + [t.bef].concat(t.aft).filter(Boolean).map((a) => a.f[3]).join(', ') + '.'];
+      if (/millions?$/.test(frNum(n))) bits.push('Ends in million(s): de / d’ before the noun.');
+      if (pid === 'chien') bits.push('chien → chienne (a female dog).');
+      return { topic: 'numadj', word: t.a.id, ask: 'Écrivez le numéro, mettez le nom et les adjectifs au féminin', show, showLang: 'fr', lang: 'fr', answers: [ans], why: bits.join(' '),
+        hint: 'Spell the number, then make the noun and every adjective feminine plural.' };
+    },
+    trad3b() {
+      const r = Math.random();
+      if (r < 0.4) {
+        const j = pick(pool((x) => x.group === 'job')), fem = Math.random() < 0.5, a = pick(personAdj()), j2 = pick(pool((x) => x.group === 'job' && x !== j)), b = pick(personAdj());
+        const [rel, fr2, g2] = pick([['brother', 'son frère', 0], ['sister', 'sa sœur', 1], [fem ? 'husband' : 'wife', fem ? 'son époux' : 'son épouse', fem ? 0 : 1], ['friend (m.)', 'son ami', 0], ['friend (f.)', 'son amie', 1]]);
+        const en2 = (fem ? 'her ' : 'his ') + rel; // son / sa follow the noun, not the owner
+        const p1 = jobWith(j, fem, a), p2 = jobWith(j2, g2, b), fr = "C'est " + p1.fr + ', mais ' + fr2 + ' est ' + p2.fr + '.';
+        return { topic: 'trad3b', word: j.id, ask: 'Traduisez', show: (fem ? 'She' : 'He') + ' is ' + p1.en + ', but ' + en2 + ' is ' + p2.en + '.', showLang: 'en', lang: 'fr', answers: [fr],
+          hint: 'He / she is + adjective + job → only C’est un / une…', why: 'He / she + an adjective with the job: only C’est ' + p1.fr.split(' ')[0] + '…, never ' + (fem ? 'Elle' : 'Il') + ' est un…. After a noun subject (' + fr2 + '), est un / une … is fine. ' + whyPlace(a) + (j.id === 'médecin' || j2.id === 'médecin' ? ' médecin is always masculine: un médecin.' : '') };
+      }
+      if (r < 0.75) {
+        const n = bigNum(), a = pick(pool((x) => x.on && x.group !== 'job' && x.group !== 'nat')), nn = pick(NOUNS.filter((x) => fits(a, x)));
+        const p = phrase(a, nn, true), rest = p.fr.slice(p.art.length + 1), fr = numNoun(n, rest);
+        return { topic: 'trad3b', word: a.id, ask: 'Traduisez', show: grouped(n) + ' ' + a.en[0] + ' ' + nn.enp, showLang: 'en', lang: 'fr', answers: [fr],
+          hint: 'Spell the number. No des after a number; de only after million(s).', why: whyNum(n) + ' ' + whyPlace(a) + ' ' + nn.sg + ' is ' + (nn.g === 'f' ? 'feminine' : 'masculine') + ' plural: ' + p.form + '.' + (/millions?$/.test(frNum(n)) ? ' Ends in million(s): de / d’.' : '') };
+      }
+      const pairs = NOUNS.filter((x) => x.k === 'p' || x.k === 'a'), n1 = pick(pairs), n2 = pick(pairs.filter((x) => x !== n1));
+      const a = pick([1e6 * ri(2, 16), 1e6, ri(2, 999), someNumber()]), b = pick([1000, ri(2, 999) * 1000, ri(60, 99), someNumber()]);
+      const fr = numNoun(a, n1.pl) + ' et ' + numNoun(b, n2.pl);
+      return { topic: 'trad3b', word: 'num', ask: 'Traduisez', show: grouped(a) + ' ' + n1.enp + ' and ' + grouped(b) + ' ' + n2.enp, showLang: 'en', lang: 'fr', answers: [fr],
+        hint: 'de / d’ only when the number ends in million(s). One thousand is just mille.', why: (whyNum(a) + ' ' + whyNum(b)).trim() };
+    },
+  });
+  const DEVOIR = [
+    ['prof', 'I', 'Quelle est leur profession ?', 'Name + est + profession (no un / une). Watch the feminine: Jeanne est ingénieure, Lucie est coiffeuse, but Jacqueline est médecin.', 6],
+    ['syn', 'II', 'Les synonymes', 'Put it in the feminine and use a synonym for the adjective. Ex: Mon fils est joli → Ma fille est belle.', 4],
+    ['ant', 'III', 'Les antonymes', 'Answer with the opposite adjective, agreeing with who it describes.', 6],
+    ['numadj', 'IV', 'Le numéro + le nom et les adjectifs au féminin', 'Write the number out, and put the noun and the adjective(s) in the feminine.', 4],
+    ['numop', 'V', 'Les numéros et les opérations', 'Write the numbers and the operation in French: plus, moins, fois, divisé par… font…', 4],
+    ['trad3b', 'VI', 'Traduction', 'Translate into French.', 5],
+  ];
   function question(topics, words) { focus = words || []; return Q[pick(topics)](); }
 
   // Answer checking: case, spacing and apostrophes don't matter. In French, accents do: "fiere" for "fière" is wrong,
@@ -675,7 +788,7 @@
     return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
   });
 
-  const api = { frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  const api = { DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();

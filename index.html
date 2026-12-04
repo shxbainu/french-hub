@@ -276,7 +276,7 @@ td.fr { font-size: 1.25rem; }
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
 <script>
-const { FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
+const { DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
 const $main = document.getElementById('main');
 
@@ -444,9 +444,9 @@ function grammarAcc() {
 }
 
 /* ---------- navigation ---------- */
-const PAGES = { home: Home, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, study: Study, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
-const NAV = [['home', 'Dashboard'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['endings', 'Endings'], ['rules', 'Rules']];
+const NAV = [['home', 'Dashboard'], ['study', 'Study (test)'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['endings', 'Endings'], ['rules', 'Rules']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -472,7 +472,7 @@ window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 window.addEventListener('keydown', (e) => { if (keyHandler && !e.metaKey && !e.ctrlKey && !e.altKey) keyHandler(e); });
 
 /* ---------- one question card ---------- */
-const KIND = { 'fr-en': 'French → English', 'en-fr': 'English → French', forms: 'One form', all: 'All forms', sent: 'Sentence', phrase: 'Phrase', place: 'Word order', bel: 'bel · nouvel · vieil', de: 'de or des', hair: 'Hair', gender: 'Noun gender', trap: 'Trap', cest: 'Il est / c’est', num: 'Numbers', numop: 'Operations' };
+const KIND = { 'fr-en': 'French → English', 'en-fr': 'English → French', forms: 'One form', all: 'All forms', sent: 'Sentence', phrase: 'Phrase', place: 'Word order', bel: 'bel · nouvel · vieil', de: 'de or des', hair: 'Hair', gender: 'Noun gender', trap: 'Trap', cest: 'Il est / c’est', num: 'Numbers', numop: 'Operations', prof: 'Profession', syn: 'Synonyme', ant: 'Antonyme', numadj: 'Number + feminine', trad3b: 'Traduction' };
 const SHORT = { 'masculine singular': 'masc.', 'feminine singular': 'fem.', 'masculine plural': 'masc. pl.', 'feminine plural': 'fem. pl.', 'before a vowel': 'before a vowel' };
 const textInput = (lang, id, extra) => h('input.answer' + (lang === 'fr' ? '.fr' : ''), { type: 'text', id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: lang === 'num' ? null : lang, inputmode: lang === 'num' ? 'numeric' : null, ...extra });
 // Accent buttons type into whichever box was last focused.
@@ -886,6 +886,41 @@ function AllWords() {
     } }, 'Reset word progress')));
 }
 
+/* ---------- study: test prep for Leçon 3B + 3B1; the practice test follows the Devoir ---------- */
+function Study() {
+  const mark = (t) => { const x = P.topics[t]; return x ? h('span.meta', null, pct(x.r, x.n) + '%') : null; };
+  const drill = (topics, label, len = 10) => h('button.btn', { type: 'button', onclick: () => startGrammar(topics, len, undefined, 'study', label) }, label, topics.length === 1 ? mark(topics[0]) : null);
+  // Learn mode on a set, 5 at a time: new words first, then the rest.
+  const learn = (groups, label) => h('button.btn', { type: 'button', onclick: () => {
+    const set = shuffle(ADJ.filter((a) => groups.includes(a.group)));
+    const q = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id), more = () => q.splice(0, 5);
+    go('vocab', Learn(more(), more));
+  } }, label);
+  const forms = (groups, label) => h('button.btn', { type: 'button', onclick: () => go('vocab', Review(shuffle(ADJ.filter((a) => groups.includes(a.group))).map((a) => a.id), false, ['all'])) }, label);
+  const known = (g) => { const w = ADJ.filter((a) => a.group === g); return w.filter((a) => learned(a.id)).length + ' / ' + w.length + ' learned'; };
+  const section = (n, title, sub, rules, ...btns) => h('section.panel.stack', null,
+    h('h2', null, n + ' · ', h('span', { lang: 'fr' }, title)), sub ? h('p.note', null, sub) : null,
+    h('div.row', { style: 'flex-wrap:wrap;gap:0.5rem' }, btns),
+    h('details', null, h('summary', null, 'The rules'), h('div.stack', { style: 'margin-top:0.75rem' }, rules.map((id) => RULES[id]()))));
+  const test = () => { store.set('sheetPart', 'devoir'); go('sheet'); };
+  return h('div', null,
+    h('h1', null, 'Study for the test'),
+    h('p.lede', null, 'Leçon 3B (adjectives, professions) and 3B1 (numbers). Learn each part, drill it, then take the practice test: it’s built like the Devoir.'),
+    h('div.stack', null,
+      h('section.panel.stack', null, h('h2', null, 'Practice test'),
+        h('p', null, 'Six parts, like the Devoir: I profession, II synonyms in the feminine, III antonyms, IV number + feminine noun and adjectives, V numbers and operations, VI translation. Checked all at once.'),
+        h('div.row', { style: 'flex-wrap:wrap;gap:0.5rem' }, h('button.btn.primary', { type: 'button', onclick: test }, 'Take the practice test →'),
+          drill(['prof', 'syn', 'ant', 'numadj', 'numop', 'num', 'trad3b', 'cest'], 'Mixed drill (everything)', 20))),
+      section('1', 'Les professions', known('job') + '. Name + est + job; c’est un / une + job + adjective.', ['jobs', 'cest'],
+        learn(['job'], 'Learn the 12 professions'), forms(['job'], 'Masculine / feminine forms'), drill(['prof'], 'I. Quelle est leur profession ?'), drill(['cest'], 'Il est ou c’est ?')),
+      section('2', 'Les adjectifs', known('adj3b') + '. Every form, then synonyms and opposites.', ['synant'],
+        learn(['adj3b'], 'Learn the 25 adjectives'), forms(['adj3b'], 'All four forms'), drill(['syn'], 'II. Synonymes'), drill(['ant'], 'III. Antonymes')),
+      section('3', 'Les numéros', 'Hyphens, et un, the -s on vingt / cent, mille, million(s) de.', ['num', 'before'],
+        drill(['num'], 'Numbers'), drill(['numadj'], 'IV. Number + feminine'), drill(['numop'], 'V. Opérations')),
+      section('4', 'Traduction', 'Mixes all of it: numbers with nouns, c’est un + adjective + job.', ['cest', 'num'],
+        drill(['trad3b'], 'VI. Traduction'))));
+}
+
 /* ---------- grammar ---------- */
 function helpFor(topics) {
   const ids = [...new Set(topics.flatMap((t) => RULE_OF[t] || []))];
@@ -916,12 +951,12 @@ function Grammar() {
         h('div.row', null, seg, start)),
       help));
 }
-function startGrammar(topics, len, words) {
+function startGrammar(topics, len, words, page = 'grammar', title = 'Grammar') {
   const help = h('div.help', { role: 'complementary', 'aria-label': 'Rule help' });
   let lastTopic = null;
-  const run = Run({ title: 'Grammar', total: len, next: (n) => (len && n >= len ? null : question(topics, words)),
-    aside: (q) => { if (q.topic !== lastTopic) { lastTopic = q.topic; help.replaceChildren(helpFor([q.topic])); } }, back: () => go('grammar') });
-  go('grammar', h('div.with-help', null, run, help));
+  const run = Run({ title, total: len, next: (n) => (len && n >= len ? null : question(topics, words)),
+    aside: (q) => { if (q.topic !== lastTopic) { lastTopic = q.topic; help.replaceChildren(helpFor([q.topic])); } }, back: () => go(page) });
+  go(page, h('div.with-help', null, run, help));
 }
 
 /* ---------- practice sheet ---------- */
@@ -931,10 +966,14 @@ function Sheet() {
   const score = h('span.muted');
   // Full quiz (every part) or one part on its own, twice as long.
   const only = store.get('sheetPart', '');
-  const picker = h('div.parts', { role: 'group', 'aria-label': 'Which part' }, [['', 'Full quiz']].concat(SHEET.map(([t, num, title]) => [t, num + '. ' + title])).map(([t, label]) =>
-    h('button', { type: 'button', 'aria-pressed': String(t === only), lang: t ? 'fr' : null, onclick: () => { store.set('sheetPart', t); go('sheet'); } }, label)));
-  const parts = SHEET.filter(([t]) => !only || t === only).map(([t, num, title, help, n]) => {
-    const count = only ? n * 2 : n;
+  const devoir = only === 'devoir' || only.startsWith('d:');
+  const pbtn = ([t, label]) => h('button', { type: 'button', 'aria-pressed': String(t === only), lang: t ? 'fr' : null, onclick: () => { store.set('sheetPart', t); go('sheet'); } }, label);
+  const picker = h('div.stack', null,
+    h('div.parts', { role: 'group', 'aria-label': 'Devoir 3B parts' }, [['devoir', '★ Devoir 3B (the test format)']].concat(DEVOIR.map(([t, num, title]) => ['d:' + t, num + '. ' + title])).map(pbtn)),
+    h('div.parts', { role: 'group', 'aria-label': 'Class quiz parts' }, [['', 'Full class quiz']].concat(SHEET.map(([t, num, title]) => [t, num + '. ' + title])).map(pbtn)));
+  const whole = !only || only === 'devoir';
+  const parts = (devoir ? DEVOIR : SHEET).filter(([t]) => whole || only === t || only === 'd:' + t).map(([t, num, title, help, n]) => {
+    const count = whole ? n : n * 2;
     const qs = [];
     for (let k = 0; qs.length < count && k < 50; k++) { const q = question([t]); if (!qs.some((x) => x.show === q.show)) qs.push(q); }
     return h('section.panel', null, h('h2', null, num + ' · ', h('span', { lang: 'fr' }, title)), h('p.note', null, help),
@@ -978,7 +1017,7 @@ function Sheet() {
     h('h1', null, 'Quiz'),
     h('p.lede', null, 'A quiz like the class handouts, with new questions every time. Press Enter to check each answer as you go, or fill them all in and check at the end: mistakes show the right answer and the rule.'),
     picker,
-    h('div.note-box', null, h('b', null, 'Remember. '), (only ? REMIND_OF[only] || [] : ['hair', 'colors', 'num']).map((k) => REMIND[k][1]).join(' ')),
+    h('div.note-box', null, h('b', null, 'Remember. '), (only === 'devoir' ? ['cest', 'num'] : only ? REMIND_OF[only.replace('d:', '')] || [] : ['hair', 'colors', 'num']).map((k) => REMIND[k][1]).join(' ')),
     bar, h('div.stack', null, parts), h('div.row', { style: 'margin-top:1.2rem' }, checkBtn));
 }
 
@@ -1064,6 +1103,18 @@ const RULES = {
     h('p', null, 'With an adjective, ', h('b', null, 'only C’est un / une'), ':'),
     ex([['He is a good teacher.', 'C’est un bon professeur.'], ['She is an intellectual doctor.', 'C’est un médecin intellectuel.'], ['She is a lawyer.', 'Elle est avocate. / C’est une avocate.']]),
     h('p.note', null, 'Jobs ending in -e don’t change (un / une architecte). Others do: avocat → avocate, musicien → musicienne, coiffeur → coiffeuse. médecin is always masculine.')),
+  jobs: () => card('Professions (Leçon 3B)',
+    h('p', null, h('b', null, 'Don’t change'), ' (they end in -e): ', h('span.fr', { lang: 'fr' }, 'un / une architecte, dentiste, artiste, journaliste, athlète'), '.'),
+    h('p', null, h('b', null, 'Change'), ': ', h('span.fr', { lang: 'fr' }, 'avocat → avocate, musicien → musicienne, coiffeur → coiffeuse, travailleur → travailleuse, ingénieur → ingénieure, homme d’affaires → femme d’affaires'), '.'),
+    h('p', null, h('b', null, 'Always masculine'), ': ', h('span.fr', { lang: 'fr' }, 'médecin'), ', even for a woman: Jacqueline est médecin, c’est un médecin.'),
+    h('p', null, 'With a name or il / elle and ', h('b', null, 'no adjective'), ', no un / une:'),
+    ex([['Monique: structures', 'Monique est architecte.'], ['Jeanne: AI', 'Jeanne est ingénieure.'], ['Paul: investments', 'Paul est homme d’affaires.'], ['Lucie: hair', 'Lucie est coiffeuse.']])),
+  synant: () => card('Synonymes et antonymes (3B)',
+    h('p', null, h('b', null, 'Same meaning'), ' (synonymes):'),
+    h('div.scroll', null, h('table', null, h('tbody', null, SYN.map((g) => h('tr', null, h('td.fr', { lang: 'fr' }, g.map((x) => (typeof x === 'string' ? x : x.id)).join(' = '))))))),
+    h('p', null, h('b', null, 'Opposites'), ' (antonymes):'),
+    h('div.scroll', null, h('table', null, h('tbody', null, ANT.filter(([x, y], i) => !ANT.slice(0, i).some(([a, b]) => a === y && b === x)).map(([x, y]) => h('tr', null, h('td.fr', { lang: 'fr' }, (typeof x === 'string' ? x : x.id) + ' ↔ ' + y))).concat(h('tr', null, h('td.fr', { lang: 'fr' }, 'avoir honte (ashamed) ↔ fier')))))),
+    h('p.note', null, 'To put a sentence in the feminine, change the person and every adjective: mon fils est joli → ma fille est belle; grand-père → grand-mère, époux → épouse (mon épouse: mon before a vowel), homme d’affaires → femme d’affaires, frère → sœur; favori → favorite.')),
   num: () => card('Numbers 60 – 1,000,000',
     h('div.scroll', null, h('table', null, h('tbody', null, [
       ['60, 61, 62', 'soixante, soixante et un, soixante-deux'], ['70, 71, 72', 'soixante-dix, soixante et onze, soixante-douze'],
@@ -1092,7 +1143,7 @@ const REMIND = {
   num: ['Numbers', 'Hyphen only between two numbers under 100 (vingt-deux, cent deux). quatre-vingts / deux cents take -s only at the very end (quatre-vingt-deux, deux cent trois). mille never changes; un million d’…'],
   gender: ['l’ hides the gender', 'Learn l’ nouns with un / une: un homme, un oiseau, un appartement, une école, une histoire.'],
 };
-const REMIND_OF = { sent: ['agree', 'before'], phrase: ['before', 'de', 'bel'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair', 'colors'], gender: ['gender'], trap: ['hair', 'colors'], cest: ['cest'], num: ['num'], numop: ['num'] };
+const REMIND_OF = { sent: ['agree', 'before'], phrase: ['before', 'de', 'bel'], place: ['before'], bel: ['bel'], de: ['de'], hair: ['hair', 'colors'], gender: ['gender'], trap: ['hair', 'colors'], cest: ['cest'], num: ['num'], numop: ['num'], prof: ['cest'], numadj: ['num'], trad3b: ['cest', 'num'] };
 function remindFor(q) {
   const a = byId[q.word];
   const keys = REMIND_OF[q.topic] || (a && a.before ? (a.alt && q.topic === 'all' ? ['bel'] : ['before']) : []);
