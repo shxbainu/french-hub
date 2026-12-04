@@ -695,7 +695,8 @@ function Steps(on) {
   const names = ['Meet', 'Match', 'Recall'], k = names.indexOf(on);
   return h('div.steps', null, names.map((s, i) => [i ? h('span.sep') : null, h('span' + (i === k ? '.on' : i < k ? '.past' : ''), null, h('i', null, i < k ? '✓' : String(i + 1)), s)]));
 }
-function Learn(ids) {
+// more(): the next group after this one ([] when done). Default: the next 5 new words anywhere.
+function Learn(ids, more = nextGroup) {
   const words = ids.map((id) => byId[id]);
   const wrap = h('div');
   const missed = {};
@@ -786,9 +787,10 @@ function Learn(ids) {
       summary: () => {
         const got = words.filter((a) => answered[a.id]);
         if (!got.length) return null;
+        const nxt = more();
         return h('div', null, h('div.words', { lang: 'fr' }, got.map((a) => h('span', { style: missed[a.id] ? 'border-color:rgb(var(--warm)/.5);color:rgb(var(--warm))' : '' }, a.f[0] + (missed[a.id] ? ' · comes back sooner' : '')))),
           h('p.note', null, 'Learned. The first review is in about 10 minutes, the gap that makes words stick.'),
-          newWords().length ? h('button.btn', { type: 'button', onclick: () => go('vocab', Learn(nextGroup())) }, 'Learn the next ' + Math.min(5, newWords().length) + ' →') : null);
+          nxt.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', Learn(nxt, more)) }, 'Learn the next ' + nxt.length + ' →') : null);
       },
     }));
   }
@@ -829,10 +831,20 @@ function PracticeTab() {
     Object.entries(boxes).forEach(([g, b]) => { b.checked = picked.includes(g); });
     LESSONS.forEach((le) => { const gs = groupsOf(le.id), on = gs.filter((g) => picked.includes(g)).length; lessonBoxes[le.id].checked = on === gs.length; lessonBoxes[le.id].indeterminate = on > 0 && on < gs.length; });
     const n = ids().length;
-    start.disabled = !n;
+    start.disabled = learnBtn.disabled = !n;
+    const fresh = ADJ.filter((a) => picked.includes(a.group) && !learned(a.id)).length;
+    learnBtn.textContent = !n ? 'Learn' : fresh ? 'Learn ' + fresh + ' new words (5 at a time)' : 'Learn them again (5 at a time)';
     start.textContent = n ? 'Practise ' + n + ' words →' : 'Tick a set';
   };
   const toggle = (gs, on) => { picked = on ? [...new Set([...picked, ...gs])] : picked.filter((g) => !gs.includes(g)); sync(); };
+  // Learn mode on the ticked sets, 5 at a time: new words first, then the ones already learned (to meet them again).
+  const learnBtn = h('button.btn', { type: 'button' });
+  learnBtn.onclick = () => {
+    const set = shuffle(ADJ.filter((a) => picked.includes(a.group)));
+    const queue = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id);
+    const more = () => queue.splice(0, 5);
+    go('vocab', Learn(more(), more));
+  };
   start.onclick = () => go('vocab', Review(shuffle(ids()), false, { mix: ['all', 'all', 'fr-en', 'en-fr'], meaning: ['fr-en', 'en-fr'], forms: ['all'] }[kind]));
   const kinds = [['mix', 'Mixed'], ['meaning', 'Meaning only'], ['forms', 'All four forms']];
   const seg = h('div.seg', { role: 'group', 'aria-label': 'Question kind' }, kinds.map(([k, l]) =>
@@ -849,8 +861,9 @@ function PracticeTab() {
           return h('label', null, boxes[g], h('span', null, GROUPS[g]), h('span.meta', null, ADJ.filter((a) => a.group === g).length + ' words'));
         })));
     }),
+    h('div.row', null, learnBtn),
     h('div.row', null, seg, start),
-    h('p.note', null, 'Every ticked word once, shuffled. Misses come back 3 cards later. This is extra practice: it doesn’t move your review schedule.'));
+    h('p.note', null, 'Learn: meet each word, match, recall, in groups of 5, the same as the Learn tab. Practise: every ticked word once, shuffled. Misses come back 3 cards later. This is extra practice: it doesn’t move your review schedule.'));
   sync();
   return el;
 }
