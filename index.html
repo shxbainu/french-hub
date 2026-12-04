@@ -226,6 +226,10 @@ td.fr { font-size: 1.25rem; }
 .sheet-list .gold { font-size: 1.5rem; }
 .sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; padding: 0.6rem 0; margin-bottom: 1rem; background: rgb(var(--bg)); }
 .sheet-bar .keys { margin: 0; }
+.quizpick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
+.partsel { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.partsel select { font: inherit; font-weight: 600; color: rgb(var(--ink)); background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 999px; padding: 0.5rem 2.2rem 0.5rem 1rem; appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 1.1rem center, right 0.8rem center; background-size: 0.3rem 0.3rem; background-repeat: no-repeat; }
 .parts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.5rem; }
 .parts button { border: 1px solid rgb(var(--line)); background: rgb(var(--surface)); border-radius: 999px; padding: 0.45rem 0.9rem; font-weight: 600; color: rgb(var(--muted)); }
 .parts button[aria-pressed="true"] { background: rgb(var(--accent-soft)); border-color: rgb(var(--accent) / 0.5); color: rgb(var(--accent)); }
@@ -967,10 +971,15 @@ function Sheet() {
   // Full quiz (every part) or one part on its own, twice as long.
   const only = store.get('sheetPart', '');
   const devoir = only === 'devoir' || only.startsWith('d:');
-  const pbtn = ([t, label]) => h('button', { type: 'button', 'aria-pressed': String(t === only), lang: t ? 'fr' : null, onclick: () => { store.set('sheetPart', t); go('sheet'); } }, label);
-  const picker = h('div.stack', null,
-    h('div.parts', { role: 'group', 'aria-label': 'Devoir 3B parts' }, [['devoir', '★ Devoir 3B (the test format)']].concat(DEVOIR.map(([t, num, title]) => ['d:' + t, num + '. ' + title])).map(pbtn)),
-    h('div.parts', { role: 'group', 'aria-label': 'Class quiz parts' }, [['', 'Full class quiz']].concat(SHEET.map(([t, num, title]) => [t, num + '. ' + title])).map(pbtn)));
+  // One row: which quiz (toggle), then which part (dropdown). Devoir part keys are d:<topic> (numop is in both).
+  const set = (t) => { store.set('sheetPart', t); go('sheet'); };
+  const opts = devoir ? [['devoir', 'All 6 parts']].concat(DEVOIR.map(([t, num, title]) => ['d:' + t, num + '. ' + title]))
+    : [['', 'All 10 parts']].concat(SHEET.map(([t, num, title]) => [t, num + '. ' + title]));
+  const picker = h('div.quizpick', null,
+    h('div.seg', { role: 'group', 'aria-label': 'Which quiz' }, [['devoir', 'Devoir 3B (test format)', devoir], ['', 'Class quiz', !devoir]].map(([t, l, on]) =>
+      h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => on || set(t) }, l))),
+    h('label.partsel', null, h('span.muted', null, 'Part'),
+      h('select', { lang: 'fr', onchange: (e) => set(e.target.value) }, opts.map(([t, l]) => h('option', { value: t, selected: t === only }, l)))));
   const whole = !only || only === 'devoir';
   const parts = (devoir ? DEVOIR : SHEET).filter(([t]) => whole || only === t || only === 'd:' + t).map(([t, num, title, help, n]) => {
     const count = whole ? n : n * 2;
@@ -1017,7 +1026,7 @@ function Sheet() {
     h('h1', null, 'Quiz'),
     h('p.lede', null, 'A quiz like the class handouts, with new questions every time. Press Enter to check each answer as you go, or fill them all in and check at the end: mistakes show the right answer and the rule.'),
     picker,
-    h('div.note-box', null, h('b', null, 'Remember. '), (only === 'devoir' ? ['cest', 'num'] : only ? REMIND_OF[only.replace('d:', '')] || [] : ['hair', 'colors', 'num']).map((k) => REMIND[k][1]).join(' ')),
+    h('div.note-box', null, h('b', null, 'Remember. '), REMIND[pick(only && only !== 'devoir' ? REMIND_OF[only.replace('d:', '')] || ['before'] : devoir ? ['cest', 'num'] : ['hair', 'colors', 'num', 'before'])][1]),
     bar, h('div.stack', null, parts), h('div.row', { style: 'margin-top:1.2rem' }, checkBtn));
 }
 

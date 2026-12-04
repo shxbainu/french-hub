@@ -35,5 +35,5 @@ The user will send more lessons as screenshots or a PDF. Add each to `LESSONS`, 
 
 ## Study page + Devoir 3B (test format)
 - The user said the class Devoir 3B is "what the quiz will be like". `DEVOIR` in french.js lists its six parts: `prof` (clue + name → "Monique est architecte."), `syn` (put in the feminine + a synonym, groups in `SYN`), `ant` (question → opposite, pairs in `ANT`), `numadj` (number + noun + adjectives → feminine: "300 bons musiciens favoris" → "trois cents bonnes musiciennes favorites"), `numop`, `trad3b`. Prompt-only words (brave, anxieux, lent, chien → chienne) come from the Devoir itself.
-- Quiz page: a "★ Devoir 3B" row above the class quiz parts; Devoir part keys are `d:<topic>` (numop is in both lists).
+- Quiz page: one row, a toggle (Devoir 3B | Class quiz) + a Part dropdown (the user hated rows of pills: keep it compact); Devoir part keys are `d:<topic>` (numop is in both lists).
 - Study page (`Study`, nav "Study (test)"): practice test button, a mixed drill, and sections (professions, adjectives, numbers, translation) with Learn / forms / drill buttons and collapsible rule cards (`jobs`, `synant`, `cest`, `num`). Drills use `startGrammar(topics, len, words, 'study', label)`.
