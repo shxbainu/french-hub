@@ -280,7 +280,7 @@ td.fr { font-size: 1.25rem; }
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
 <script>
-const { DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
+const { numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
 const $main = document.getElementById('main');
 
@@ -448,9 +448,9 @@ function grammarAcc() {
 }
 
 /* ---------- navigation ---------- */
-const PAGES = { home: Home, study: Study, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, study: Study, numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
-const NAV = [['home', 'Dashboard'], ['study', 'Study (test)'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['endings', 'Endings'], ['rules', 'Rules']];
+const NAV = [['home', 'Dashboard'], ['study', 'Study (test)'], ['sheet', 'Quiz'], ['vocab', 'Vocab'], ['grammar', 'Grammar'], ['numbers', 'Numbers'], ['endings', 'Endings'], ['rules', 'Rules']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -923,6 +923,34 @@ function Study() {
         drill(['num'], 'Numbers'), drill(['numadj'], 'IV. Number + feminine'), drill(['numop'], 'V. Opérations')),
       section('4', 'Traduction', 'Mixes all of it: numbers with nouns, c’est un + adjective + job.', ['cest', 'num'],
         drill(['trad3b'], 'VI. Traduction'))));
+}
+
+/* ---------- numbers: any number, weighted toward the traps ---------- */
+function Numbers() {
+  let mode = store.get('nmode', 'mix'), max = store.get('nmax', 1e6), tricky = store.get('ntricky', true);
+  const seg = (label, opts, cur, onPick) => {
+    const el = h('div.seg', { role: 'group', 'aria-label': label }, opts.map(([v, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String(v === cur), onclick: (e) => { onPick(v); el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)));
+    return el;
+  };
+  const row = (label, ctl) => h('div.quizpick', null, h('span.muted', { style: 'min-width:5.5rem;font-weight:600' }, label), ctl);
+  const start = () => {
+    const help = h('div.help', { role: 'complementary', 'aria-label': 'Rule help' }, h('div.stack', null, h('div.ask', null, 'Rule help'), RULES.num()));
+    const run = Run({ title: 'Numbers', total: 0, again: true, next: () => numq(mode, max, tricky), back: () => go('numbers') });
+    go('numbers', h('div.with-help', null, run, help));
+  };
+  const stat = (t) => { const x = P.topics[t]; return x ? pct(x.r, x.n) + '% right over ' + x.n : 'not tried yet'; };
+  return h('div', null,
+    h('h1', null, 'Numbers'),
+    h('p.lede', null, 'Random numbers, as many as you want. With “Focus on the traps” on, most of them hit the mix-ups: 70s and 90s, et un vs quatre-vingt-un, quatre-vingts vs quatre-vingt-deux, deux cents vs deux cent un, mille (never un mille), quatre-vingt mille, millions de…'),
+    h('div.with-help', null,
+      h('section.panel.stack', null,
+        row('Practise', seg('What to practise', [['mix', 'Mixed'], ['fr', 'Digits → French'], ['digits', 'French → digits'], ['op', 'Operations (+ − × ÷)']], mode, (v) => { mode = v; store.set('nmode', v); })),
+        row('Up to', seg('How big', [[100, '100'], [1000, '1,000'], [1e6, '1,000,000'], [1e8, '99 million']], max, (v) => { max = v; store.set('nmax', v); })),
+        row('Numbers', seg('Which numbers', [[true, 'Focus on the traps'], [false, 'Totally random']], tricky, (v) => { tricky = v; store.set('ntricky', v); })),
+        h('div.row', null, h('button.btn.primary', { type: 'button', onclick: start }, 'Start →'), h('span.muted', null, 'Endless: press End when you’re done. Misses come back 3 cards later.')),
+        h('p.note', null, 'Numbers: ' + stat('num') + ' · Operations: ' + stat('numop') + '.')),
+      h('div.help', null, h('div.stack', null, RULES.num()))));
 }
 
 /* ---------- grammar ---------- */

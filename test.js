@@ -184,3 +184,13 @@ console.log('ok');
     assert(!m.cards.grand && m.cards.petit && !m.words.grand && m.topics.sent.n === 3 && m.wordsReset === 10, 'reset merge');
   }
 }
+
+// Numbers page: every mode and range gives an answerable question within range.
+for (const mode of ['fr', 'digits', 'op', 'mix']) for (const max of [100, 1000, 1e6, 1e8]) for (const tricky of [true, false]) for (let i = 0; i < 300; i++) {
+  const x = FR.numq(mode, max, tricky);
+  assert.ok(x.answers[0] && check(x, x.answers[0]).ok && x.why && x.hint, mode + max);
+  if (x.lang === 'num') assert.ok(+x.answers[0] <= max, 'in range');
+  assert.ok(!x.answers[0].includes('NaN') && !/undefined/.test(x.answers[0]), x.answers[0]);
+}
+for (let i = 0; i < 2000; i++) { const n = FR.anyNumber(100, true); assert.ok(n >= 0 && n <= 100 && Number.isInteger(n), n); }
+console.log('numbers ok');

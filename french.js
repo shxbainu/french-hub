@@ -568,6 +568,46 @@
     },
   });
 
+  // Numbers page: any number up to max, and with tricky on, mostly the mix-ups the sheet warns about.
+  const NUM_TRAPS = [
+    () => ri(70, 79), () => ri(90, 99), () => ri(80, 89), // soixante-dix…, quatre-vingt-dix…, quatre-vingts / quatre-vingt-x
+    () => pick([21, 31, 41, 51, 61, 71, 81, 91]), () => pick([11, 12, 13, 14, 15, 16, 17, 18, 19]), // et un / et onze vs 81, 91; seize vs dix-sept
+    () => pick([80, 180, 280, 480, 680, 980, 1080, 2080]), // -s on quatre-vingts at the end
+    () => ri(2, 9) * 100, () => ri(1, 9) * 100 + pick([1, 11, 21, 71, 80, 81, 91]), () => pick([100, 101, 110, 199]), // deux cents vs deux cent un; cent, never un cent
+    () => pick([1000, 1001, 1080, 1100, 1300, 1381]), () => ri(2, 9) * 1000, // mille, never un mille, never milles
+    () => pick([80000, 200000, 300000, 80080, 200200, 400080]), // quatre-vingt mille, deux cent mille (no -s before mille)
+    () => ri(2, 99) * 1000 + ri(1, 9) * 100, () => 1e6, () => ri(2, 20) * 1e6, () => ri(1, 20) * 1e6 + pick([80, 81, 200, 1000, 80000, 200000]), // un million, deux millions
+  ];
+  const DIGITS = { 100: 2, 1000: 3, 1e6: 6, 1e8: 8 };
+  function anyNumber(max, tricky) {
+    if (tricky && Math.random() < 0.7) {
+      for (let k = 0; k < 20; k++) { const n = pick(NUM_TRAPS)(); if (n <= max) return n; }
+    }
+    if (Math.random() < 0.15 && max > 1000) return someNumber() % max || 1000;
+    const d = ri(1, DIGITS[max] || 6); // any size up to max, not just the big ones
+    return Math.min(max, ri(d === 1 ? 0 : 10 ** (d - 1), 10 ** d - 1));
+  }
+  // mode: 'fr' (digits → French), 'digits' (French → digits), 'op' (operations), 'mix'.
+  function numq(mode, max, tricky) {
+    if (mode === 'mix') mode = pick(['fr', 'fr', 'digits', 'op']);
+    const base = { word: 'num', hint: 'Hyphens only between two numbers under 100. vingt / cent take -s only at the very end. mille never changes.' };
+    if (mode === 'op') {
+      const [sym, word, f] = pick(OPS), cap = Math.min(max, 1e6), small = cap <= 100;
+      let a, b;
+      if (sym === '+') { a = anyNumber(Math.floor(cap / 2), tricky); b = anyNumber(Math.floor(cap / 2), tricky); }
+      else if (sym === '−') { a = anyNumber(cap, tricky); b = ri(0, a); if (Math.random() < 0.4 && a > 20) b = a - pick([1, 10, 20, 9, 11]); }
+      else if (sym === '×') { b = small ? ri(2, 10) : pick([2, 3, 4, 5, 10, 20, 100, 1000]); a = Math.max(1, anyNumber(Math.floor(cap / b), tricky)); }
+      else { b = small ? ri(2, 10) : pick([2, 3, 4, 5, 10, 100]); a = b * Math.max(1, anyNumber(Math.floor(cap / b), tricky)); }
+      const c = f(a, b), fr = frNum(a) + ' ' + word + ' ' + frNum(b) + ' font ' + frNum(c), alt = word === 'divisé par' ? [fr.replace(' divisé par ', ' par ')] : [];
+      const sh = grouped(a) + ' ' + sym + ' ' + grouped(b) + ' = ' + grouped(c);
+      return { ...base, topic: 'numop', ask: 'Say it in French', show: sh, showLang: 'en', lang: 'fr', answers: [fr, ...alt], full: fr, en: sh,
+        why: '+ plus, − moins, × fois, ÷ divisé par (or par), = font. ' + [a, b, c].map((n) => grouped(n) + ' = ' + frNum(n)).join('; ') + '. ' + whyNum(c), hint: 'A plus / moins / fois / divisé par B font C.' };
+    }
+    const n = anyNumber(max, tricky), w = frNum(n);
+    if (mode === 'digits') return { ...base, topic: 'num', ask: 'Write it in numbers', show: w, showLang: 'fr', lang: 'num', answers: [String(n)], full: grouped(n), en: w, why: grouped(n) + ' = ' + w + '. ' + whyNum(n) };
+    return { ...base, topic: 'num', ask: 'Write it in French', show: grouped(n), showLang: 'en', lang: 'fr', answers: [w], full: w, en: grouped(n), why: whyNum(n) };
+  }
+
   // Endings guide: how the masculine singular turns into the other forms. Checked in order, first match wins,
   // and every pattern is tested against the real forms, so a word only lands where its forms actually fit.
   // [id, title, example, note, test(m, f)]
@@ -788,7 +828,7 @@
     return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
   });
 
-  const api = { DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  const api = { numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();
