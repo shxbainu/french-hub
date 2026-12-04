@@ -585,12 +585,12 @@ function QCard(q, onDone) {
     controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check'), hintBtn, giveUp);
     setTimeout(() => inputs[0].focus(), 40);
   }
-  el.append(
+  el.append(...[
     h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, byId[q.word] ? h('span.chip', null, 'Leçon ' + byId[q.word].lesson) : null),
     h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show),
     h('p.prompt', null, q.ask, q.sub ? h('span.muted', null, ' · ' + q.sub) : null),
     remindFor(q),
-    body, controls, hintEl, result);
+    body, controls, hintEl, result].filter((x) => x != null)); // native append would print "null"
   return el;
 }
 
@@ -668,9 +668,9 @@ function Vocab() {
   const tabs = h('div.tabs', { role: 'tablist' });
   function setTab(t) {
     tab = t; store.set('vtab', t);
-    tabs.replaceChildren(...[['learn', 'Learn' + (fresh.length ? ' (' + fresh.length + ' new)' : '')], ['review', 'Review' + (due.length ? ' (' + due.length + ' due)' : '')], ['all', 'All words']].map(([id, label]) =>
+    tabs.replaceChildren(...[['learn', 'Learn' + (fresh.length ? ' (' + fresh.length + ' new)' : '')], ['review', 'Review' + (due.length ? ' (' + due.length + ' due)' : '')], ['practice', 'Practice a set'], ['all', 'All words']].map(([id, label]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), onclick: () => setTab(id) }, label)));
-    const el = { learn: LearnTab, review: ReviewTab, all: AllWords }[tab]();
+    const el = ({ learn: LearnTab, review: ReviewTab, practice: PracticeTab, all: AllWords }[tab] || LearnTab)();
     body.replaceChildren(el); fadeUp(el);
   }
   setTab(tab);
@@ -806,15 +806,53 @@ function ReviewTab() {
     h('div.row', null, h('button.btn.primary', { type: 'button', onclick: () => go('vocab', Review(due.slice(0, 20).map((a) => a.id), true)) }, 'Start review' + (due.length > 20 ? ' (20)' : '') + ' →'), extra));
 }
 // One question per word, a random kind. Only the first answer moves the schedule; a miss comes back 3 cards later.
-function Review(ids, schedule) {
+function Review(ids, schedule, kinds = ['all', 'all', 'fr-en', 'en-fr']) {
   const queue = ids.slice(), graded = {};
   return Run({
     title: schedule ? 'Review' : 'Extra practice', total: ids.length, again: true,
-    next: () => { const id = queue.shift(); return id ? question([pick(['all', 'all', 'fr-en', 'en-fr'])], [id]) : null; }, // mostly every form, so they stick
+    next: () => { const id = queue.shift(); return id ? question([pick(kinds)], [id]) : null; }, // mostly every form, so they stick
     onAnswer: (q, r) => { if (schedule && !graded[q.word]) { graded[q.word] = true; P.cards[q.word] = review(P.cards[q.word], r.ok ? 3 : 1, Date.now()); save(); } },
     summary: schedule ? () => h('p', null, 'Next review ' + when(nextDue()) + '.') : null,
     back: () => go('vocab'),
   });
+}
+// Tick any sets (by lesson), pick a question kind, practise. Doesn't change the review schedule.
+function PracticeTab() {
+  let picked = store.get('vsets', []).filter((g) => GROUPS[g]);
+  let kind = store.get('vkind', 'mix');
+  const groupsOf = (le) => Object.keys(GROUPS).filter((g) => ADJ.some((a) => a.group === g && a.lesson === le));
+  const ids = () => ADJ.filter((a) => picked.includes(a.group)).map((a) => a.id);
+  const start = h('button.btn.primary', { type: 'button' });
+  const boxes = {}, lessonBoxes = {};
+  const sync = () => {
+    store.set('vsets', picked);
+    Object.entries(boxes).forEach(([g, b]) => { b.checked = picked.includes(g); });
+    LESSONS.forEach((le) => { const gs = groupsOf(le.id), on = gs.filter((g) => picked.includes(g)).length; lessonBoxes[le.id].checked = on === gs.length; lessonBoxes[le.id].indeterminate = on > 0 && on < gs.length; });
+    const n = ids().length;
+    start.disabled = !n;
+    start.textContent = n ? 'Practise ' + n + ' words →' : 'Tick a set';
+  };
+  const toggle = (gs, on) => { picked = on ? [...new Set([...picked, ...gs])] : picked.filter((g) => !gs.includes(g)); sync(); };
+  start.onclick = () => go('vocab', Review(shuffle(ids()), false, { mix: ['all', 'all', 'fr-en', 'en-fr'], meaning: ['fr-en', 'en-fr'], forms: ['all'] }[kind]));
+  const kinds = [['mix', 'Mixed'], ['meaning', 'Meaning only'], ['forms', 'All four forms']];
+  const seg = h('div.seg', { role: 'group', 'aria-label': 'Question kind' }, kinds.map(([k, l]) =>
+    h('button', { type: 'button', 'aria-pressed': String(k === kind), onclick: (e) => { kind = k; store.set('vkind', k); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)));
+  const el = h('section.panel.stack', null,
+    h('h2', null, 'Pick the sets to practise'),
+    LESSONS.map((le) => {
+      const gs = groupsOf(le.id);
+      lessonBoxes[le.id] = h('input', { type: 'checkbox', onchange: (e) => toggle(gs, e.target.checked) });
+      return h('div', null,
+        h('div.topics', null, h('label', null, lessonBoxes[le.id], h('span', null, h('b', null, le.title), ' · ' + le.sub + ' (all)'))),
+        h('div.topics', { style: 'margin-left:1.6rem' }, gs.map((g) => {
+          boxes[g] = h('input', { type: 'checkbox', onchange: (e) => toggle([g], e.target.checked) });
+          return h('label', null, boxes[g], h('span', null, GROUPS[g]), h('span.meta', null, ADJ.filter((a) => a.group === g).length + ' words'));
+        })));
+    }),
+    h('div.row', null, seg, start),
+    h('p.note', null, 'Every ticked word once, shuffled. Misses come back 3 cards later. This is extra practice: it doesn’t move your review schedule.'));
+  sync();
+  return el;
 }
 function AllWords() {
   const status = (a) => {
