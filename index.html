@@ -242,12 +242,27 @@ td.fr { font-size: 1.25rem; }
 .big b { color: rgb(var(--accent)); }
 .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1rem; }
 
+.opts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.opts button { border: 1px solid rgb(var(--line)); background: rgb(var(--surface)); border-radius: 999px; padding: 0.45rem 0.95rem; font-weight: 600; color: rgb(var(--muted)); white-space: nowrap; }
+.opts button[aria-pressed="true"] { background: rgb(var(--accent-soft)); border-color: rgb(var(--accent) / 0.5); color: rgb(var(--accent)); }
+.optrow { display: grid; gap: 0.45rem; }
+.num-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 24rem); gap: 1.25rem; align-items: start; }
+.num-side { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow-y: auto; background: rgb(var(--sunken) / 0.6); }
+.num-side h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
+.num-side table { width: 100%; font-size: 0.92rem; }
+.num-side td { padding: 0.28rem 0.4rem; vertical-align: top; }
+.num-side td:first-child { font-weight: 700; white-space: nowrap; text-align: right; color: rgb(var(--muted)); }
+.num-side ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
+.num-side li { margin: 0.3rem 0; }
+
 @media (max-width: 1180px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash, .with-help { grid-template-columns: 1fr; }
   .help { position: static; max-height: none; }
 }
 @media (max-width: 760px) {
+  .num-layout { grid-template-columns: 1fr; }
+  .num-side { position: static; max-height: none; }
   .shell { flex-direction: column; }
   .side { position: static; height: auto; width: auto; padding: 0.75rem 1rem; flex-direction: row; align-items: center; gap: 0.75rem; }
   .brand { padding: 0; } .brand b { display: none; }
@@ -280,7 +295,7 @@ td.fr { font-size: 1.25rem; }
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
 <script>
-const { numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
+const { frNum, numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
 const $main = document.getElementById('main');
 
@@ -926,31 +941,47 @@ function Study() {
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */
+// The side cheat sheet: the weird numbers (spelled by frNum, so they match the grading) and the rules in one line each.
+const WEIRD = [70, 71, 77, 80, 81, 88, 90, 91, 99, 100, 101, 180, 200, 201, 280, 1000, 2000, 80000, 200000, 1000000, 2000000];
+function numSide() {
+  return h('aside.panel.num-side', { 'aria-label': 'Rules and weird numbers' },
+    h('h2', null, 'Weird numbers'),
+    h('table', null, h('tbody', null, WEIRD.map((n) => h('tr', null, h('td', null, n.toLocaleString('en-US')), h('td.fr', { lang: 'fr' }, frNum(n)))))),
+    h('h2', { style: 'margin-top:1rem' }, 'Rules'),
+    h('ul', null, [
+      ['Hyphen', ' only between two numbers under 100: vingt-deux, but cent deux.'],
+      ['et', ' takes no hyphen: quarante et un. 21–71 use et un / et onze; 81, 91 don’t: quatre-vingt-un.'],
+      ['-s on vingt / cent', ' only at the very end and multiplied: quatre-vingts, deux cents. Not quatre-vingt-deux, deux cent un, deux cent mille.'],
+      ['cent, mille', ' never take un. mille never takes -s: trois mille.'],
+      ['million', ' takes -s: deux millions. de / d’ only if the number ends there: deux millions de femmes.'],
+      ['Operations', ': + plus, − moins, × fois, ÷ divisé par (or par), = font.'],
+    ].map(([b, t]) => h('li', null, h('b', null, b), t))),
+    h('details', { style: 'margin-top:0.8rem' }, h('summary', null, 'All the rules with examples'), h('div', { style: 'margin-top:0.6rem' }, RULES.num())));
+}
 function Numbers() {
   let mode = store.get('nmode', 'mix'), max = store.get('nmax', 1e6), tricky = store.get('ntricky', true);
   const seg = (label, opts, cur, onPick) => {
-    const el = h('div.seg', { role: 'group', 'aria-label': label }, opts.map(([v, l]) =>
+    const el = h('div.opts', { role: 'group', 'aria-label': label }, opts.map(([v, l]) =>
       h('button', { type: 'button', 'aria-pressed': String(v === cur), onclick: (e) => { onPick(v); el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)));
     return el;
   };
-  const row = (label, ctl) => h('div.quizpick', null, h('span.muted', { style: 'min-width:5.5rem;font-weight:600' }, label), ctl);
+  const row = (label, ctl) => h('div.optrow', null, h('span.muted', { style: 'font-weight:600' }, label), ctl);
   const start = () => {
-    const help = h('div.help', { role: 'complementary', 'aria-label': 'Rule help' }, h('div.stack', null, h('div.ask', null, 'Rule help'), RULES.num()));
     const run = Run({ title: 'Numbers', total: 0, again: true, next: () => numq(mode, max, tricky), back: () => go('numbers') });
-    go('numbers', h('div.with-help', null, run, help));
+    go('numbers', h('div.num-layout', null, run, numSide()));
   };
   const stat = (t) => { const x = P.topics[t]; return x ? pct(x.r, x.n) + '% right over ' + x.n : 'not tried yet'; };
   return h('div', null,
     h('h1', null, 'Numbers'),
     h('p.lede', null, 'Random numbers, as many as you want. With “Focus on the traps” on, most of them hit the mix-ups: 70s and 90s, et un vs quatre-vingt-un, quatre-vingts vs quatre-vingt-deux, deux cents vs deux cent un, mille (never un mille), quatre-vingt mille, millions de…'),
-    h('div.with-help', null,
+    h('div.num-layout', null,
       h('section.panel.stack', null,
         row('Practise', seg('What to practise', [['mix', 'Mixed'], ['fr', 'Digits → French'], ['digits', 'French → digits'], ['op', 'Operations (+ − × ÷)']], mode, (v) => { mode = v; store.set('nmode', v); })),
         row('Up to', seg('How big', [[100, '100'], [1000, '1,000'], [1e6, '1,000,000'], [1e8, '99 million']], max, (v) => { max = v; store.set('nmax', v); })),
         row('Numbers', seg('Which numbers', [[true, 'Focus on the traps'], [false, 'Totally random']], tricky, (v) => { tricky = v; store.set('ntricky', v); })),
         h('div.row', null, h('button.btn.primary', { type: 'button', onclick: start }, 'Start →'), h('span.muted', null, 'Endless: press End when you’re done. Misses come back 3 cards later.')),
         h('p.note', null, 'Numbers: ' + stat('num') + ' · Operations: ' + stat('numop') + '.')),
-      h('div.help', null, h('div.stack', null, RULES.num()))));
+      numSide()));
 }
 
 /* ---------- grammar ---------- */
