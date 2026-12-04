@@ -151,8 +151,8 @@
   const GRAMMAR = [
     ['sent', 'Sentences'], ['phrase', 'Write the phrase'], ['place', 'Before or after the noun?'],
     ['bel', 'bel, nouvel, vieil'], ['de', 'de or des?'], ['hair', 'Hair'], ['gender', 'Noun gender (l’ words)'], ['trap', 'Traps'], ['cest', 'Il est or c’est? (jobs)'],
-    ['num', 'Numbers 60 – 1,000,000'], ['numop', 'Operations (plus, moins, fois…)'],
-    ['prof', 'Quelle est leur profession ?'], ['syn', 'Synonymes (au féminin)'], ['ant', 'Antonymes'], ['numadj', 'Number + feminine noun and adjectives'], ['trad3b', 'Traduction (3B)'],
+    ['num', 'Numbers'], ['numop', 'Operations (+ − × ÷)'],
+    ['prof', 'Quelle est leur profession ?'], ['syn', 'Synonymes (au féminin)'], ['ant', 'Antonymes'], ['numadj', 'Number + feminine'], ['trad3b', 'Traduction (3B)'],
   ];
   const TOPICS = VOCAB.concat(GRAMMAR);
   // Which rule cards to show beside each grammar drill (ids of the cards on the Rules page).

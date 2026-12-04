@@ -86,6 +86,12 @@ h2 { font: 700 1.5rem/1.2 'Cormorant Garamond', Georgia, serif; margin: 0 0 0.65
 .chip.warm { border-color: rgb(var(--warm) / 0.45); color: rgb(var(--warm)); }
 
 /* topic picker */
+.tgroup h2 { display: flex; align-items: baseline; gap: 0.8rem; font-size: 1.45rem; margin-bottom: 0.35rem; }
+.tgroup h2 button { border: 0; background: none; color: rgb(var(--accent)); font: 600 0.85rem Manrope, system-ui, sans-serif; cursor: pointer; padding: 0; }
+.tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 1.5rem; }
+.tlist label { display: flex; gap: 0.65rem; align-items: center; padding: 0.55rem 0.2rem; border-bottom: 1px solid rgb(var(--line)); cursor: pointer; font-weight: 600; }
+.tlist input { accent-color: rgb(var(--accent)); width: 1.1rem; height: 1.1rem; flex: none; }
+.tlist .meta { margin-left: auto; font-size: 0.85rem; color: rgb(var(--muted)); }
 .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem; }
 .topics label { display: flex; gap: 0.65rem; align-items: center; padding: 0.7rem 0.8rem; border: 1px solid rgb(var(--line)); border-radius: 0.5rem; background: rgb(var(--surface)); cursor: pointer; font-weight: 600; transition: border-color .2s; }
 .topics label:has(input:checked) { border-color: rgb(var(--navy) / 0.55); }
@@ -991,6 +997,12 @@ function helpFor(topics) {
   fadeUp(el);
   return el;
 }
+const LABEL = Object.fromEntries(GRAMMAR);
+const GGROUPS = [
+  ['Adjectives (3A)', ['sent', 'phrase', 'place', 'bel', 'de', 'hair', 'gender', 'trap']],
+  ['Professions & Devoir 3B', ['cest', 'prof', 'syn', 'ant', 'trad3b']],
+  ['Numbers (3B1)', ['num', 'numop', 'numadj'], () => h('p.note', { style: 'margin-top:0.6rem' }, 'Want any random number with a cheat sheet beside it? ', h('a', { href: '#numbers' }, 'Open the Numbers page →'))],
+];
 function Grammar() {
   let picked = store.get('gtopics', GRAMMAR.map(([t]) => t)).filter((t) => RULE_OF[t]);
   let len = store.get('len', 10);
@@ -1003,14 +1015,19 @@ function Grammar() {
   sync();
   return h('div', null,
     h('h1', null, 'Grammar'),
-    h('p.lede', null, 'Adjectives in phrases and sentences. The rule for each question stays open beside it; after each answer you see the whole sentence and its translation. Miss one and you type it again.'),
+    h('p.lede', null, 'Tick what to practise. The rule for each question stays open beside it, and after each answer you see the whole sentence and its translation.'),
     h('div.with-help', null,
       h('div.stack', null,
-        h('div.topics', null, GRAMMAR.map(([t, label]) => {
-          const x = P.topics[t];
-          return h('label', null, h('input', { type: 'checkbox', checked: picked.includes(t), onchange: (e) => { picked = e.target.checked ? [...picked, t] : picked.filter((y) => y !== t); sync(); } }),
-            h('span', null, label), x ? h('span.meta', null, pct(x.r, x.n) + '%') : null);
-        })),
+        GGROUPS.map(([title, ids, extra]) => {
+          const boxes = {};
+          const all = h('button', { type: 'button', onclick: () => { const on = !ids.every((t) => picked.includes(t)); picked = on ? [...new Set([...picked, ...ids])] : picked.filter((t) => !ids.includes(t)); ids.forEach((t) => { boxes[t].checked = on; }); sync(); } }, 'all / none');
+          return h('section.panel.tgroup', null, h('h2', null, title, all),
+            h('div.tlist', null, ids.map((t) => {
+              const x = P.topics[t];
+              boxes[t] = h('input', { type: 'checkbox', checked: picked.includes(t), onchange: (e) => { picked = e.target.checked ? [...picked, t] : picked.filter((y) => y !== t); sync(); } });
+              return h('label', null, boxes[t], h('span', null, LABEL[t]), x ? h('span.meta', null, pct(x.r, x.n) + '%') : null);
+            })), extra ? extra() : null);
+        }),
         h('div.row', null, seg, start)),
       help));
 }
