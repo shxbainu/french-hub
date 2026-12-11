@@ -1185,7 +1185,7 @@ function Study() {
   };
   const back = () => go('study');
   // A step: [title, sub, value %, done, run].
-  const drillStep = (t, title, sub) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], title)]; };
+  const drillStep = (t, title, sub) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], title), x && x.n ? Math.min(1, x.n / 10) * (v / 100) : 0]; };
   const forget = (pairs) => h('div.forget', null, h('div.forget-title', null, icon('alert'), 'Don’t forget: you wrote these'),
     h('table.fixes', null, h('tbody', null, pairs.map(([w, r]) => h('tr', null, h('td.wrong.fr', { lang: 'fr' }, w), h('td.fr', { lang: 'fr' }, h('span.arrow', { 'aria-hidden': 'true' }, '→ '), r))))));
   const stepList = (steps) => { const nextI = steps.findIndex((x) => !x[3]); return h('ol.step-list', null, steps.map(([t, sub, v, ok, run], i) => h('li', null,
@@ -1204,19 +1204,21 @@ function Study() {
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
-  let readySum = 0;
+  let readySum = 0, readyN = 0;
   const lessons = SECTIONS.map((x, k) => {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
-    if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40)]);
+    if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
     if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with their article', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
-    if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id)]);
-    if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups)]);
+    if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
+    if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
     (x.areas || []).forEach((id) => AREA[id] && steps.push(drillStep('m-' + id, 'Fix your mistakes: ' + AREA[id].title, AREA[id].seen)));
     (x.drills || []).forEach((t) => steps.push(drillStep(t, LABEL[t] || t, 'Lesson drill')));
-    const ready = steps.length ? Math.round((steps.filter((y) => y[3]).length / steps.length) * 100) : 0;
-    readySum += ready;
+    // Partial credit: each step counts by how far along it is (words known, drill accuracy over the first 10 answers), not only when finished.
+    const scored = steps.filter((y) => y[5] != null);
+    const ready = scored.length ? Math.round((scored.reduce((a, y) => a + (y[3] ? 1 : y[5]), 0) / scored.length) * 100) : 0;
+    if (scored.length) { readySum += ready; readyN++; }
     const lesson = h('div.lesson-col', null,
       h('ul.points', null, x.points.map((p) => h('li', null, rich(p)))),
       x.table ? h('div.scroll', null, h('table.ltable', null, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
@@ -1229,7 +1231,7 @@ function Study() {
       h('div.study-body', null, lesson, h('div.steps-col', null, h('div.ask', null, 'Practise it'), steps.length ? stepList(steps) : h('p.note', null, 'Read it through: there’s no drill for this one yet.'))));
     return [x.unit, el];
   });
-  const ready = Math.round(readySum / SECTIONS.length);
+  const ready = Math.round(readySum / (readyN || 1));
   const unitBlocks = [1, 2, 3].map((u) => h('section.rule-sec', null, h('h2.sec-title', null, UNIT_NAMES[u]), h('div.lesson-list', null, lessons.filter(([v]) => v === u).map(([, el]) => el))));
   return h('div', null,
     h('h1', null, 'Mid-year exam'),
