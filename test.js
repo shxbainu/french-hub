@@ -220,3 +220,17 @@ assert.equal(FR.mergeP({ hidden: { 'v:x': { on: 1, t: 1 } } }, { hidden: { 'v:x'
 assert.ok(!FR.sameP({ hidden: { 'v:x': { on: 1, t: 1 } } }, {}));
 for (const g of FR.PHRASES) assert.strictEqual(g.words.length, g.want.length, g.title + ' missing ' + g.want.filter((f) => !g.words.some((w) => w.fr === f)));
 console.log('mid-year ok', FR.WORDS.length, 'words');
+
+// Class papers (worksheets.js): unique ids, known lessons, only the tags the viewer keeps.
+{
+  global.window = global.window || {};
+  require('./worksheets.js');
+  const WS = global.window.WS, units = new Set(FR.SECTIONS.map((x) => x.id).concat(['other']));
+  assert.ok(WS.length > 80, 'papers loaded');
+  assert.strictEqual(new Set(WS.map((w) => w.id)).size, WS.length, 'paper ids unique');
+  for (const w of WS) {
+    assert.ok(units.has(w.unit), w.id + ' unit ' + w.unit);
+    for (const [, t] of w.html.matchAll(/<\/?([a-z0-9]+)/gi)) assert.ok(/^(h3|h4|p|br|ol|ul|li|table|thead|tbody|tr|th|td|b|i|u|s|sup|div|span)$/i.test(t), w.id + ' tag ' + t);
+  }
+  console.log('papers ok', WS.length);
+}

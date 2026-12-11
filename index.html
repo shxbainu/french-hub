@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>French Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap">
 <style>
 /* Paper and ink, with a tricolore accent: rouge for actions, bleu for masculine, framboise for feminine. */
 :root {
@@ -376,6 +376,33 @@ td.fr { font-size: 1.25rem; }
 .ltable { margin: 1rem 0; } .ltable td.fr { font-size: 1.15rem; }
 .bookbox { margin: 1rem 0; padding: 0.9rem 1.2rem; border-radius: 0.7rem; background: rgb(var(--accent-soft) / 0.55); }
 .bookbox .points { margin: 0.4rem 0 0; }
+/* class papers: the typed copies of the user's worksheets */
+.papers-layout { display: grid; grid-template-columns: minmax(13rem, 19rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.paper-list { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; padding-right: 0.4rem; }
+.paper-list h3 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--muted)); margin: 1.1rem 0 0.4rem; }
+.paper-item { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.6rem; width: 100%; text-align: left; border: 0; background: none; padding: 0.5rem 0.6rem; border-radius: 0.6rem; color: inherit; align-items: start; }
+.paper-item:hover { background: rgb(var(--accent-soft) / 0.5); }
+.paper-item[aria-current="true"] { background: rgb(var(--accent-soft)); }
+.paper-item .pd { font-size: 0.8rem; color: rgb(var(--muted)); font-variant-numeric: tabular-nums; padding-top: 0.1rem; }
+.paper-item b { display: block; font-size: 0.92rem; line-height: 1.3; }
+.paper-item span.pk { font-size: 0.78rem; color: rgb(var(--muted)); }
+.paper-bar { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.paper { background: #fffefb; color: #1d1d1f; border: 1px solid rgb(var(--line)); border-radius: 0.4rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 18px 40px -24px rgb(0 0 0 / 0.35);
+  padding: clamp(1.4rem, 4vw, 3.4rem) clamp(1.2rem, 5vw, 4rem); font: 1.02rem/1.6 'Times New Roman', Georgia, serif; overflow-x: auto; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font: 600 0.78rem 'Manrope', sans-serif; color: #6b6b70; border-bottom: 1px solid #e6e2d8; padding-bottom: 0.7rem; margin-bottom: 1.4rem; }
+.paper h3 { font: 700 1.15rem 'Times New Roman', Georgia, serif; text-decoration: underline; margin: 0 0 1rem; }
+.paper h4 { font: 700 1rem 'Times New Roman', Georgia, serif; text-decoration: underline; margin: 1.4rem 0 0.6rem; }
+.paper p { margin: 0.35rem 0; } .paper ol, .paper ul { margin: 0.4rem 0 0.6rem; padding-left: 1.6rem; }
+.paper table { border-collapse: collapse; margin: 0.6rem 0 1rem; } .paper td, .paper th { padding: 0.25rem 1.1rem 0.25rem 0; vertical-align: top; text-align: left; }
+.paper .cols2, .paper .cols3 { display: grid; gap: 0.2rem 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); } .paper .cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.paper .red { color: #d0312d; } .paper .blue { color: #2f5fb3; }
+.paper .hw { font: 600 1.3em/1.2 'Caveat', 'Bradley Hand', cursive; color: #3c4a63; }
+.paper .tc { font: 700 1.3em/1.2 'Caveat', 'Bradley Hand', cursive; color: #d0312d; }
+.paper .blank { display: inline-block; min-width: 6em; border-bottom: 1px solid #555; }
+.paper .ill { background: #fff1b8; border-bottom: 1px dotted #b08900; }
+.paper p.note { margin-left: 2rem; }
+.paper-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.8rem; color: rgb(var(--muted)); margin-top: 0.8rem; }
+@media (max-width: 900px) { .papers-layout { grid-template-columns: 1fr; } .paper-list { position: static; max-height: 18rem; } }
 .rank { list-style: none; margin: 0; padding: 0; }
 .rank .arow { grid-template-columns: 2rem minmax(0, 1fr) 3rem auto; }
 .rank-n { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--accent-soft)); color: rgb(var(--accent)); font-weight: 800; font-size: 0.85rem; }
@@ -429,6 +456,7 @@ td.fr { font-size: 1.25rem; }
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
+<script src="worksheets.js?v=dev"></script>
 <script>
 const { SECTIONS, WORDS, PHRASES, AREAS, FIXED, SCORES, frNum, numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
@@ -626,10 +654,73 @@ function grammarAcc() {
 }
 
 /* ---------- navigation ---------- */
+/* ---------- class papers (worksheets.js: typed copies of every photographed paper, in date order) ---------- */
+const WS = window.WS || [];
+// The typed pages are HTML from worksheets.js: rebuilt node by node with a tag / class allowlist, never inserted raw.
+const PAPER_TAGS = new Set(['H3', 'H4', 'P', 'BR', 'OL', 'UL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'B', 'I', 'U', 'S', 'SUP', 'DIV', 'SPAN']);
+const PAPER_CLASS = new Set(['cols2', 'cols3', 'red', 'blue', 'hw', 'tc', 'blank', 'ill', 'note']);
+function paperNodes(html) {
+  const copy = (n) => {
+    if (n.nodeType === 3) return [document.createTextNode(n.nodeValue)];
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return [];
+    const kids = [...n.childNodes].flatMap(copy);
+    if (!PAPER_TAGS.has(n.tagName)) return kids;
+    const el = document.createElement(n.tagName.toLowerCase());
+    const cls = (n.getAttribute('class') || '').split(/\s+/).filter((c) => PAPER_CLASS.has(c));
+    if (cls.length) el.className = cls.join(' ');
+    for (const a of ['colspan', 'rowspan', 'start']) { const v = n.getAttribute(a); if (v && /^\d{1,3}$/.test(v)) el.setAttribute(a, v); }
+    if (n.classList.contains('ill')) el.title = 'Hard to read on the photo: best guess';
+    el.append(...kids);
+    return [el];
+  };
+  return [...new DOMParser().parseFromString(html, 'text/html').body.childNodes].flatMap(copy);
+}
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const shortDate = (iso) => iso ? MONTHS[+iso.slice(5, 7) - 1].slice(0, 3) + ' ' + +iso.slice(8, 10) : '';
+const KINDS = { handout: 'Handout', worksheet: 'Worksheet', quiz: 'Quiz', test: 'Test', notes: 'Your notes', other: 'Paper' };
+function Papers() {
+  let unit = store.get('wsUnit', ''), cur = store.get('wsCur', WS[0] && WS[0].id);
+  const units = [...new Set(WS.map((w) => w.unit))];
+  const listEl = h('div.paper-list', { role: 'navigation', 'aria-label': 'Your class papers' }), sheetEl = h('div'), bar = h('div.paper-bar');
+  const shown = () => WS.filter((w) => !unit || w.unit === unit);
+  const show = (id, scroll) => {
+    const list = shown(); let i = list.findIndex((w) => w.id === id); if (i < 0) i = 0;
+    const w = list[i]; if (!w) { sheetEl.replaceChildren(h('p.note', null, 'No papers for this lesson.')); return; }
+    cur = w.id; store.set('wsCur', cur);
+    listEl.querySelectorAll('.paper-item').forEach((b) => b.dataset.id === cur ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    const step = (d) => () => list[i + d] && show(list[i + d].id, true);
+    bar.replaceChildren(
+      h('div.row', null, h('button.btn.ghost.sm', { type: 'button', disabled: i === 0, onclick: step(-1) }, '← Previous'), h('span.note', null, (i + 1) + ' of ' + list.length), h('button.btn.ghost.sm', { type: 'button', disabled: i === list.length - 1, onclick: step(1) }, 'Next →')),
+      SEC[w.unit] ? h('button.btn.sm', { type: 'button', onclick: () => { go('study'); requestAnimationFrame(() => { const l = document.getElementById('l-' + w.unit); if (l) { l.open = true; l.scrollIntoView({ block: 'start' }); } }); } }, 'Open the ' + w.unit + ' lesson', icon('arrow')) : null);
+    sheetEl.replaceChildren(h('article.paper', { lang: 'fr' },
+      h('div.paper-meta', null, h('span', null, w.date ? 'Dated ' + w.date : 'No date on the paper'), h('span', null, w.unit === 'other' ? 'Other' : 'Leçon ' + w.unit), h('span', null, KINDS[w.kind] || 'Paper'), w.score ? h('span', null, 'Score: ' + w.score) : null, w.book ? h('span', null, 'Textbook page: instructions summarised') : null),
+      paperNodes(w.html)));
+    if (scroll) { sheetEl.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); listEl.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); }
+  };
+  const fill = () => {
+    let last = '';
+    listEl.replaceChildren(...shown().flatMap((w) => {
+      const out = w.unit !== last ? [h('h3', null, w.unit === 'other' ? 'Other' : w.unit + (SEC[w.unit] ? ' · ' + SEC[w.unit].title : ''))] : []; last = w.unit;
+      out.push(h('button.paper-item', { type: 'button', 'data-id': w.id, onclick: () => show(w.id, true) },
+        h('span.pd', null, w.iso ? shortDate(w.iso) : ''), h('span', null, h('b', null, w.title), h('span.pk', null, w.unit + ' · ' + (KINDS[w.kind] || 'Paper') + (w.score ? ' · ' + w.score : '')))));
+      return out;
+    }));
+    show(cur);
+  };
+  keyHandler = (e) => { if (e.target.closest && e.target.closest('input, select, textarea')) return; const b = bar.querySelectorAll('button'); if (e.key === 'ArrowLeft') b[0]?.click(); if (e.key === 'ArrowRight') b[1]?.click(); };
+  const pick = h('select', { 'aria-label': 'Lesson', onchange: (e) => { unit = e.target.value; store.set('wsUnit', unit); fill(); } },
+    h('option', { value: '' }, 'Every lesson (' + WS.length + ')'), units.map((u) => h('option', { value: u, selected: u === unit }, (u === 'other' ? 'Other' : 'Leçon ' + u) + ' (' + WS.filter((w) => w.unit === u).length + ')')));
+  fill();
+  return h('div', null,
+    h('div.paper-bar', null, h('p.note', { style: 'margin:0' }, 'Every paper you photographed, typed out, in class order (dates shown where the paper has one). Arrow keys flip pages.'), pick),
+    h('div.papers-layout', null, listEl, h('div', null, bar, sheetEl,
+      h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.hw', null, 'your writing'))), h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.tc', null, 'teacher'))), h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'hard to read on the photo')))))));
+}
+const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
 const PAGES = { home: Home, study: Study, numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
-  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & lessons', 'open']];
+  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & papers', 'open']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -1225,7 +1316,8 @@ function Study() {
       x.book.length ? h('div.bookbox', null, h('div.forget-title', null, icon('book'), 'From your textbook'), h('ul.points', null, x.book.map((p) => h('li', null, rich(p))))) : null,
       x.examples.length ? ex(x.examples) : null,
       ph.length ? h('div.bookbox', null, h('div.forget-title', null, icon('pen'), 'Just memorize these'), phRows(ph)) : null,
-      x.mistakes.length ? forget(x.mistakes) : null);
+      x.mistakes.length ? forget(x.mistakes) : null,
+      WS.some((w) => w.unit === x.id) ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-top:1rem', onclick: () => openPapers(x.id) }, icon('book'), 'Your class papers for ' + x.id + ' (' + WS.filter((w) => w.unit === x.id).length + ')') : null);
     const el = h('details.lesson-sec', { id: 'l-' + x.id },
       h('summary', null, h('span.code', null, x.id), h('span.ls-text', null, h('b', null, x.title), h('span', null, x.remember)), h('span.ls-ready', null, meter(ready, 'good'), h('span', null, ready + '% ready')), icon('arrow')),
       h('div.study-body', null, lesson, h('div.steps-col', null, h('div.ask', null, 'Practise it'), steps.length ? stepList(steps) : h('p.note', null, 'Read it through: there’s no drill for this one yet.'))));
@@ -1582,6 +1674,10 @@ const RULE_SECTIONS = () => [
 let ruleTarget = null; // a card to scroll to when the page opens
 const openRule = (id) => { ruleTarget = id; go('rules'); };
 function Rules() {
+  const view = WS.length ? store.get('rview', 'rules') : 'rules';
+  const toggle = WS.length ? h('div.seg', { role: 'group', 'aria-label': 'Show', style: 'margin:0 0 1.4rem' }, [['rules', 'Rules & lessons'], ['papers', 'Your class papers (' + WS.length + ')']].map(([k, l]) =>
+    h('button', { type: 'button', 'aria-pressed': String(k === view), onclick: () => { store.set('rview', k); go('rules'); } }, l))) : null;
+  if (view === 'papers') return h('div', null, h('h1', null, 'Your class papers'), toggle, Papers());
   const links = {};
   const toc = h('nav.toc', { 'aria-label': 'On this page' }, h('div.ask', null, 'On this page'));
   const body = RULE_SECTIONS().map(([sid, title, sub, ids]) => {
@@ -1596,7 +1692,7 @@ function Rules() {
     Object.keys(links).forEach((id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
     if (ruleTarget) { const el = document.getElementById('r-' + ruleTarget); ruleTarget = null; if (el) { el.scrollIntoView({ block: 'start' }); pop(el); } }
   });
-  return h('div', null, h('h1', null, 'Rules & lessons'),
+  return h('div', null, h('h1', null, 'Rules & lessons'), toggle,
     h('p.lede', null, 'Every rule from your notes, starting with the ones you keep getting wrong. Each lesson shows what you actually wrote on a graded paper and the fix.'),
     h('div.rules-layout', null, h('div', null, body), toc));
 }
