@@ -585,6 +585,7 @@ const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() +
 function record(q, ok) {
   const w = P.words[q.word] ||= { n: 0, r: 0, s: 0 };
   w.n++; if (ok) { w.r++; w.s++; } else w.s = 0;
+  if (q.wrote) w.e = ok ? 1 : 0;
   const t = P.topics[q.topic] ||= { n: 0, r: 0 };
   t.n++; if (ok) t.r++;
   P.days[dayKey()] = (P.days[dayKey()] || 0) + 1;
@@ -592,7 +593,7 @@ function record(q, ok) {
 }
 function unrecord(q) { // "I was correct": turn the last miss into a hit
   const w = P.words[q.word], t = P.topics[q.topic];
-  if (w) { w.r++; w.s = 1; } if (t) t.r++;
+  if (w) { w.r++; w.s = 1; if (q.wrote) w.e = 1; } if (t) t.r++;
   save();
 }
 const learned = (id) => !!P.cards[id];
@@ -691,6 +692,7 @@ function QCard(q, onDone) {
     else per = cells.map((c, i) => cellCheck(c, values[i]));
     res = { ok: per.every((p) => p.ok), accent: per.some((p) => p.accent), per, given: gaveUp ? cells.map(() => '') : values };
     res.accentOnly = !res.ok && per.every((p) => p.ok || p.accent); // right letters, wrong or missing accents
+    res.slip = !res.ok && q.slip && !gaveUp ? q.slip(values[0]) : null;
     record(q, res.ok);
     hintEl.hidden = true;
     controls.hidden = true;
@@ -701,7 +703,8 @@ function QCard(q, onDone) {
     const nextBtn = h('button.btn.primary', { type: 'button', onclick: finish }, 'Next →');
     const right = res.per.filter((p) => p.ok).length;
     const parts = [h('div.verdict.' + (ok ? 'ok' : 'no'), null, ok ? drawCheck() : '✕',
-      ok ? (hinted ? 'Right, with a hint' : 'Correct') : multi ? right + ' of ' + cells.length + ' right' + (res.accent ? ' · check the accents' : '') : res.accentOnly ? 'Accent missing' : 'Not quite')];
+      ok ? (hinted ? 'Right, with a hint' : 'Correct') : multi ? right + ' of ' + cells.length + ' right' + (res.accent ? ' · check the accents' : '') : res.slip ? res.slip[0] : res.accentOnly ? 'Accent missing' : 'Not quite')];
+    if (res.slip) parts.push(h('div.note-box', null, h('b', null, res.slip[0] + '. '), res.slip[1]));
     if (multi) {
       // Each form with the right answer under it; the ones you missed are highlighted where they differ.
       parts.push(h('div.formgrid.result-grid', null, cells.map((c, i) => h('div.cell.' + (res.per[i].ok ? 'ok' : res.per[i].accent ? 'acc' : 'no'), null,
@@ -1082,18 +1085,34 @@ const ALLW_ALL = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, 
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
 const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id));
 const setHidden = (id, on) => { (P.hidden ||= {})[id] = { on: on ? 1 : 0, t: Date.now() }; save(); };
-const wstate = (w) => { const x = P.words[w.id]; return !x || !x.n ? 'new' : x.s > 0 ? 'known' : 'missed'; };
+// Known / missed: only from writing the French (English → French), kept in e (1 / 0). French → English answers don't count.
+const wstate = (w) => { const x = P.words[w.id]; return !x || x.e == null ? 'new' : x.e ? 'known' : 'missed'; };
 const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length }; ws.forEach((w) => t[wstate(w)]++); return t; };
 KIND.vocab = 'Vocab';
+const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
+const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/, '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// The same-gender article the other way round is right too: le stylo ↔ un stylo, la ↔ une, les ↔ des, un ordinateur ↔ l'ordinateur.
+const otherArticle = (fr) => {
+  const m = fr.match(/^(le|la|les|un|une|des) (.+)$/); if (!m) return [];
+  const [, a, rest] = m, vow = /^[aeiouyhéèêâîôûœ]/i.test(rest);
+  const to = { le: 'un ', la: 'une ', les: 'des ', un: vow ? "l'" : 'le ', une: vow ? "l'" : 'la ', des: 'les ' }[a];
+  return [to + rest];
+};
+// A noun answer with the right word but a missing or wrong article: [verdict, explanation], else null.
+const articleSlip = (fr) => (input) => {
+  const want = fr.replace(ART, ''), got = String(input || '').trim();
+  if (!got || flat(got.replace(ART, '')) !== flat(want)) return null;
+  return ART.test(got) ? ['Wrong article', 'You know the word. The article is part of it: ' + fr + '.'] : ['Article missing', 'You know the word, but nouns need their article: ' + fr + '.'];
+};
 // fr: show French, type the meaning. en: show English, type the French (nouns with their article, accents count).
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
-  if (dir === 'en') return { topic: 'vocab', word: w.id, ask: w.kind === 'noun' ? 'In French, with le / la / un / une' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr],
+  if (dir === 'en') return { wrote: true, slip: w.kind === 'noun' ? articleSlip(w.fr) : null, topic: 'vocab', word: w.id, ask: w.kind === 'noun' ? 'In French, with le / la / un / une' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...otherArticle(w.fr)],
     why: w.en[0] + ' = ' + w.fr + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
-// A check only asks French → English, once each. Practice mixes both directions and brings misses back.
+// A check only asks English → French, once each (you write the word: article, spelling, accents). Practice mixes both directions and brings misses back.
 // pool: the set a check came from, so the summary can offer the next batch.
 // dir 'en' = always English → French (set phrases you have to produce).
 function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir) {
@@ -1112,7 +1131,7 @@ function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir) {
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
   h('i.k', { style: 'width:' + (t.known / t.all) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / t.all) * 100 + '%' }));
-const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, 'Vocab check', false, undefined, ws)); };
+const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, 'Vocab check', false, undefined, ws, 'en')); };
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   if (scope !== 'all' && !SEC[scope]) scope = 'all';
@@ -1129,7 +1148,7 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the French and type the meaning. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la / un / une, accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
       h('div.row', { style: 'margin-top:1.1rem' },
