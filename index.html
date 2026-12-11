@@ -777,6 +777,13 @@ const accentKeys = () => h('div', null, h('div.keys', { 'aria-label': 'Accented 
 } }, c))), h('p.note', { style: 'margin:0.35rem 0 0;font-size:0.8rem' }, 'Or type them: e\' é · e` è · e^ ê · a` à · c= ç · i: ï · o^ ô'));
 
 // onDone({ ok, q }) fires when the learner moves on. Every typed answer that was wrong has to be typed again correctly first.
+// Compare a wrong answer with the accepted answer it was closest to (enneyeux → ennuyeux, not ennuyant).
+function editDist(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const nxt = [i]; for (let j = 1; j <= b.length; j++) nxt[j] = Math.min(row[j] + 1, nxt[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = nxt; }
+  return row[b.length];
+}
+const closest = (answers, given) => { const g = (given || '').toLowerCase().trim(); if (!g) return answers[0]; let best = answers[0], d = Infinity; answers.forEach((a) => { const x = editDist(a.toLowerCase(), g); if (x < d) { d = x; best = a; } }); return best; };
 function QCard(q, onDone) {
   let res = null, hinted = false, override = false, timer = null, closed = false;
   // A question is one or more boxes; a plain question is a single box.
@@ -816,7 +823,7 @@ function QCard(q, onDone) {
       // Each form with the right answer under it; the ones you missed are highlighted where they differ.
       parts.push(h('div.formgrid.result-grid', null, cells.map((c, i) => h('div.cell.' + (res.per[i].ok ? 'ok' : res.per[i].accent ? 'acc' : 'no'), null,
         h('small', null, SHORT[c.label] || c.label, res.per[i].accent ? ' · accent' : ''), res.per[i].ok ? h('div.gold.small', { lang: 'fr' }, c.answers[0]) : diff(c.answers[0], res.given[i], false)))));
-    } else if (!ok) parts.push(diff(q.answers[0], res.given[0], q.lang === 'en'));
+    } else if (!ok) parts.push(diff(closest(q.answers, res.given[0]), res.given[0], q.lang === 'en'));
     if (res.accent) parts.push(h('div.note-box', null, h('b', null, 'Accents count. '), 'é, è, ê, ç, ï… are part of the spelling: the highlighted letter needs its accent. Use the buttons under the box, or hold the letter on a Mac keyboard.'));
     if (q.full) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.full), h('span.muted', null, q.en)));
     else if (q.showLang === 'en' && q.lang === 'fr' && ok && !multi) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.answers[0]), h('span.muted', null, q.show)));
