@@ -756,15 +756,25 @@ window.addEventListener('keydown', (e) => { if (keyHandler && !e.metaKey && !e.c
 const KIND = { 'fr-en': 'French → English', 'en-fr': 'English → French', forms: 'One form', all: 'All forms', sent: 'Sentence', phrase: 'Phrase', place: 'Word order', bel: 'bel · nouvel · vieil', de: 'de or des', hair: 'Hair', gender: 'Noun gender', trap: 'Trap', cest: 'Il est / c’est', num: 'Numbers', numop: 'Operations', prof: 'Profession', syn: 'Synonyme', ant: 'Antonyme', numadj: 'Number + feminine', trad3b: 'Traduction' };
 for (const a of AREAS) KIND['m-' + a.id] = 'Your mistake';
 const SHORT = { 'masculine singular': 'masc.', 'feminine singular': 'fem.', 'masculine plural': 'masc. pl.', 'feminine plural': 'fem. pl.', 'before a vowel': 'before a vowel' };
-const textInput = (lang, id, extra) => h('input.answer' + (lang === 'fr' ? '.fr' : ''), { type: 'text', id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: lang === 'num' ? null : lang, inputmode: lang === 'num' ? 'numeric' : null, ...extra });
+// Accents by typing: e' é, e` è, e^ ê, a` à, a^ â, i^ î, i: ï, o^ ô, u` ù, u^ û, c= ç. A vowel never comes right before ' in French (elision drops it), so nothing real gets changed.
+const COMBO = { "e'": 'é', 'e`': 'è', 'e^': 'ê', 'e:': 'ë', 'a`': 'à', 'a^': 'â', 'i^': 'î', 'i:': 'ï', 'o^': 'ô', 'u`': 'ù', 'u^': 'û', 'u:': 'ü', 'c=': 'ç' };
+const comboAccents = (inp) => inp.addEventListener('input', (e) => {
+  const at = inp.selectionStart; if (!e.data || !at || at < 2 || inp.readOnly) return;
+  const pair = inp.value.slice(at - 2, at), lower = pair.toLowerCase(), out = COMBO[lower];
+  if (!out) return;
+  const ch = pair[0] === lower[0] ? out : out.toUpperCase();
+  inp.value = inp.value.slice(0, at - 2) + ch + inp.value.slice(at); inp.setSelectionRange(at - 1, at - 1); inp.dispatchEvent(new Event('input'));
+});
+const textInput = (lang, id, extra) => { const el = h('input.answer' + (lang === 'fr' ? '.fr' : ''), { type: 'text', id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: lang === 'num' ? null : lang, inputmode: lang === 'num' ? 'numeric' : null, ...extra }); if (lang === 'fr') comboAccents(el); return el; };
+const kbd = (k) => h('span.kbd', { style: 'margin-left:0.45rem' }, k);
 // Accent buttons type into whichever box was last focused.
 let lastBox = null;
 document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input.answer')) lastBox = e.target; });
-const accentKeys = () => h('div.keys', { 'aria-label': 'Accented letters' }, ['é', 'è', 'ê', 'à', 'â', 'ç', 'ï', 'î', 'ô', 'û'].map((c) => h('button', { type: 'button', tabindex: '-1', onmousedown: (e) => e.preventDefault(), onclick: () => {
+const accentKeys = () => h('div', null, h('div.keys', { 'aria-label': 'Accented letters' }, ['é', 'è', 'ê', 'à', 'â', 'ç', 'ï', 'î', 'ô', 'û'].map((c) => h('button', { type: 'button', tabindex: '-1', onmousedown: (e) => e.preventDefault(), onclick: () => {
   const t = lastBox; if (!t || t.readOnly || !t.isConnected) return;
   const s = t.selectionStart ?? t.value.length, e2 = t.selectionEnd ?? s;
   t.value = t.value.slice(0, s) + c + t.value.slice(e2); t.focus(); t.setSelectionRange(s + 1, s + 1); t.dispatchEvent(new Event('input'));
-} }, c)));
+} }, c))), h('p.note', { style: 'margin:0.35rem 0 0;font-size:0.8rem' }, 'Or type them: e\' é · e` è · e^ ê · a` à · c= ç · i: ï · o^ ô'));
 
 // onDone({ ok, q }) fires when the learner moves on. Every typed answer that was wrong has to be typed again correctly first.
 function QCard(q, onDone) {
@@ -810,6 +820,7 @@ function QCard(q, onDone) {
     else if (q.showLang === 'en' && q.lang === 'fr' && ok && !multi) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.answers[0]), h('span.muted', null, q.show)));
     if (!ok || q.full || q.topic === 'forms') parts.push(h('div.note-box', null, h('b', null, ok ? 'Why. ' : 'Rule. '), q.why));
     const wrong = q.choices ? [] : cells.map((c, i) => i).filter((i) => !res.per[i].ok);
+    const sure = !ok ? h('button.btn.ghost', { type: 'button', onclick: () => { override = true; unrecord(q); finish(); } }, 'I was correct', kbd('⇧ Enter')) : null;
     if (wrong.length) {
       // Type it again: Next unlocks once every missed form has been written out correctly.
       nextBtn.disabled = true;
@@ -820,6 +831,7 @@ function QCard(q, onDone) {
         inp.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault(); e.stopPropagation();
+          if (e.shiftKey && sure) return sure.click();
           if (!nextBtn.disabled) return finish();
           if (inp.readOnly) return;
           if (cellCheck(cells[i], inp.value).ok) { inp.classList.add('ok'); inp.readOnly = true; pop(inp); const nxt = boxes.find((b) => !b.readOnly); if (nxt) nxt.focus(); else unlock(); }
@@ -833,19 +845,31 @@ function QCard(q, onDone) {
         q.lang === 'fr' ? accentKeys() : null));
       setTimeout(() => boxes[0].focus(), 60);
     }
-    const sure = !ok ? h('button.btn.ghost', { type: 'button', onclick: () => { override = true; unrecord(q); finish(); } }, 'I was correct') : null;
-    parts.push(h('div.row', { style: 'margin-top:0.9rem' }, nextBtn, wrong.length ? h('button.btn.ghost', { type: 'button', onclick: finish }, 'Skip') : null, sure,
+    parts.push(h('div.row', { style: 'margin-top:0.9rem' }, nextBtn, wrong.length ? h('button.btn.ghost', { type: 'button', onclick: finish }, 'Skip', kbd('Esc')) : null, sure,
       h('span.note', { style: 'margin-left:auto' }, h('span.kbd', null, 'Enter'), ' next')));
     result.replaceChildren(...parts);
     fadeUp(result);
     if (ok) timer = setTimeout(finish, q.full || multi ? 1900 : 1100);
     if (ok || q.choices) nextBtn.focus();
-    keyHandler = (e) => { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !(e.target.dataset && e.target.dataset.retype) && !nextBtn.disabled) { e.preventDefault(); finish(); } };
+    keyHandler = (e) => {
+      if (e.key === 'Escape' && wrong.length) { e.preventDefault(); return finish(); }
+      if (e.key === 'Enter' && e.shiftKey && sure && !(e.target.dataset && e.target.dataset.retype)) { e.preventDefault(); return sure.click(); }
+      if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !(e.target.dataset && e.target.dataset.retype) && !nextBtn.disabled) { e.preventDefault(); finish(); }
+    };
   }
 
   let body, controls, inputs = [];
-  const hintBtn = h('button.btn', { type: 'button', onclick: () => { hinted = true; hintEl.hidden = false; fadeUp(hintEl); hintBtn.disabled = true; } }, icon('bulb'), 'Hint');
-  const giveUp = h('button.btn.ghost', { type: 'button', onclick: () => { grade([], true); inputs.forEach((x) => { x.classList.add('no'); x.readOnly = true; }); } }, 'I don’t know');
+  const hintBtn = h('button.btn', { type: 'button', onclick: () => { hinted = true; hintEl.hidden = false; fadeUp(hintEl); hintBtn.disabled = true; } }, icon('bulb'), 'Hint', kbd('⇧ Enter'));
+  const giveUp = h('button.btn.ghost', { type: 'button', onclick: () => { grade([], true); inputs.forEach((x) => { x.classList.add('no'); x.readOnly = true; }); } }, 'I don’t know', kbd('Esc'));
+  // Before an answer: Esc = I don't know, Shift+Enter = hint, Shift+Esc = remove the word.
+  const preKeys = (e) => {
+    if (res) return false;
+    // stopPropagation: the next card's handler must not see this same key press.
+    if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); e.stopPropagation(); q.remove(); return true; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); giveUp.click(); return true; }
+    if (e.key === 'Enter' && e.shiftKey && !hintBtn.disabled) { e.preventDefault(); e.stopPropagation(); hintBtn.click(); return true; }
+    return false;
+  };
   if (q.choices) {
     body = h('div.choices', null, q.choices.map((c, i) => h('button', { type: 'button', 'data-v': c, onclick: (e) => {
       if (res) return;
@@ -853,7 +877,7 @@ function QCard(q, onDone) {
       body.querySelectorAll('button').forEach((b) => { b.disabled = true; if (b.dataset.v === q.answers[0]) b.classList.add('ok'); else if (b === e.currentTarget) { b.classList.add('no'); shake(b); } });
     } }, h('span.kbd', null, String(i + 1)), c)));
     controls = h('div.row', { style: 'margin-top:0.8rem' }, hintBtn, giveUp);
-    keyHandler = (e) => { const i = +e.key - 1; if (!res && q.choices[i]) { e.preventDefault(); body.querySelectorAll('button')[i].click(); } };
+    keyHandler = (e) => { if (preKeys(e)) return; const i = +e.key - 1; if (!res && q.choices[i]) { e.preventDefault(); body.querySelectorAll('button')[i].click(); } };
   } else {
     inputs = cells.map((c, i) => textInput(q.lang, 'ans' + i));
     const submit = () => {
@@ -862,12 +886,14 @@ function QCard(q, onDone) {
       if (res) inputs.forEach((x, i) => { const p = res.per[i]; x.classList.add(p.ok ? 'ok' : 'no'); x.readOnly = true; (p.ok ? pop : shake)(x); });
     };
     // Enter moves to the next box; Enter in the last box checks.
-    inputs.forEach((x, i) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !res) { e.preventDefault(); e.stopPropagation(); if (i < inputs.length - 1) inputs[i + 1].focus(); else submit(); } }));
+    // Enter on an empty last box = I don't know.
+    inputs.forEach((x, i) => x.addEventListener('keydown', (e) => { if (preKeys(e)) return; if (e.key === 'Enter' && !res) { e.preventDefault(); e.stopPropagation(); if (i < inputs.length - 1) inputs[i + 1].focus(); else if (!inputs.some((y) => y.value.trim())) giveUp.click(); else submit(); } }));
+    keyHandler = (e) => { if (e.target.tagName !== 'INPUT') preKeys(e); };
     body = h('div', null,
       h('div' + (multi ? '.formgrid' : ''), null, cells.map((c, i) => h('div.field' + (multi ? '.' + (i % 2 ? 'f' : 'm') : ''), null, h('label', { for: 'ans' + i }, multi ? SHORT[c.label] || c.label : c.label), inputs[i]))),
       q.lang === 'fr' ? accentKeys() : null);
-    controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check'), hintBtn, giveUp,
-      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: () => { if (!res) q.remove(); } }, 'Remove word') : null);
+    controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check', kbd('Enter')), hintBtn, giveUp,
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: () => { if (!res) q.remove(); } }, 'Remove word', kbd('⇧ Esc')) : null);
     setTimeout(() => inputs[0].focus(), 40);
   }
   el.append(...[
@@ -938,6 +964,7 @@ function Run({ title, total, next, onAnswer, summary, again, aside, back, onRemo
         h('span' + (q.showLang === 'fr' ? '.fr' : ''), null, q.show), ' → ', h('b' + (q.lang === 'en' ? '' : '.fr'), null, q.full || q.answers[0]))))) : null,
       h('div.row', null, h('button.btn.primary', { type: 'button', onclick: back || (() => go(current)) }, 'Done'), h('button.btn', { type: 'button', onclick: () => go('home') }, 'Dashboard')));
     wrap.replaceChildren(box);
+    setTimeout(() => box.querySelector('.btn.primary')?.focus({ preventScroll: true }), 80); // Enter = Continue
     anim(trophy, [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], 520);
     [...box.children].slice(1).forEach((c, i) => fadeUp(c, 70 * (i + 1)));
   }
