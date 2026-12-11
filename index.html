@@ -1182,23 +1182,12 @@ const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length 
 KIND.vocab = 'Vocab';
 const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/, '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// The same-gender article the other way round is right too: le stylo ↔ un stylo, la ↔ une, les ↔ des, un ordinateur ↔ l'ordinateur.
-const otherArticle = (fr) => {
-  const m = fr.match(/^(le|la|les|un|une|des) (.+)$/); if (!m) return [];
-  const [, a, rest] = m, vow = /^[aeiouyhéèêâîôûœ]/i.test(rest);
-  const to = { le: 'un ', la: 'une ', les: 'des ', un: vow ? "l'" : 'le ', une: vow ? "l'" : 'la ', des: 'les ' }[a];
-  return [to + rest];
-};
-// A noun answer with the right word but a missing or wrong article: [verdict, explanation], else null.
-const articleSlip = (fr) => (input) => {
-  const want = fr.replace(ART, ''), got = String(input || '').trim();
-  if (!got || flat(got.replace(ART, '')) !== flat(want)) return null;
-  return ART.test(got) ? ['Wrong article', 'You know the word. The article is part of it: ' + fr + '.'] : ['Article missing', 'You know the word, but nouns need their article: ' + fr + '.'];
-};
-// fr: show French, type the meaning. en: show English, type the French (nouns with their article, accents count).
+// The user asked for no articles in vocab answers: the bare word, or the word with any article, counts.
+const noArticle = (fr) => { const bare = fr.replace(ART, ''); return bare === fr ? [fr] : [bare, ...['le ', 'la ', 'les ', 'un ', 'une ', 'des ', "l'"].map((a) => a + bare)]; };
+// fr: show French, type the meaning. en: show English, type the French (no article needed, accents count).
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
-  if (dir === 'en') return { wrote: true, slip: w.kind === 'noun' ? articleSlip(w.fr) : null, topic: 'vocab', word: w.id, ask: w.kind === 'noun' ? 'In French, with le / la / un / une' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...otherArticle(w.fr)],
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: noArticle(w.fr),
     why: w.en[0] + ' = ' + w.fr + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
@@ -1239,7 +1228,7 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la / un / une, accents count. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: no article needed, but accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
       h('div.row', { style: 'margin-top:1.1rem' },
@@ -1300,7 +1289,7 @@ function Study() {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
-    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with their article', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; no article needed', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
     if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
