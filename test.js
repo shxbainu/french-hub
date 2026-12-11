@@ -215,4 +215,7 @@ for (const w of FR.WORDS) {
   assert.ok(!/’/.test(w.fr), w.fr);
 }
 assert.ok(!FR.WORDS.some((w) => w.fr === 'avocat' || w.fr === 'un avocat'), 'jobs stay in ADJ');
+// A removed word syncs, and putting it back on another device later wins.
+assert.equal(FR.mergeP({ hidden: { 'v:x': { on: 1, t: 1 } } }, { hidden: { 'v:x': { on: 0, t: 2 } } }).hidden['v:x'].on, 0);
+assert.ok(!FR.sameP({ hidden: { 'v:x': { on: 1, t: 1 } } }, {}));
 console.log('mid-year ok', FR.WORDS.length, 'words');

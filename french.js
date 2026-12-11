@@ -952,7 +952,7 @@
 
   // Two saves of the same progress (two devices) → one, keeping the most of each:
   // a word's latest review, the bigger count for each word/topic stat and each day.
-  const SYNCED = { cards: (c) => c.last || 0, words: (w) => w.n || 0, topics: (w) => w.n || 0, days: (n) => n || 0 };
+  const SYNCED = { hidden: (x) => x.t || 0, cards: (c) => c.last || 0, words: (w) => w.n || 0, topics: (w) => w.n || 0, days: (n) => n || 0 };
   function mergeP(a, b) {
     a = a || {}; b = b || {};
     // "Reset word progress" on one device wins over older copies: their word stats go, and only reviews made after the reset survive.

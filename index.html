@@ -766,7 +766,8 @@ function QCard(q, onDone) {
     body = h('div', null,
       h('div' + (multi ? '.formgrid' : ''), null, cells.map((c, i) => h('div.field' + (multi ? '.' + (i % 2 ? 'f' : 'm') : ''), null, h('label', { for: 'ans' + i }, multi ? SHORT[c.label] || c.label : c.label), inputs[i]))),
       q.lang === 'fr' ? accentKeys() : null);
-    controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check'), hintBtn, giveUp);
+    controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check'), hintBtn, giveUp,
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: () => { if (!res) q.remove(); } }, 'Remove word') : null);
     setTimeout(() => inputs[0].focus(), 40);
   }
   el.append(...[
@@ -779,7 +780,7 @@ function QCard(q, onDone) {
 }
 
 // A deck of questions. next(n) gives the next fresh question or null. Misses come back 3 cards later when `again` is set.
-function Run({ title, total, next, onAnswer, summary, again, aside, back }) {
+function Run({ title, total, next, onAnswer, summary, again, aside, back, onRemove }) {
   const t0 = Date.now(), log = [], later = [];
   let n = 0, fresh = 0, cur = null, ended = false;
   const segs = total && total <= 40 ? h('div.segs', { 'aria-hidden': 'true' }, Array.from({ length: total }, () => h('i'))) : null;
@@ -805,6 +806,7 @@ function Run({ title, total, next, onAnswer, summary, again, aside, back }) {
     if (!q) return finish();
     paint();
     aside && aside(q);
+    if (onRemove) q = { ...q, remove: () => { onRemove(q); if (segs && !q.again && total > 1) { segs.lastChild.remove(); total--; } step('miss'); } };
     const card = QCard(q, (r) => {
       log.push(r); n++;
       if (!r.ok && again && !q.again) later.push({ at: n + 3, q: { ...q, again: true } });
@@ -1073,7 +1075,11 @@ function AllWords() {
 /* ---------- the whole year's vocab: what you know, what you don't ---------- */
 // Every word from the notes (WORDS) plus the 3A1 / 3B adjectives and jobs (ADJ). A word's state comes from its last answer.
 const SEC = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
-const ALLW = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
+const ALLW_ALL = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
+// Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
+const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
+const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id));
+const setHidden = (id, on) => { (P.hidden ||= {})[id] = { on: on ? 1 : 0, t: Date.now() }; save(); };
 const wstate = (w) => { const x = P.words[w.id]; return !x || !x.n ? 'new' : x.s > 0 ? 'known' : 'missed'; };
 const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length }; ws.forEach((w) => t[wstate(w)]++); return t; };
 KIND.vocab = 'Vocab';
@@ -1089,10 +1095,10 @@ function wordQ(w, dir) {
 // pool: the set a check came from, so the summary can offer the next batch.
 function VocabRun(words, title, practice, back = () => go('vocab'), pool) {
   const queue = words.map((w) => [w, practice && Math.random() < 0.5 ? 'en' : 'fr']);
-  return Run({ title, total: queue.length, again: !!practice, back,
+  return Run({ title, total: queue.length, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
     next: () => { const x = queue.shift(); return x ? wordQ(x[0], x[1]) : null; },
     summary: (log) => {
-      const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW.find((w) => w.id === id)).filter(Boolean);
+      const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
       const left = pool ? pool.filter((w) => wstate(w) === 'new').length : 0;
       return h('div.stack', null,
         pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
@@ -1107,12 +1113,17 @@ const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wsta
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   if (scope !== 'all' && !SEC[scope]) scope = 'all';
-  const inScope = () => ALLW.filter((w) => scope === 'all' || w.sec === scope);
+  const inScope = () => allw().filter((w) => scope === 'all' || w.sec === scope);
   const ws = inScope(), t = tally(ws), missed = ws.filter((w) => wstate(w) === 'missed');
   const sel = h('select', { onchange: (e) => { store.set('vscope', e.target.value); store.set('vtab', 'check'); go('vocab'); } },
-    h('option', { value: 'all', selected: scope === 'all' }, 'The whole year (' + ALLW.length + ' words)'),
-    SECTIONS.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + ALLW.filter((w) => w.sec === x.id).length + ')')));
+    h('option', { value: 'all', selected: scope === 'all' }, 'The whole year (' + allw().length + ' words)'),
+    SECTIONS.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + allw().filter((w) => w.sec === x.id).length + ')')));
   const num = (v, label, cls) => h('div.vnum', null, h('b.' + cls, null, String(v)), h('span', null, label));
+  const gone = ALLW_ALL.filter((w) => isHidden(w.id));
+  const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
+    h('summary', { style: 'grid-template-columns:minmax(0,1fr) auto' }, h('span.vsec-title', null, 'Words you removed'), h('span.vsec-n', null, String(gone.length))),
+    h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr), h('td', null, w.en.join(', ')),
+      h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
       h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B1. You see the French and type the meaning. Each word is marked known or missed, and the map below fills in as you go.')),
@@ -1124,16 +1135,17 @@ function CheckTab() {
     h('section.panel', null, h('h2', null, 'Your vocab map'),
       h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'Green: known. Red: missed. Grey: not checked yet. Open a section to see the words you missed.'),
       SECTIONS.map((x) => {
-        const sw = ALLW.filter((w) => w.sec === x.id);
+        const sw = allw().filter((w) => w.sec === x.id);
         if (!sw.length) return null;
         const st = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
         return h('details.vsec', null,
           h('summary', null, h('span.code', null, x.id), h('span.vsec-title', null, x.title), sbar(st), h('span.vsec-n', null, st.known + ' / ' + st.all)),
           h('div.vsec-body', null,
-            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr), h('td', null, w.en.join(', ')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
+            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr), h('td', null, w.en.join(', ')), h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, true); store.set('vtab', 'check'); go('vocab'); } }, 'Remove')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
             h('div.row', null, h('button.btn.sm', { type: 'button', onclick: () => startCheck(sw, 40) }, st.new ? 'Check this section' : 'Re-check this section'),
               miss.length ? h('button.btn.ghost.sm', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true)) }, 'Practise the ' + miss.length + ' missed') : null)));
-      })));
+      })),
+    removed);
 }
 
 /* ---------- mid-year exam: cumulative, Unité 1 → 3B1 ---------- */
@@ -1157,12 +1169,12 @@ function Study() {
   const stepList = (steps) => { const nextI = steps.findIndex((x) => !x[3]); return h('ol.step-list', null, steps.map(([t, sub, v, ok, run], i) => h('li', null,
     h('button.step' + (ok ? '.done' : '') + (i === nextI ? '.next-step' : ''), { type: 'button', onclick: run },
       h('span.step-num', null, ok ? icon('check') : String(i + 1)), h('span.step-text', null, h('b', null, t), h('span', null, sub)), h('span.step-val', null, v == null ? '' : v + '%'), icon('arrow'))))); };
-  const allT = tally(ALLW);
+  const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
   let readySum = 0;
   const lessons = SECTIONS.map((x, k) => {
-    const sw = ALLW.filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
+    const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40)]);
     if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with their article', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
@@ -1597,7 +1609,7 @@ function Home() {
           h('div.actions', null,
             due.length ? act('Review ' + Math.min(20, due.length) + ' due words', 'They’re about to slip', () => go('vocab', Review(due.slice(0, 20).map((a) => a.id), true)), true) : null,
             weak.length ? act('Fix your weak spots', weak.slice(0, 3).map((a) => a.title.split(':')[0].split(' (')[0]).join(' · '), () => drillArea(weak.map((a) => a.id), 'Weak spots', 'home'), !due.length) : null,
-            ALLW.some((w) => wstate(w) === 'new') ? act('Check your vocab for the mid-year', ALLW.filter((w) => wstate(w) === 'new').length + ' words from Unité 1 to 3B1 not checked yet', () => { store.set('vtab', 'check'); go('vocab'); }) : null,
+            allw().some((w) => wstate(w) === 'new') ? act('Check your vocab for the mid-year', allw().filter((w) => wstate(w) === 'new').length + ' words from Unité 1 to 3B1 not checked yet', () => { store.set('vtab', 'check'); go('vocab'); }) : null,
             fresh.length ? act('Learn the next ' + Math.min(5, fresh.length) + ' words', fresh.length + ' new words left', () => go('vocab', Learn(nextGroup()))) : null,
             act('Mid-year exam prep', 'Every lesson, Unité 1 to 3B1, with your mistakes', () => go('study')),
             nextG ? act(untried ? 'Try a new drill' : 'Your weakest drill', nextG[1], () => startGrammar([nextG[0]], 10)) : null,

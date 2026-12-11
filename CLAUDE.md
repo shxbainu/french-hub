@@ -53,3 +53,4 @@ The user will send more lessons as screenshots or a PDF. Add each to `LESSONS`, 
 - The check's summary has "Continue: check the next 20" (same set, unchecked words first); the tab's main button says Continue once some are checked.
 - Sidebar footer: `renderNav` only rebuilds it when its text changes (it used to flash every save); background autosaves don't show "Syncing…"; `signedIn` in localStorage shows the signed-in state on load until Firebase answers, so "Sign in with Google" doesn't flash.
 - `MINOR` in french.js: words the user asked to drop from the check (used once, not important). Add to it rather than deleting from WORDS_RAW.
+- Each word in the check has "Remove word" on its card (and Remove beside missed words in the map); removed words go to `P.hidden[id] = {on, t}` (synced via SYNCED, newest t wins) and are listed under "Words you removed" with Put back. `allw()` is the check's list without them; `ALLW_ALL` includes them.
