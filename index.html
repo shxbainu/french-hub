@@ -795,7 +795,7 @@ function QCard(q, onDone) {
     if (gaveUp) per = cells.map(() => ({ ok: false }));
     else if (q.choices) per = [{ ok: values[0] === q.answers[0] }];
     else per = cells.map((c, i) => cellCheck(c, values[i]));
-    res = { ok: per.every((p) => p.ok), accent: per.some((p) => p.accent), per, given: gaveUp ? cells.map(() => '') : values };
+    res = { gaveUp: !!gaveUp, ok: per.every((p) => p.ok), accent: per.some((p) => p.accent), per, given: gaveUp ? cells.map(() => '') : values };
     res.accentOnly = !res.ok && per.every((p) => p.ok || p.accent); // right letters, wrong or missing accents
     res.slip = !res.ok && q.slip && !gaveUp ? q.slip(values[0]) : null;
     record(q, res.ok);
@@ -808,7 +808,7 @@ function QCard(q, onDone) {
     const nextBtn = h('button.btn.primary', { type: 'button', onclick: finish }, 'Next →');
     const right = res.per.filter((p) => p.ok).length;
     const parts = [h('div.verdict.' + (ok ? 'ok' : 'no'), null, ok ? drawCheck() : '✕',
-      ok ? (hinted ? 'Right, with a hint' : 'Correct') : multi ? right + ' of ' + cells.length + ' right' + (res.accent ? ' · check the accents' : '') : res.slip ? res.slip[0] : res.accentOnly ? 'Accent missing' : 'Not quite')];
+      ok ? (hinted ? 'Right, with a hint' : 'Correct') : multi ? right + ' of ' + cells.length + ' right' + (res.accent ? ' · check the accents' : '') : res.gaveUp ? 'Didn’t know' : res.slip ? res.slip[0] : res.accentOnly ? 'Accent missing' : 'Not quite')];
     if (res.slip) parts.push(h('div.note-box', null, h('b', null, res.slip[0] + '. '), res.slip[1]));
     if (multi) {
       // Each form with the right answer under it; the ones you missed are highlighted where they differ.
@@ -832,7 +832,7 @@ function QCard(q, onDone) {
           if (e.key !== 'Enter') return;
           e.preventDefault(); e.stopPropagation();
           if (e.shiftKey && sure) return sure.click();
-          if (!nextBtn.disabled) return finish();
+          if (!nextBtn.disabled || !inp.value.trim()) return finish(); // Enter on an empty retype box = move on
           if (inp.readOnly) return;
           if (cellCheck(cells[i], inp.value).ok) { inp.classList.add('ok'); inp.readOnly = true; pop(inp); const nxt = boxes.find((b) => !b.readOnly); if (nxt) nxt.focus(); else unlock(); }
           else if (inp.value.trim()) { inp.classList.add('no'); shake(inp); setTimeout(() => inp.classList.remove('no'), 500); }
@@ -840,7 +840,7 @@ function QCard(q, onDone) {
         return inp;
       });
       const unlock = () => { nextBtn.disabled = false; finish(); };
-      parts.push(h('div.retype', null, h('div.retype-title', null, 'Type ' + (wrong.length > 1 ? 'them' : 'it') + ' again, correctly, then press Enter'),
+      parts.push(h('div.retype', null, h('div.retype-title', null, 'Type ' + (wrong.length > 1 ? 'them' : 'it') + ' again and press Enter, or just Enter to move on'),
         h('div' + (multi ? '.formgrid' : ''), null, wrong.map((i, k) => h('div.field', null, multi ? h('label', { for: 'retype' + k }, SHORT[cells[i].label] || cells[i].label) : null, boxes[k]))),
         q.lang === 'fr' ? accentKeys() : null));
       setTimeout(() => boxes[0].focus(), 60);
