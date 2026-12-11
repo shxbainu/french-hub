@@ -892,7 +892,7 @@
   // Whole-year vocab: the notes' words minus the adjectives and jobs ADJ already drills (matched without their article).
   const adjFr = new Set(ADJ.map((a) => a.f[0]));
   // Minor words: show up once in the notes and aren't worth testing (the user asked to drop these). Their progress is kept.
-  const MINOR = new Set(['crucial', 'vulgaire', 'dépendant', 'le Sénégal', 'le Québec', 'être reçu',
+  const MINOR = new Set(['crucial', 'vulgaire', 'dépendant', 'le Sénégal', 'le Québec', 'les États-Unis', "l'Angleterre", "l'Allemagne", "l'Italie", 'la Suisse', 'le Mexique', 'le Japon', 'le Canada', 'être reçu',
     'la justice', 'les criminels', 'les structures', 'les bâtiments', 'les investissements', 'les infos', 'la guitare', 'le sport', 'la chanson']);
   const WORDS = WORDS_RAW.filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
   for (const a of AREAS) { GRAMMAR.push(['m-' + a.id, a.title]); TOPICS.push(['m-' + a.id, a.title]); RULE_OF['m-' + a.id] = [a.id]; Q['m-' + a.id] = () => mistakeQ(a); }
