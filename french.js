@@ -892,10 +892,7 @@
   // Whole-year vocab: the notes' words minus the adjectives and jobs ADJ already drills (matched without their article).
   const adjFr = new Set(ADJ.map((a) => a.f[0]));
   // Minor words: show up once in the notes and aren't worth testing (the user asked to drop these). Their progress is kept.
-  const MINOR = new Set(['Puis-je...?', 'Comment dis-tu ... en français?', 'Il y a combien de...?', 'la corbeille à papier', 'la tablette', 'le camarade de chambre', 'la personne', 'un animal', 'un acteur', 'une actrice', 'le problème',
-    'crucial', 'vulgaire', 'dépendant', 'similaire', 'vietnamien', 'marocain', 'sénégalais', 'le Sénégal', 'le Québec',
-    'le stylisme', 'la gestion', 'les lettres', 'les sciences politiques', 'la bourse', 'les études supérieures', 'le diplôme', 'le bac', 'la seconde', 'la première', 'la terminale', 'être reçu',
-    'la soirée', 'la matinée', 'le lendemain', 'Bonne année!', 'veuf', 'séparé', 'la chatte', 'un appartement',
+  const MINOR = new Set(['crucial', 'vulgaire', 'dépendant', 'le Sénégal', 'le Québec', 'être reçu',
     'la justice', 'les criminels', 'les structures', 'les bâtiments', 'les investissements', 'les infos', 'la guitare', 'le sport', 'la chanson']);
   const WORDS = WORDS_RAW.filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
   for (const a of AREAS) { GRAMMAR.push(['m-' + a.id, a.title]); TOPICS.push(['m-' + a.id, a.title]); RULE_OF['m-' + a.id] = [a.id]; Q['m-' + a.id] = () => mistakeQ(a); }
