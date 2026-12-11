@@ -787,6 +787,8 @@ function QCard(q, onDone) {
   const hintEl = h('p.hint', { hidden: true }, q.hint || '');
   const finish = () => { if (closed) return; closed = true; clearTimeout(timer); keyHandler = null; onDone({ ok: res.ok || override, q }); };
   const cellCheck = (c, v) => check({ lang: q.lang, answers: c.answers }, v);
+  // Remove the word, before or after answering; closed + clearTimeout so the auto-advance can't skip the next card too.
+  const removeNow = () => { if (closed || !q.remove) return; closed = true; clearTimeout(timer); keyHandler = null; q.remove(); };
 
   function grade(values, gaveUp) {
     if (res) return;
@@ -846,12 +848,14 @@ function QCard(q, onDone) {
       setTimeout(() => boxes[0].focus(), 60);
     }
     parts.push(h('div.row', { style: 'margin-top:0.9rem' }, nextBtn, wrong.length ? h('button.btn.ghost', { type: 'button', onclick: finish }, 'Skip', kbd('Esc')) : null, sure,
-      h('span.note', { style: 'margin-left:auto' }, h('span.kbd', null, 'Enter'), ' next')));
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null,
+      h('span.note', { style: q.remove ? '' : 'margin-left:auto' }, h('span.kbd', null, 'Enter'), ' next')));
     result.replaceChildren(...parts);
     fadeUp(result);
     if (ok) timer = setTimeout(finish, q.full || multi ? 1900 : 1100);
     if (ok || q.choices) nextBtn.focus();
     keyHandler = (e) => {
+      if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); return removeNow(); }
       if (e.key === 'Escape' && wrong.length) { e.preventDefault(); return finish(); }
       if (e.key === 'Enter' && e.shiftKey && sure && !(e.target.dataset && e.target.dataset.retype)) { e.preventDefault(); return sure.click(); }
       if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !(e.target.dataset && e.target.dataset.retype) && !nextBtn.disabled) { e.preventDefault(); finish(); }
@@ -865,7 +869,7 @@ function QCard(q, onDone) {
   const preKeys = (e) => {
     if (res) return false;
     // stopPropagation: the next card's handler must not see this same key press.
-    if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); e.stopPropagation(); q.remove(); return true; }
+    if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); e.stopPropagation(); removeNow(); return true; }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); giveUp.click(); return true; }
     if (e.key === 'Enter' && e.shiftKey && !hintBtn.disabled) { e.preventDefault(); e.stopPropagation(); hintBtn.click(); return true; }
     return false;
@@ -893,7 +897,7 @@ function QCard(q, onDone) {
       h('div' + (multi ? '.formgrid' : ''), null, cells.map((c, i) => h('div.field' + (multi ? '.' + (i % 2 ? 'f' : 'm') : ''), null, h('label', { for: 'ans' + i }, multi ? SHORT[c.label] || c.label : c.label), inputs[i]))),
       q.lang === 'fr' ? accentKeys() : null);
     controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check', kbd('Enter')), hintBtn, giveUp,
-      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: () => { if (!res) q.remove(); } }, 'Remove word', kbd('⇧ Esc')) : null);
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null);
     setTimeout(() => inputs[0].focus(), 40);
   }
   el.append(...[
@@ -1216,10 +1220,14 @@ const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/,
 // The user asked for no articles in vocab answers: the bare word, or the word with any article, counts.
 const noArticle = (fr) => { const bare = fr.replace(ART, ''); return bare === fr ? [fr] : [bare, ...['le ', 'la ', 'les ', 'un ', 'une ', 'des ', "l'"].map((a) => a + bare)]; };
 // fr: show French, type the meaning. en: show English, type the French (no article needed, accents count).
+// Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
+const SAME_EN = {};
+ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: noArticle(w.fr),
-    why: w.en[0] + ' = ' + w.fr + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
+  const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(noArticle),
+    why: w.en[0] + ' = ' + w.fr + (also.length ? ' (or ' + also.join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
