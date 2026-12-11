@@ -1085,8 +1085,8 @@ const ALLW_ALL = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, 
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
 const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id));
 const setHidden = (id, on) => { (P.hidden ||= {})[id] = { on: on ? 1 : 0, t: Date.now() }; save(); };
-// Known / missed: only from writing the French (English → French), kept in e (1 / 0). French → English answers don't count.
-const wstate = (w) => { const x = P.words[w.id]; return !x || x.e == null ? 'new' : x.e ? 'known' : 'missed'; };
+// Known / missed: the last English → French answer (e, 1 / 0) once there is one; before that, the older check result (s), so earlier progress stays.
+const wstate = (w) => { const x = P.words[w.id]; return !x || (x.e == null && !x.n) ? 'new' : (x.e != null ? x.e : x.s > 0) ? 'known' : 'missed'; };
 const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length }; ws.forEach((w) => t[wstate(w)]++); return t; };
 KIND.vocab = 'Vocab';
 const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
