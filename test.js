@@ -36,7 +36,7 @@ for (const [t] of TOPICS.concat(FR.SHEET, FR.DEVOIR)) for (let i = 0; i < 400; i
   else if (x.cells) assert.ok(x.cells.every((c) => check({ lang: 'fr', answers: c.answers }, c.answers[0]).ok), t);
   else assert.ok(check(x, x.answers[0]).ok, t);
   assert.ok(x.show && x.why, t);
-  assert.ok(A[x.word] || x.word === 'num' || (t === 'gender' && FR.LNOUNS.some((n) => n.w === x.word)), t + ' has a word');
+  assert.ok(A[x.word] || x.word === 'num' || (t === 'gender' && FR.LNOUNS.some((n) => n.w === x.word)) || (t.startsWith('m-') && x.word === t), t + ' has a word');
   assert.ok(x.hint, t + ' has a hint');
   if (x.full) assert.ok(x.en && !x.full.includes('___'), t + ' full sentence + translation');
 }
@@ -194,3 +194,13 @@ for (const mode of ['fr', 'digits', 'op', 'mix']) for (const max of [100, 1000, 
 }
 for (let i = 0; i < 2000; i++) { const n = FR.anyNumber(100, true); assert.ok(n >= 0 && n <= 100 && Number.isInteger(n), n); }
 console.log('numbers ok');
+
+// The user's class mistakes: every wrong version fails its own check, every right one passes, spacing before ? and commas don't matter.
+for (const a of FR.AREAS) for (const [wrong, right] of a.items) {
+  const q = { lang: 'fr', answers: right.split('|') };
+  assert.ok(right.split('|').every((r) => check(q, r).ok), right);
+  assert.equal(check(q, wrong).ok, false, a.id + ': ' + wrong);
+}
+assert.ok(check({ lang: 'fr', answers: ['Si, je parle français.'] }, 'si je parle français').ok);
+assert.ok(check({ lang: 'fr', answers: ["Qu'aimes-tu ?"] }, "qu’aimes-tu?").ok);
+console.log('mistakes ok');

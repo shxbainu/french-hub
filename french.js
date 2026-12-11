@@ -753,11 +753,145 @@
     ['numop', 'V', 'Les numéros et les opérations', 'Write the numbers and the operation in French: plus, moins, fois, divisé par… font…', 4],
     ['trad3b', 'VI', 'Traduction', 'Translate into French.', 5],
   ];
+  // The user's own mistakes from their graded class papers (Unités 1–3B1), grouped by the rule behind them.
+  // status: 'weak' still cost points on the latest papers, 'better' fixed on later papers but slipped since.
+  // items: [what you wrote, right answer(s) split by |, English (or null), why (defaults to rule), ask (overrides "Corrigez")].
+  // Each area is a grammar topic 'm-<id>' and a lesson card <id> on the Rules page.
+  const AREAS = [
+    { id: 'nums', status: 'weak', title: "Numbers: no et in 81, 91, 201",
+      seen: "Both Devoir 3B papers (about 3½ points): quatre-vingt-et-un, deux cent et un, and six cents for 680.",
+      rule: "et only in 21, 31, 41, 51, 61 and 71. Never in 81, 91, 101 or 201. Hyphens only between two numbers under 100.",
+      points: ["**et** only in 21, 31, 41, 51, 61, 71: vingt et un, soixante et onze. No hyphens around et.", "**81, 91, 101, 201 have no et**: quatre-vingt-un, quatre-vingt-onze, cent un, deux cent un.", "**cent / vingt take -s** only when multiplied and at the very end: six cent quatre-vingts (680), deux cents, but deux cent un.", "**cent alone** never has -s: tes cent examens. **mille** never changes.", "**de + un = d'un**: besoin d'un million."],
+      items: [["quatre-vingt-et-un", "quatre-vingt-un", "81"], ["quatre-vingt-et-onze", "quatre-vingt-onze", "91"], ["deux cent et un", "deux cent un", "201"], ["trois cent et un", "trois cent un", "301"],
+        ["trente et quatre", "trente-quatre", "34", "et only in 21, 31… 71. Everything else under 100 takes a hyphen."], ["680 = six cents", "six cent quatre-vingts", "680", "680 is 600 + 80: cent loses its -s because a number follows it; quatre-vingts ends the number and keeps its -s."],
+        ["tes cents examens", "tes cent examens", "your hundred exams", "One hundred is cent, no -s: it isn't multiplied."], ["trente-et-une fille", "trente et une filles", "thirty-one girls", "No hyphens around et, and thirty-one girls is plural."],
+        ["cinq cent mille quatre-vingt", "cinq cent mille quatre-vingts", "500,080", "quatre-vingts ends the number, so it keeps its -s."], ["J'ai besoin de un million.", "J'ai besoin d'un million.", "I need a million.", "de + un → d'un."]] },
+    { id: 'imper', status: 'weak', title: "The imperative (commands)",
+      seen: "−7 on the Unité 2 test: you kept the subject (Nous n'ayons…, Tu ne rentre…) and the -s (Donnes !, Étudies !).",
+      rule: "A command has no subject pronoun. The tu form of -er verbs drops its -s: Donne ! The -s stays in questions: Téléphones-tu ?",
+      points: ["**No subject**: Mange ! Parlons ! Voyagez ! (never tu mange, nous parlons, vous voyagez).", "**tu form of -er verbs drops the -s**: Donne ! Étudie ! Ne téléphone pas !", "**The -s stays in a question**: Téléphones-tu à des amis ?", "**être**: sois, soyons, soyez. **avoir**: aie, ayons, ayez. Ne sois pas en retard !", "**Negative**: ne … pas around the verb: Ne rentre pas ! N'ayons pas peur !"],
+      items: [["Donnes les devoirs !", "Donne les devoirs !", "Give the homework! (tu)"], ["Ne téléphones pas !", "Ne téléphone pas !", "Don't call! (tu)"], ["Étudies le français !", "Étudie le français !", "Study French! (tu)"],
+        ["Tu ne rentre pas avant !", "Ne rentre pas avant !", "Don't come back before! (tu)", "A command has no subject: drop tu."], ["Nous n'ayons pas raison !", "N'ayons pas raison !", "Let's not be right!", "A command has no subject: drop nous."],
+        ["Vous assistez au cours à treize heures pile !", "Assistez au cours à treize heures pile !", "Attend class at 1 p.m. sharp! (vous)", "A command has no subject: drop vous."], ["N'as pas en retard !", "Ne sois pas en retard !", "Don't be late! (tu)", "être en retard, and the imperative of être is sois, soyons, soyez."],
+        ["Oublies la première classe !", "Oublie le premier cours !|Oublie la première classe !", "Forget the first class! (tu)"], ["Téléphone-tu à des amis ?", "Téléphones-tu à des amis ?", "Do you call friends?", "A question, not a command: the tu form keeps its -s."],
+        ["Ne habitons pas à Boston !", "N'habitons pas à Boston !", "Let's not live in Boston!", "ne → n' before a vowel."], ["Recontre des amis !", "Rencontre des amis !", "Meet some friends! (tu)", "rencontrer: r-e-n-c-o-n-t-r-e-r."]] },
+    { id: 'elide', status: 'weak', title: "Elision: j', qu', n', d', mon amie",
+      seen: "All through Unité 2: Je adore, Je oublie, Est-ce que elle, Que aimes-tu, parce que il, Ma histoire.",
+      rule: "Before a vowel or silent h: je → j', que → qu', ne → n', de → d', le / la → l'. ma / ta / sa → mon / ton / son.",
+      points: ["**je → j'**: j'adore, j'oublie, j'arrive, j'étudie.", "**que → qu'**: est-ce qu'elle, qu'aimes-tu, parce qu'il.", "**ne → n'**, **de → d'**, **le / la → l'**: n'habitons pas, un cours d'art, l'après-midi.", "**ma / ta / sa → mon / ton / son** before a vowel, even for a feminine noun: mon amie, mon histoire."],
+      items: [["Je adore le français.", "J'adore le français.", "I love French."], ["Je oublie les devoirs.", "J'oublie les devoirs.", "I forget the homework."], ["Est-ce que elle étudie ?", "Est-ce qu'elle étudie ?", "Is she studying?"],
+        ["Est-ce que je arrive ?", "Est-ce que j'arrive ?", "Am I arriving?"], ["Que aimes-tu ?", "Qu'aimes-tu ?", "What do you like?"], ["Que étudient-ils ?", "Qu'étudient-ils ?", "What are they studying?"],
+        ["parce que il travaille", "parce qu'il travaille", "because he works"], ["un cours de art", "un cours d'art", "an art class"], ["Je rencontre ma amie.", "Je rencontre mon amie.", "I meet my friend (f.).", "ma → mon before a vowel, even for a girl."],
+        ["Ma histoire", "Mon histoire", "My story", "histoire starts with a silent h: mon, not ma."], ["le après-midi", "l'après-midi", "the afternoon"]] },
+    { id: 'neg', status: 'weak', title: "de after a negative (and before an adjective)",
+      seen: "pas des crayons, pas un frère, pas des amis, des bons professeurs, trois des chanteurs: 2A.2, the Unité 2 test and 3A.",
+      rule: "After ne … pas, un / une / des → de (d'). Before a plural adjective: de. After a number or beaucoup: no article.",
+      points: ["**After a negative**, un / une / des become **de / d'**: Je n'ai pas de frère. Il n'y a pas de crayons. N'ayez pas d'amis inutiles.", "**Before a plural adjective**: de bons professeurs, de petits animaux.", "**After a number**: no article: trois chanteurs. **beaucoup de** + noun: beaucoup de livres.", "A plural noun still needs an article: Tu rencontres **des** amis."],
+      items: [["Je n'ai pas un frère.", "Je n'ai pas de frère.", "I don't have a brother."], ["Il n'y a pas des crayons.", "Il n'y a pas de crayons.", "There are no pencils."], ["N'ayez pas des amis inutiles !", "N'ayez pas d'amis inutiles !", "Don't have useless friends!"],
+        ["N'aie pas de la chance !", "N'aie pas de chance !", "Don't be lucky! (tu)"], ["Ne regardent-elles pas des tableaux ?", "Ne regardent-elles pas de tableaux ?", "Don't they look at paintings?"],
+        ["Nous avons des bons professeurs.", "Nous avons de bons professeurs.", "We have good teachers.", "Plural adjective before the noun: de, not des."], ["J'ai des petits animaux.", "J'ai de petits animaux.", "I have small animals.", "Plural adjective before the noun: de, not des."],
+        ["beaucoup de des livres", "beaucoup de livres", "a lot of books", "beaucoup de + noun, no article."], ["Il y a trois des chanteurs.", "Il y a trois chanteurs.", "There are three singers.", "No article after a number."],
+        ["Tu rencontres amis.", "Tu rencontres des amis.", "You meet friends.", "A plural noun still needs an article: des amis."]] },
+    { id: 'famille', status: 'weak', title: "Family: beau / belle (step) vs demi (half)",
+      seen: "Mixed up again and again in 3A; your margin note said step = demi. demi-père, demi-mère, demi-fille aren't words.",
+      rule: "Step and in-law = beau / belle: beau-père, belle-mère, belle-fille, beau-frère. demi means half: demi-frère, demi-sœur.",
+      points: ["**Step / in-law = beau, belle**: beau-père (stepfather), belle-mère, belle-fille (stepdaughter), beau-frère (brother-in-law).", "**demi = half** only: demi-frère, demi-sœur.", "**Grandchildren**: petit-fils, petite-fille. Grandparents: les grands-parents.", "**cadet / aîné go after the noun**: ma sœur cadette.", "**Possessives**: notre / votre / leur + one thing, nos / vos / leurs + several: leur poisson, leurs cousines, vos parents."],
+      items: [["mon demi-père", "mon beau-père", "my stepfather"], ["ma demi-mère", "ma belle-mère", "my stepmother"], ["ma demi-fille", "ma belle-fille", "my stepdaughter"], ["ma grande-fille", "ma petite-fille", "my granddaughter"],
+        ["Le mari de ma sœur est beau-frère.", "Le mari de ma sœur est mon beau-frère.", "My sister's husband is my brother-in-law."], ["Ma fille est petite-fille de ma mère.", "Ma fille est la petite-fille de ma mère.", "My daughter is my mother's granddaughter."],
+        ["ma cadette sœur", "ma sœur cadette", "my younger sister", "cadet / aîné go after the noun."], ["Votres parents", "Vos parents", "Your parents", "votre → vos in the plural."], ["leurs poisson", "leur poisson", "their fish", "One fish: leur. leurs only with a plural noun."],
+        ["leurs cousine", "leurs cousines", "their cousins (f.)"], ["Nous parlons à votre tante.", "Nous parlons à notre tante.", "We talk to our aunt.", "our = notre."],
+        ["Ma mère et mon père sont les parents de ma fille.", "Ma mère et mon père sont les grands-parents de ma fille.", "My mother and father are my daughter's grandparents."]] },
+    { id: 'fem', status: 'weak', title: "Feminines and agreement (3B)",
+      seen: "Devoir 3B (65/75): nerveux, courageux, forte left masculine or singular; Henri est avocate; c'est différente.",
+      rule: "Change every adjective with the person: nerveux → nerveuse, fort → fortes. After c'est, the adjective stays masculine: c'est amusant.",
+      points: ["**Change every word** when you switch to the feminine: une bonne enseignante douce, une vieille artiste fière.", "**-eux → -euse**: nerveuse, courageuse, généreuse. **-al → -aux** in the plural: géniaux.", "**Plural feminine**: + s on the feminine: fortes, vieilles, grosses.", "**After c'est** (it is), the adjective stays masculine: c'est différent, c'est amusant.", "**Check who it is**: Henri est avocat; Elles sont copines."],
+      items: [["Cette femme d'affaires est nerveux.", "Cette femme d'affaires est nerveuse.", "This businesswoman is nervous."], ["La dentiste est courageux.", "La dentiste est courageuse.", "The dentist (f.) is brave."], ["Elles ne sont pas forte.", "Elles ne sont pas fortes.", "They (f.) aren't strong."],
+        ["Henri est avocate.", "Henri est avocat.", "Henri is a lawyer.", "Henri is a man: avocat."], ["C'est différente.", "C'est différent.", "It's different.", "After c'est (it is), the adjective stays masculine."], ["Ils sont copines.", "Elles sont copines.", "They (f.) are friends."],
+        ["des problèmes importantes", "des problèmes importants", "important problems", "problème is masculine."], ["mille vieille chattes", "mille vieilles chattes", "a thousand old cats (f.)"], ["cent grosse travailleuses", "cent grosses travailleuses", "a hundred fat workers (f.)"],
+        ["des hommes génials", "des hommes géniaux", "great men", "-al → -aux."], ["Les professeurs espagnols est ici.", "Les professeurs espagnols sont ici.", "The Spanish teachers are here."], ["un bon enseignant douce", "une bonne enseignante douce", "a good, gentle teacher (f.)"]] },
+    { id: 'nouns', status: 'weak', title: "Noun genders you keep missing",
+      seen: "le sac à dos (4+ times), la bibliothèque (3+), le lycée, une horloge, une note: Unité 1 through the group quiz.",
+      rule: "Learn these with their article: le sac à dos, la bibliothèque, le lycée, une horloge, une note, le problème, une année.",
+      points: ["**Masculine**: le sac à dos, le lycée, le problème, un garçon.", "**Feminine**: la bibliothèque, une horloge, une note, une année, une soirée.", "Say them out loud with the article, never on their own."],
+      items: [["la sac à dos", "le sac à dos", "the backpack"], ["le bibliothèque", "la bibliothèque", "the library"], ["la lycée", "le lycée", "the high school"], ["un horloge", "une horloge", "a clock"], ["un note", "une note", "a grade"],
+        ["une garçon", "un garçon", "a boy"], ["la problème", "le problème", "the problem"], ["Passe un bon an !", "Passe une bonne année !", "Have a good year!", "Wishing someone a year: une année."], ["l'année prochain", "l'année prochaine", "next year", "année is feminine."]] },
+    { id: 'cestil', status: 'better', title: "C'est, il est or il y a",
+      seen: "Right on the later C'est / Il est handouts, but it came back in 3A: Elle est ma sœur, Ils sont les enfants.",
+      rule: "un / une / des, a possessive or a name after “is” → C'est / Ce sont. Il / Elle est + adjective, or + job with no article. There is / are → Il y a.",
+      points: ["**C'est / Ce sont** + un, une, des, a possessive or a name: C'est une copine. C'est ma sœur. Ce sont des étudiants. C'est Bart Simpson.", "**Il / Elle est** + adjective, or + job with no article: Elle est polie. Je suis chanteur.", "**There is / there are = Il y a**, never c'est: Il y a une feuille de papier.", "**Who is it?** = Qui est-ce ?"],
+      items: [["Elle est une copine.", "C'est une copine.|C'est une amie.", "She is a friend."], ["Il est un problème difficile.", "C'est un problème difficile.", "It's a difficult problem."], ["Je suis un chanteur.", "Je suis chanteur.", "I am a singer.", "No article with a job after je suis / il est."],
+        ["Elle est ma sœur.", "C'est ma sœur.", "She is my sister."], ["Ils sont des étudiants indépendants.", "Ce sont des étudiants indépendants.", "They are independent students."], ["Ce sont des étudiants français dans la salle.", "Il y a des étudiants français dans la salle.", "There are French students in the room."],
+        ["C'est une feuille de papier sur la table.", "Il y a une feuille de papier sur la table.", "There is a sheet of paper on the table."], ["Il est Bart Simpson.", "C'est Bart Simpson.", "It's Bart Simpson.", "A name after “it is”: C'est."], ["Qui c'est ?", "Qui est-ce ?", "Who is that?"]] },
+    { id: 'si', status: 'better', title: "Si, not oui · moi non plus",
+      seen: "2A.2 and the Unité 2 test: Oui to a negative question, Moi non pas, Tu non plus.",
+      rule: "Yes to a negative question = Si. A question answered with Si must be negative. Me neither = moi non plus, you neither = toi non plus.",
+      points: ["**Si** = yes, answering a **negative** question: Tu ne parles pas français ? Si, je parle français.", "So a question answered with Si must have ne … pas: Ne sommes-nous pas lundi ? Si.", "**Me neither** = moi non plus. **You neither** = toi non plus (not tu)."],
+      items: [["Tu ne parles pas français ? Oui, je parle français.", "Si, je parle français.", null, null, "Fix the answer"], ["Il n'y a pas de gymnase ? Oui, bien sûr.", "Si, bien sûr.", null, null, "Fix the answer"],
+        ["Tu n'aimes pas les maths ? Oui, j'aime les maths.", "Si, j'aime les maths.", null, null, "Fix the answer"], ["Moi non pas.", "Moi non plus.", "Me neither."], ["Tu non plus.", "Toi non plus.", "You neither."],
+        ["Sommes-nous lundi ? Si, nous sommes lundi.", "Ne sommes-nous pas lundi ?", null, "Si answers a negative question, so the question needs ne … pas.", "Fix the question"]] },
+    { id: 'verbs', status: 'better', title: "Verbs and their little words (à, de, none)",
+      seen: "Unité 2: Je retrouve avec, écoutons aux, téléphone (no à), Qu'as-tu besoin, dans le Boston.",
+      rule: "No preposition: chercher, écouter, regarder, retrouver. With à: téléphoner à, assister à. With de: avoir besoin de. à + city.",
+      points: ["**No preposition**: chercher (look for), écouter (listen to), regarder (look at), retrouver (meet).", "**à**: téléphoner à, assister à, parler à. à + les = **aux**: aux enseignants.", "**de**: avoir besoin de, avoir envie de. The de moves up in questions: De quoi as-tu besoin ?", "**de + le = du**: le stylo du monsieur. **à + city**: à Boston.", "**Second verb stays in the infinitive**: Nous aimons mieux regarder la télé."],
+      items: [["Je retrouve avec l'enseignant.", "Je retrouve l'enseignant.", "I meet the teacher."], ["Nous écoutons aux étudiants.", "Nous écoutons les étudiants.", "We listen to the students.", "écouter takes no preposition."], ["Je cherche pour mon sac.", "Je cherche mon sac.", "I'm looking for my bag.", "chercher = to look for: no pour."],
+        ["Ne téléphone pas enseignants !", "Ne téléphone pas aux enseignants !", "Don't call the teachers!", "téléphoner à, and à + les = aux."], ["Qu'as-tu besoin ?", "De quoi as-tu besoin ?", "What do you need?", "avoir besoin de: the de moves to the front."],
+        ["N'habite-t-on pas dans le Boston ?", "N'habite-t-on pas à Boston ?", "Don't we live in Boston?", "à + city, no article."], ["C'est le stylo de le monsieur.", "C'est le stylo du monsieur.", "It's the man's pen.", "de + le = du."],
+        ["Nous aimons mieux regardons la télé.", "Nous aimons mieux regarder la télé.", "We prefer to watch TV.", "The second verb stays in the infinitive."], ["J'étudie français.", "J'étudie le français.", "I study French.", "Languages and subjects take le / la."],
+        ["Avec qui est-ce que travailles-tu ?", "Avec qui travailles-tu ?|Avec qui est-ce que tu travailles ?", "Who do you work with?", "est-ce que + normal order, or inversion. Not both."]] },
+    { id: 'avoir', status: 'better', title: "avoir expressions",
+      seen: "2B.1: Je suis froid, J'ai 14 années, pas de raison, Ils sont soif.",
+      rule: "Age, hot, cold, hunger, thirst, fear, right, wrong, need and feel like all use avoir, with no article: j'ai froid, nous avons raison.",
+      points: ["**avoir, not être**: j'ai 14 ans, j'ai froid, j'ai chaud, ils ont soif, elle a peur.", "**No article**: avoir raison, avoir tort, avoir chaud. Negative: Nous n'avons pas raison (no de).", "**need** = avoir besoin de; **feel like** = avoir envie de.", "**Age = ans**, not années.", "Adjectives go with être: nous sommes intelligentes."],
+      items: [["Je suis froid.", "J'ai froid.", "I'm cold."], ["J'ai quatorze années.", "J'ai quatorze ans.|J'ai 14 ans.", "I'm fourteen.", "Age: ans, not années."], ["Nous n'avons pas de raison.", "Nous n'avons pas raison.", "We aren't right.", "avoir raison has no article, so there's no de."],
+        ["Ils sont soif.", "Ils ont soif.", "They are thirsty."], ["Les enfants avont peur.", "Les enfants ont peur.", "The children are afraid.", "ils / elles ont."], ["Elle ont un examen.", "Elle a un examen.", "She has an exam."],
+        ["Owen a besoin de dormir. (feels like)", "Owen a envie de dormir.", "Owen feels like sleeping.", "feel like = avoir envie de; need = avoir besoin de."], ["Ils ont étudier.", "Ils ont besoin d'étudier.", "They need to study."],
+        ["Oui, nous avons intelligentes.", "Oui, nous sommes intelligentes.", "Yes, we (f.) are intelligent.", "Adjectives go with être."]] },
+    { id: 'ce', status: 'better', title: "ce, cet, cette, ces · quel",
+      seen: "2B: ce après-midi (twice), Ce ami, cettes choses, Quels notes, Que mois.",
+      rule: "ce + masculine, cet + masculine vowel (cet ami, cet après-midi), cette + feminine, ces + plural. quel agrees: quelle, quels, quelles.",
+      points: ["**ce** livre · **cet** ami, cet après-midi (masc. + vowel) · **cette** école · **ces** choses (never cettes).", "**quel** agrees with its noun: quel mois, quelle heure, quels voisins, quelles notes.", "**What do you study?** = Qu'est-ce que tu étudies ? (not just est-ce que)."],
+      items: [["ce après-midi", "cet après-midi", "this afternoon"], ["Ce ami", "Cet ami", "This friend"], ["cettes choses", "ces choses", "these things"], ["Quels notes ?", "Quelles notes ?", "Which grades?"],
+        ["Que mois ?", "Quel mois ?", "Which month?"], ["Quels nouveau voisin ?", "Quels nouveaux voisins ?", "Which new neighbours?"], ["Est-ce que tu étudies ? (what)", "Qu'est-ce que tu étudies ?", "What do you study?"]] },
+    { id: 'words', status: 'better', title: "Mixed-up words and times",
+      seen: "Small swaps in every unit: bon / bien, mauvais / mal, tôt / en avance, fier / fort, fou / doux, demander / poser, heure(s).",
+      rule: "bien / mal say how you do something; bon / mauvais describe a noun. early = en avance. fort = strong, fier = proud; doux = sweet, fou = crazy.",
+      points: ["**bien / mal** go with verbs (il travaille bien); **bon / mauvais** with nouns (un mauvais étudiant).", "**early** = en avance; **late** = en retard. **ask a question** = poser une question.", "**fort** = strong, **fier** = proud. **doux** = sweet, **fou** = crazy.", "**Bonne journée** = have a good day; **à demain** = see you tomorrow; **à tout à l'heure** = see you in a bit.", "**Time**: quatre heures (plural), dix heures quarante-cinq, deux heures de l'après-midi (du soir from about 6 p.m.)."],
+      items: [["Il travaille bon.", "Il travaille bien.", "He works well."], ["C'est un mal étudiant.", "C'est un mauvais étudiant.", "He's a bad student."], ["Les élèves travaillent mauvais.", "Les élèves travaillent mal.", "The students work badly."],
+        ["Je demande une question.", "Je pose une question.", "I ask a question."], ["Je suis tôt aujourd'hui.", "Je suis en avance aujourd'hui.", "I'm early today."], ["des chaises fières (strong)", "des chaises fortes", "strong chairs", "fier means proud."],
+        ["ton chat fou (sweet)", "ton chat doux", "your sweet cat", "fou means crazy."], ["Bonne journée ! (see you tomorrow)", "À demain !", "See you tomorrow!", "Bonne journée means have a good day."], ["dans quatre années", "dans quatre ans", "in four years"],
+        ["le jour prochain", "le lendemain", "the next day"], ["un soir (a party)", "une soirée", "a party"], ["une porte (a window)", "une fenêtre", "a window", "une porte is a door."],
+        ["dix heures et quarante-cinq", "dix heures quarante-cinq|onze heures moins le quart", "10:45", "No et with minutes past the hour (only et quart, et demie)."], ["deux heures douze du soir", "deux heures douze de l'après-midi", "2:12 p.m.", "du soir starts around 6 p.m."], ["quatre heure", "quatre heures", "four o'clock"]] },
+    { id: 'accents', status: 'better', title: "Accents and spelling",
+      seen: "zéro cost a point on the first test; très, êtes, généreux, secrètes, pourquoi, professeur and rencontrer slipped after.",
+      rule: "Accents are part of the spelling: zéro, très, êtes, généreux, secrète (no accent on the first e), commençons.",
+      points: ["**é è ê**: zéro, très, vous êtes, généreux, secrète (just one accent).", "**ç before a, o, u**: commençons.", "**Spelling traps**: pourquoi, professeur (one f, two s), rencontrer, dimanche, italienne, nouveau, coiffeuse."],
+      items: [["zero", "zéro", "zero"], ["tres", "très", "very"], ["vous etes", "vous êtes", "you are (vous)"], ["genereux", "généreux", "generous"], ["sècrètes", "secrètes", "secret (f. pl.)"], ["Porquoi", "Pourquoi", "Why"], ["Proffeseur", "Professeur", "Teacher"],
+        ["recontrer", "rencontrer", "to meet"], ["commencons", "commençons", "let's begin"], ["dimâche", "dimanche", "Sunday"], ["italiene", "italienne", "Italian (f.)"], ["noveau", "nouveau", "new"], ["coiffieuse", "coiffeuse", "hairdresser (f.)"], ["nouveaus", "nouveaux", "new (m. pl.)"]] },
+  ];
+  // Topics that later papers show as fixed: [what, evidence].
+  const FIXED = [
+    ["Adjective agreement and BAGS placement", "Leçon 1B adjective quiz 15/15; Interrogation sur les adjectifs 69¾/75."],
+    ["Nationalities in lower case", "américain, italienne: no capital since 1B.2."],
+    ["être forms", "On sommes / nous somme were Unité 1. Right ever since."],
+    ["-er verb endings", "Workbook 2A.2 49/50; the 14 October test 99/100."],
+    ["Possessive connections", "The 3A possessive exercise was all correct."],
+  ];
+  // Graded papers from the class photos, in order: [paper, got, out of].
+  const SCORES = [["1B.2 classwork", 13, 15], ["Leçon 1B quiz", 15, 15], ["Adjectives interrogation", 69.75, 75], ["Test #1 (Unité 1)", 93, 130], ["-ER verbs interrogation", 63.75, 70], ["Workbook 2A.2", 49, 50],
+    ["Quiz de groupe", 75, 80], ["Test, 14 octobre", 99, 100], ["Workbook 2B", 39, 40], ["Interrogation 2B1", 81.5, 85], ["Test Unité 2", 88, 100], ["Interrogation 3A", 72, 75], ["Devoir 3B", 70, 75], ["Devoir 3B (2nd)", 65, 75]];
+  function mistakeQ(a) {
+    const [wrong, right, en, why, ask] = pick(a.items);
+    const answers = right.split('|'), tr = en && !ask && Math.random() < 0.35;
+    return { topic: 'm-' + a.id, word: 'm-' + a.id, rule: a.id, ask: tr ? 'In French' : ask || 'Corrigez la faute', show: tr ? en : wrong, showLang: tr ? 'en' : 'fr', lang: 'fr', answers,
+      why: why || a.rule, hint: a.rule, full: !tr && en ? answers[0] : null, en: !tr && en ? en : null };
+  }
+  for (const a of AREAS) { GRAMMAR.push(['m-' + a.id, a.title]); TOPICS.push(['m-' + a.id, a.title]); RULE_OF['m-' + a.id] = [a.id]; Q['m-' + a.id] = () => mistakeQ(a); }
+
   function question(topics, words) { focus = words || []; return Q[pick(topics)](); }
 
   // Answer checking: case, spacing and apostrophes don't matter. In French, accents do: "fiere" for "fière" is wrong,
   // flagged with accent: true so the card can say so. English answers ignore accents ("naive" = "naïve").
-  const norm = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
+  const norm = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s*,\s*/g, ' ').replace(/\s+([?!:;])/g, '$1').replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
   const bare = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
   const enNorm = (s) => norm(s).replace(/^(a|an|the|to be|to) /, '').replace(/-/g, ' ');
   function check(q, input) {
@@ -828,7 +962,7 @@
     return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
   });
 
-  const api = { numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  const api = { AREAS, FIXED, SCORES, numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();
