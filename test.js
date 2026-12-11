@@ -204,3 +204,15 @@ for (const a of FR.AREAS) for (const [wrong, right] of a.items) {
 assert.ok(check({ lang: 'fr', answers: ['Si, je parle français.'] }, 'si je parle français').ok);
 assert.ok(check({ lang: 'fr', answers: ["Qu'aimes-tu ?"] }, "qu’aimes-tu?").ok);
 console.log('mistakes ok');
+
+// Mid-year: a lesson for each of the 16 sections, in class order; every vocab word checks against itself both ways, ids unique.
+assert.deepEqual(FR.SECTIONS.map((x) => x.id), ['1A', '1A.2', '1B', '1B.1', '1B.2', '2A', '2A.1', '2A.2', 'IMP', '2B', '2B.1', '2B.2', '3A', '3A.1', '3B', '3B1']);
+for (const x of FR.SECTIONS) { assert.ok(x.points.length && x.remember, x.id); for (const a of x.areas) assert.ok(FR.AREAS.some((y) => y.id === a), a); for (const d of x.drills) assert.ok(FR.Q[d], d); }
+assert.equal(new Set(FR.WORDS.map((w) => w.id)).size, FR.WORDS.length);
+for (const w of FR.WORDS) {
+  assert.ok(FR.SECTIONS.some((x) => x.id === w.sec), w.fr);
+  assert.ok(check({ lang: 'en', answers: w.en }, w.en[0]).ok && check({ lang: 'fr', answers: [w.fr] }, w.fr).ok, w.fr);
+  assert.ok(!/’/.test(w.fr), w.fr);
+}
+assert.ok(!FR.WORDS.some((w) => w.fr === 'avocat' || w.fr === 'un avocat'), 'jobs stay in ADJ');
+console.log('mid-year ok', FR.WORDS.length, 'words');
