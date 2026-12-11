@@ -894,7 +894,74 @@
   // Minor words: show up once in the notes and aren't worth testing (the user asked to drop these). Their progress is kept.
   const MINOR = new Set(['crucial', 'vulgaire', 'dépendant', 'le Sénégal', 'le Québec', 'les États-Unis', "l'Angleterre", "l'Allemagne", "l'Italie", 'la Suisse', 'le Mexique', 'le Japon', 'le Canada', 'être reçu',
     'la justice', 'les criminels', 'les structures', 'les bâtiments', 'les investissements', 'les infos', 'la guitare', 'le sport', 'la chanson']);
-  const WORDS = WORDS_RAW.filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
+  // From the textbook (D'accord! 1 vText, Unité préliminaire → 3B.1): words the notes missed, as [fr, English|..., section, topic, kind].
+  const BOOK_WORDS = [
+    ['le nom', 'last name|name', '1A', 'Introductions', 'noun'], ['le prénom', 'first name', '1A', 'Introductions', 'noun'], ['De même.', 'likewise', '1A', 'Introductions', 'phrase'],
+    ['voici', 'here is|here are', '1A.2', 'Identifying', 'other'], ['voilà', 'there is|there are|here is', '1A.2', 'Identifying', 'other'],
+    ['janvier', 'january', '1A.2', 'Months', 'noun'], ['février', 'february', '1A.2', 'Months', 'noun'], ['mars', 'march', '1A.2', 'Months', 'noun'], ['avril', 'april', '1A.2', 'Months', 'noun'],
+    ['mai', 'may', '1A.2', 'Months', 'noun'], ['juin', 'june', '1A.2', 'Months', 'noun'], ['juillet', 'july', '1A.2', 'Months', 'noun'], ['août', 'august', '1A.2', 'Months', 'noun'],
+    ['septembre', 'september', '1A.2', 'Months', 'noun'], ['octobre', 'october', '1A.2', 'Months', 'noun'], ['novembre', 'november', '1A.2', 'Months', 'noun'], ['décembre', 'december', '1A.2', 'Months', 'noun'],
+    ['allemand', 'german', '1B.2', 'Nationalities', 'adj'], ['anglais', 'english', '1B.2', 'Nationalities', 'adj'], ['chinois', 'chinese', '1B.2', 'Nationalities', 'adj'], ['coréen', 'korean', '1B.2', 'Nationalities', 'adj'],
+    ['cubain', 'cuban', '1B.2', 'Nationalities', 'adj'], ['espagnol', 'spanish', '1B.2', 'Nationalities', 'adj'], ['indien', 'indian', '1B.2', 'Nationalities', 'adj'], ['irlandais', 'irish', '1B.2', 'Nationalities', 'adj'],
+    ['italien', 'italian', '1B.2', 'Nationalities', 'adj'], ['japonais', 'japanese', '1B.2', 'Nationalities', 'adj'], ['mexicain', 'mexican', '1B.2', 'Nationalities', 'adj'], ['polonais', 'polish', '1B.2', 'Nationalities', 'adj'],
+    ['portugais', 'portuguese', '1B.2', 'Nationalities', 'adj'], ['russe', 'russian', '1B.2', 'Nationalities', 'adj'], ['belge', 'belgian', '1B.2', 'Nationalities', 'adj'], ['algérien', 'algerian', '1B.2', 'Nationalities', 'adj'],
+    ['tunisien', 'tunisian', '1B.2', 'Nationalities', 'adj'], ['haïtien', 'haitian', '1B.2', 'Nationalities', 'adj'], ['malien', 'malian', '1B.2', 'Nationalities', 'adj'], ['québécois', 'from quebec|quebecois', '1B.2', 'Nationalities', 'adj'],
+    ['agréable', 'pleasant', '1B.2', 'Adjectives', 'adj'], ['amical', 'friendly', '1B.2', 'Adjectives', 'adj'], ['désagréable', 'unpleasant', '1B.2', 'Adjectives', 'adj'], ['impoli', 'rude|impolite', '1B.2', 'Adjectives', 'adj'],
+    ['occupé', 'busy', '1B.2', 'Adjectives', 'adj'], ['poli', 'polite', '1B.2', 'Adjectives', 'adj'], ['sympathique', 'nice|likeable', '1B.2', 'Adjectives', 'adj'], ['amusant', 'fun|funny', '1B.2', 'Adjectives', 'adj'],
+    ['égoïste', 'selfish', '1B.2', 'Adjectives', 'adj'], ['élégant', 'elegant', '1B.2', 'Adjectives', 'adj'], ['impatient', 'impatient', '1B.2', 'Adjectives', 'adj'], ['indépendant', 'independent', '1B.2', 'Adjectives', 'adj'],
+    ['intelligent', 'intelligent|smart', '1B.2', 'Adjectives', 'adj'], ['intéressant', 'interesting', '1B.2', 'Adjectives', 'adj'], ['optimiste', 'optimistic', '1B.2', 'Adjectives', 'adj'], ['pessimiste', 'pessimistic', '1B.2', 'Adjectives', 'adj'],
+    ['patient', 'patient', '1B.2', 'Adjectives', 'adj'], ['réservé', 'reserved', '1B.2', 'Adjectives', 'adj'], ['sincère', 'sincere', '1B.2', 'Adjectives', 'adj'], ['modeste', 'modest', '1B.2', 'Adjectives', 'adj'],
+    ["l'école", 'school', '2A', 'School', 'noun'], ["J'aime bien...", 'i like', '2A', 'Opinions', 'phrase'], ["Je n'aime pas tellement...", "i don't like very much|i don't really like", '2A', 'Opinions', 'phrase'],
+    ['tous les jours', 'every day', '2B', 'Time', 'phrase'], ['la nuit', 'night', '2B', 'Time', 'noun'], ['une journée', 'day|a day', '2B', 'Time', 'noun'],
+    ['un enfant unique', 'only child', '3A', 'Family', 'noun'], ['de taille moyenne', 'medium height|medium-sized|of medium height', '3A.1', 'Appearance', 'phrase'],
+    ['un médecin', 'doctor', '3B', 'Professions', 'noun'], ["un homme d'affaires", 'businessman', '3B', 'Professions', 'noun'],
+    ['drôle', 'funny', '3B', 'Personality', 'adj'], ['faible', 'weak', '3B', 'Personality', 'adj'], ['fort', 'strong', '3B', 'Personality', 'adj'], ['génial', 'great|awesome', '3B', 'Personality', 'adj'],
+    ['méchant', 'mean', '3B', 'Personality', 'adj'], ['pénible', 'annoying|tiresome', '3B', 'Personality', 'adj'], ['triste', 'sad', '3B', 'Personality', 'adj'],
+  ].map(([fr, en, sec, topic, kind]) => ({ id: 'v:' + fr, fr, en: en.split('|'), sec, topic, kind }));
+  const notesFr = new Set(WORDS_RAW.map((w) => w.fr.toLowerCase()));
+  const WORDS = WORDS_RAW.concat(BOOK_WORDS.filter((b) => !notesFr.has(b.fr.toLowerCase()))).filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
+  // The user asked for preposition traps to count as an important mistake; the textbook flags chercher (2A.1) and lists the à verbs (2B).
+  AREAS.push({ id: 'prep', status: 'weak', title: 'Verb + preposition traps',
+    seen: 'Unité 2 papers (retrouver avec, écoutons aux, téléphone without à), and your textbook flags chercher pour.',
+    rule: 'chercher, regarder, écouter, demander, retrouver already include the preposition. téléphoner à, parler à, assister à, échouer à, rentrer à la maison, à + city. avoir besoin / peur / envie de.',
+    points: ['**Built in, no preposition**: chercher (look FOR), regarder (look AT, watch), écouter (listen TO), demander (ask FOR), retrouver (meet up WITH).',
+      '**à + person or event**: téléphoner à, parler à, assister à (attend), échouer à (fail). **à + le = au, à + les = aux**: au cours, aux enseignants.',
+      '**Places**: rentrer à la maison (go home); habiter à + city: J\'habite à Boston.',
+      '**de after avoir expressions**: avoir besoin de, avoir peur de, avoir envie de. de + le = du, de + les = des, de + un = d\'un.',
+      '**passer un examen = TAKE an exam.** To pass it is être reçu.'],
+    items: [['Je cherche pour mon stylo.', 'Je cherche mon stylo.', "I'm looking for my pen.", 'chercher = look for: the "for" is built in.'],
+      ['Nous regardons à la télé.', 'Nous regardons la télé.', "We're watching TV.", 'regarder = look at / watch: no à.'],
+      ['Il écoute à la radio.', 'Il écoute la radio.', "He's listening to the radio.", 'écouter = listen to: no à.'],
+      ['Elle demande pour un crayon.', 'Elle demande un crayon.', 'She asks for a pencil.', 'demander = ask for: no pour.'],
+      ['Je retrouve avec mes amis au café.', 'Je retrouve mes amis au café.', "I'm meeting my friends at the café.", 'retrouver = meet up with: no avec.'],
+      ["J'assiste le cours de chimie.", "J'assiste au cours de chimie.", 'I attend chemistry class.', 'assister à, and à + le = au.'],
+      ['Tu téléphones ta mère ?', 'Tu téléphones à ta mère ?', 'Are you calling your mother?', 'téléphoner à + the person.'],
+      ['Nous parlons le professeur.', 'Nous parlons au professeur.', "We're talking to the teacher.", 'parler à + the person; à + le = au.'],
+      ["Il échoue l'examen.", "Il échoue à l'examen.", 'He fails the exam.', 'échouer à + the test.'],
+      ['Elle rentre la maison.', 'Elle rentre à la maison.', "She's going home.", 'rentrer à la maison.'],
+      ['Je prends un examen demain.', 'Je passe un examen demain.', "I'm taking an exam tomorrow.", 'passer un examen = take an exam.'],
+      ["J'habite en Boston.", "J'habite à Boston.", 'I live in Boston.', 'à + city.'],
+      ["J'ai besoin un stylo.", "J'ai besoin d'un stylo.", 'I need a pen.', "avoir besoin de; de + un = d'un."],
+      ['Tu as peur les chiens ?', 'Tu as peur des chiens ?', 'Are you afraid of dogs?', 'avoir peur de; de + les = des.']] });
+  // Rules from the textbook each lesson shows under "From your textbook" (summarised, not copied).
+  const BOOK = {
+    '1A': ['**tu** for friends, family and people younger than you; **vous** for adults you don\'t know well, people older than you, and any group.'],
+    '1A.2': ['**21, 31, 41, 51 + a feminine noun**: et une (vingt et une filles).', '**il y a** + un / une / des or a number, not le / la / les. Negative: **il n\'y a pas de / d\'** with no article.', '**combien de / d\'** + noun = how many. **voici** = here is, **voilà** = there is.'],
+    '1B': ['**une personne** is always feminine; **le problème** is masculine.', '**Plurals**: add a silent -s; -eau → -eaux (bureaux), -al → -aux (animaux).', '**A mixed group** takes the masculine plural: les amis.', '**des can\'t be dropped** the way English drops "some".', '**General statements keep the article**: J\'adore le français.', '**la librairie** = bookstore; library = la bibliothèque.'],
+    '1B.1': ['**on** takes the il / elle form: On est au café.', '**No "it"**: use il or elle to match the noun (L\'examen ? Il est long.).', '**c\'est + a name** with no article (C\'est Anya); **il / elle est + a job** with no article (Il est acteur).'],
+    '1B.2': ['**Nationalities are lowercase**: Il est américain.', '**Ends in -s** (anglais, sénégalais): masc. plural adds nothing, feminine plural adds -es.', '**Adjectives usually go after the noun**: des élèves brillants.', '**Je suis de nationalité canadienne**: nationalité is feminine, so the adjective is too.'],
+    '2A': ['**J\'aime bien** = I like; **Je n\'aime pas tellement** = I don\'t like very much.'],
+    '2A.1': ['**Prepositions built in**: chercher (look for), regarder (look at), écouter (listen to). See "Verb + preposition traps".', '**aimer / adorer / détester + le / la / les** before a noun, or + an infinitive (only the first verb is conjugated).', '**nous forms**: mangeons, partageons, voyageons; commençons.', '**The present can mean the near future**: Je retrouve le prof demain.'],
+    '2A.2': ['**Inversion with il / elle / on** after a vowel adds -t-: Mange-t-il ?', '**Noun subject**: keep the noun, invert its pronoun: Nina arrive-t-elle demain ?', '**Y a-t-il...?** and **Est-ce...?** are the inverted il y a / c\'est.', '**Never mix** est-ce que and inversion.', '**Verb + infinitive**: ne...pas goes around the conjugated verb (Il n\'aime pas étudier).'],
+    'IMP': ['**Only the tu form of -er verbs drops the -s**: Regarde ! but Regardez !'],
+    '2B.1': ['**ils_ont (z) vs ils sont (s)**: don\'t mix them up.', '**avoir besoin / peur / envie de** + a noun or an infinitive.', '**After a negative**, un / une / des → de / d\': Elle n\'a pas d\'examens.'],
+    '2B.2': ['**Always say heure(s)**, even where English drops "o\'clock".', '**No liaison** between est and the number: Il est | onze heures.', '**24-hour time** uses plain numbers, no quart / demie / moins: dix-sept heures six. 21h = vingt et une heures.', '**Written times** use h: 3h25.'],
+    '3A': ['**son / sa / ses match the thing owned**, not the owner: son frère = his OR her brother.', '**mon / ton / son before a feminine vowel**: mon amie, ton école.', '**No \'s**: le livre de Paul; de + le = du, de + les = des.'],
+    '3A.1': ['**des → de when the adjective comes first**: de bons amis, but des amis sympathiques.', '**Position changes meaning**: le dernier mois (the final month) vs le mois dernier (last month).', '**marron never changes**; châtain is for hair.'],
+    '3B1': ['**81 and 91 have no et**: quatre-vingt-un, quatre-vingt-onze.'],
+  };
+  for (const x of SECTIONS) x.book = BOOK[x.id] || [];
+  for (const id of ['2A.1', '2B.1']) SECTIONS.find((x) => x.id === id).areas.unshift('prep');
   for (const a of AREAS) { GRAMMAR.push(['m-' + a.id, a.title]); TOPICS.push(['m-' + a.id, a.title]); RULE_OF['m-' + a.id] = [a.id]; Q['m-' + a.id] = () => mistakeQ(a); }
 
   function question(topics, words) { focus = words || []; return Q[pick(topics)](); }

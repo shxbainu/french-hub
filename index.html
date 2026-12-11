@@ -374,6 +374,8 @@ td.fr { font-size: 1.25rem; }
 .ls-text { display: flex; flex-direction: column; min-width: 0; } .ls-text b { font-size: 1.05rem; } .ls-text span { font-size: 0.88rem; color: rgb(var(--muted)); }
 .ls-ready { display: grid; gap: 0.3rem; font-size: 0.8rem; color: rgb(var(--muted)); font-weight: 600; }
 .ltable { margin: 1rem 0; } .ltable td.fr { font-size: 1.15rem; }
+.bookbox { margin: 1rem 0; padding: 0.9rem 1.2rem; border-radius: 0.7rem; background: rgb(var(--accent-soft) / 0.55); }
+.bookbox .points { margin: 0.4rem 0 0; }
 .rank { list-style: none; margin: 0; padding: 0; }
 .rank .arow { grid-template-columns: 2rem minmax(0, 1fr) 3rem auto; }
 .rank-n { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--accent-soft)); color: rgb(var(--accent)); font-weight: 800; font-size: 0.85rem; }
@@ -1150,7 +1152,7 @@ function CheckTab() {
 
 /* ---------- mid-year exam: cumulative, Unité 1 → 3B1 ---------- */
 // Ranked by what cost the most points on your graded papers (and how often it came back).
-const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
+const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
 function Study() {
   const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
@@ -1186,6 +1188,7 @@ function Study() {
     const lesson = h('div.lesson-col', null,
       h('ul.points', null, x.points.map((p) => h('li', null, rich(p)))),
       x.table ? h('div.scroll', null, h('table.ltable', null, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
+      x.book.length ? h('div.bookbox', null, h('div.forget-title', null, icon('book'), 'From your textbook'), h('ul.points', null, x.book.map((p) => h('li', null, rich(p))))) : null,
       x.examples.length ? ex(x.examples) : null,
       x.mistakes.length ? forget(x.mistakes) : null);
     const el = h('details.lesson-sec', { id: 'l-' + x.id },
