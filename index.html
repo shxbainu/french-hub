@@ -525,7 +525,7 @@ function replaceP(d) { for (const k of Object.keys(P)) delete P[k]; Object.assig
 function sync() {
   if (!cloud) return Promise.resolve();
   if (busy) return busy.then(sync);
-  syncState = 'saving'; renderNav();
+  if (syncState !== 'saved') { syncState = 'saving'; renderNav(); } // later autosaves stay quiet
   const ref = cloud;
   busy = (async () => {
     const snap = await ref.get();
@@ -544,7 +544,9 @@ function cloudPush(now) {
 }
 function attach(ref) { cloud = ref; return sync(); }
 const FIREBASE = { apiKey: 'AIzaSyDMjLl65Jf0YLra4TQk3GaW8lssjdGcujQ', authDomain: 'study-hubs-shxba.firebaseapp.com', projectId: 'study-hubs-shxba', storageBucket: 'study-hubs-shxba.firebasestorage.app', messagingSenderId: '716443763660', appId: '1:716443763660:web:6a0322f9d2537806549369' };
-let fbUser = null;
+let fbUser = null, authKnown = false;
+// Firebase takes a moment to restore the sign-in on load; until it answers, show what this browser last knew.
+if (store.get('signedIn', false)) { cloudName = 'your Google account'; syncState = 'saved'; }
 async function connect() {
   if (window.claude && window.claude.use) {
     try {
@@ -557,7 +559,7 @@ async function connect() {
   if (!window.firebase) return; // offline or the script was blocked: this browser still saves
   firebase.initializeApp(FIREBASE);
   firebase.auth().onAuthStateChanged((u) => {
-    fbUser = u;
+    fbUser = u; authKnown = true; store.set('signedIn', !!u);
     if (u) { cloudName = 'your Google account'; attach(firebase.firestore().doc('users/' + u.uid + '/progress/french')); }
     else { cloud = null; syncState = 'local'; renderNav(); }
   });
@@ -570,8 +572,8 @@ document.addEventListener('visibilitychange', () => {
 const SYNC = () => ({ saved: '✓ Synced to ' + cloudName, saving: 'Syncing…', error: 'Couldn’t reach ' + (cloudName || 'the cloud') + '. Saved here; it’ll retry.', local: 'Saved in this browser only' })[syncState];
 function accountButtons() {
   if (!window.firebase || cloudName === 'your Claude account') return null;
-  if (fbUser) return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.ghost.sm', { type: 'button', title: fbUser.email || '', onclick: () => {
-    if (confirm('Sign out? Your progress stays saved in your Google account and in this browser.')) firebase.auth().signOut();
+  if (fbUser || (!authKnown && store.get('signedIn', false))) return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.ghost.sm', { type: 'button', title: (fbUser && fbUser.email) || '', onclick: () => {
+    if (fbUser && confirm('Sign out? Your progress stays saved in your Google account and in this browser.')) firebase.auth().signOut();
   } }, 'Sign out'));
   return h('div.row', { style: 'margin-top:0.6rem' }, h('button.btn.sm', { type: 'button', onclick: () => {
     firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Sign-in didn’t work: ' + (e.message || e.code)); });
@@ -631,7 +633,10 @@ function renderNav() {
   document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === current ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
-  document.getElementById('side-foot').replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' words learned'), meter((l / ADJ.length) * 100),
+  const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
+  if (foot.dataset.key === key) return;
+  foot.dataset.key = key;
+  foot.replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' words learned'), h('div.meter', null, h('i', { style: 'width:' + (l / ADJ.length) * 100 + '%' })),
     h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons());
 }
 function go(page, view) {
@@ -1081,18 +1086,24 @@ function wordQ(w, dir) {
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
 // A check only asks French → English, once each. Practice mixes both directions and brings misses back.
-function VocabRun(words, title, practice, back = () => go('vocab')) {
+// pool: the set a check came from, so the summary can offer the next batch.
+function VocabRun(words, title, practice, back = () => go('vocab'), pool) {
   const queue = words.map((w) => [w, practice && Math.random() < 0.5 ? 'en' : 'fr']);
   return Run({ title, total: queue.length, again: !!practice, back,
     next: () => { const x = queue.shift(); return x ? wordQ(x[0], x[1]) : null; },
     summary: (log) => {
       const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW.find((w) => w.id === id)).filter(Boolean);
-      return missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed), 'Practise what you missed', true, back)) }, 'Practise the ' + missed.length + ' you missed', icon('arrow')) : null;
+      const left = pool ? pool.filter((w) => wstate(w) === 'new').length : 0;
+      return h('div.stack', null,
+        pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
+        h('div.row', null,
+          left ? h('button.btn.primary', { type: 'button', onclick: () => startCheck(pool) }, 'Continue: check the next ' + Math.min(20, left), icon('arrow')) : null,
+          missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed), 'Practise what you missed', true, back)) }, 'Practise the ' + missed.length + ' you missed') : null));
     } });
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
   h('i.k', { style: 'width:' + (t.known / t.all) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / t.all) * 100 + '%' }));
-const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, 'Vocab check', false)); };
+const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, 'Vocab check', false, undefined, ws)); };
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   if (scope !== 'all' && !SEC[scope]) scope = 'all';
@@ -1108,7 +1119,7 @@ function CheckTab() {
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
       h('div.row', { style: 'margin-top:1.1rem' },
-        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws) }, t.new ? 'Check ' + Math.min(20, t.new) + ' words' : 'Re-check 20 words', icon('arrow')),
+        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws) }, !t.new ? 'Re-check 20 words' : t.new < t.all ? 'Continue: next ' + Math.min(20, t.new) + ' words' : 'Check ' + Math.min(20, t.new) + ' words', icon('arrow')),
         missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed).slice(0, 25), 'Practise what you missed', true)) }, 'Practise the ' + missed.length + ' you missed') : null)),
     h('section.panel', null, h('h2', null, 'Your vocab map'),
       h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'Green: known. Red: missed. Grey: not checked yet. Open a section to see the words you missed.'),
