@@ -401,6 +401,9 @@ td.fr { font-size: 1.25rem; }
 .paper .blank { display: inline-block; min-width: 6em; border-bottom: 1px solid #555; }
 .paper .ill { background: #fff1b8; border-bottom: 1px dotted #b08900; }
 .paper p.note { margin-left: 2rem; }
+.paper-notes { margin-top: 1.8rem; padding: 0.9rem 1.2rem; border-left: 3px solid #3c4a63; background: #f4f2ec; border-radius: 0 0.5rem 0.5rem 0; }
+.paper-notes b { font: 700 0.78rem 'Manrope', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #6b6b70; }
+.paper-notes ul { margin: 0.4rem 0 0; padding-left: 1.2rem; } .paper-notes li { font: 600 1.25rem/1.3 'Caveat', 'Bradley Hand', cursive; color: #3c4a63; margin: 0.2rem 0; }
 .paper-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.8rem; color: rgb(var(--muted)); margin-top: 0.8rem; }
 @media (max-width: 900px) { .papers-layout { grid-template-columns: 1fr; } .paper-list { position: static; max-height: 18rem; } }
 .rank { list-style: none; margin: 0; padding: 0; }
@@ -681,7 +684,7 @@ const KINDS = { handout: 'Handout', worksheet: 'Worksheet', quiz: 'Quiz', test: 
 function Papers() {
   let unit = store.get('wsUnit', ''), cur = store.get('wsCur', WS[0] && WS[0].id);
   const units = [...new Set(WS.map((w) => w.unit))];
-  const listEl = h('div.paper-list', { role: 'navigation', 'aria-label': 'Your class papers' }), sheetEl = h('div'), bar = h('div.paper-bar');
+  const listEl = h('div.paper-list', { role: 'navigation', 'aria-label': 'Your class handouts' }), sheetEl = h('div'), bar = h('div.paper-bar');
   const shown = () => WS.filter((w) => !unit || w.unit === unit);
   const show = (id, scroll) => {
     const list = shown(); let i = list.findIndex((w) => w.id === id); if (i < 0) i = 0;
@@ -694,7 +697,8 @@ function Papers() {
       SEC[w.unit] ? h('button.btn.sm', { type: 'button', onclick: () => { go('study'); requestAnimationFrame(() => { const l = document.getElementById('l-' + w.unit); if (l) { l.open = true; l.scrollIntoView({ block: 'start' }); } }); } }, 'Open the ' + w.unit + ' lesson', icon('arrow')) : null);
     sheetEl.replaceChildren(h('article.paper', { lang: 'fr' },
       h('div.paper-meta', null, h('span', null, w.date ? 'Dated ' + w.date : 'No date on the paper'), h('span', null, w.unit === 'other' ? 'Other' : 'Leçon ' + w.unit), h('span', null, KINDS[w.kind] || 'Paper'), w.score ? h('span', null, 'Score: ' + w.score) : null, w.book ? h('span', null, 'Textbook page: instructions summarised') : null),
-      paperNodes(w.html)));
+      paperNodes(w.html),
+      w.notes && w.notes.length ? h('div.paper-notes', { lang: 'en' }, h('b', null, 'Your notes that matter'), h('ul', null, w.notes.map((n) => h('li', null, n)))) : null));
     if (scroll) { sheetEl.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); listEl.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); }
   };
   const fill = () => {
@@ -712,15 +716,15 @@ function Papers() {
     h('option', { value: '' }, 'Every lesson (' + WS.length + ')'), units.map((u) => h('option', { value: u, selected: u === unit }, (u === 'other' ? 'Other' : 'Leçon ' + u) + ' (' + WS.filter((w) => w.unit === u).length + ')')));
   fill();
   return h('div', null,
-    h('div.paper-bar', null, h('p.note', { style: 'margin:0' }, 'Every paper you photographed, typed out, in class order (dates shown where the paper has one). Arrow keys flip pages.'), pick),
+    h('div.paper-bar', null, h('p.note', { style: 'margin:0' }, 'Every lesson handout you photographed, typed out with just the printed lesson, in class order. Under each one: the notes you wrote that matter. Arrow keys flip pages.'), pick),
     h('div.papers-layout', null, listEl, h('div', null, bar, sheetEl,
-      h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.hw', null, 'your writing'))), h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.tc', null, 'teacher'))), h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'hard to read on the photo')))))));
+      h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
 const PAGES = { home: Home, study: Study, numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
-  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & papers', 'open']];
+  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -1306,7 +1310,7 @@ function Study() {
       x.examples.length ? ex(x.examples) : null,
       ph.length ? h('div.bookbox', null, h('div.forget-title', null, icon('pen'), 'Just memorize these'), phRows(ph)) : null,
       x.mistakes.length ? forget(x.mistakes) : null,
-      WS.some((w) => w.unit === x.id) ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-top:1rem', onclick: () => openPapers(x.id) }, icon('book'), 'Your class papers for ' + x.id + ' (' + WS.filter((w) => w.unit === x.id).length + ')') : null);
+      WS.some((w) => w.unit === x.id) ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-top:1rem', onclick: () => openPapers(x.id) }, icon('book'), 'Class handouts for ' + x.id + ' (' + WS.filter((w) => w.unit === x.id).length + ')') : null);
     const el = h('details.lesson-sec', { id: 'l-' + x.id },
       h('summary', null, h('span.code', null, x.id), h('span.ls-text', null, h('b', null, x.title), h('span', null, x.remember)), h('span.ls-ready', null, meter(ready, 'good'), h('span', null, ready + '% ready')), icon('arrow')),
       h('div.study-body', null, lesson, h('div.steps-col', null, h('div.ask', null, 'Practise it'), steps.length ? stepList(steps) : h('p.note', null, 'Read it through: there’s no drill for this one yet.'))));
@@ -1664,9 +1668,9 @@ let ruleTarget = null; // a card to scroll to when the page opens
 const openRule = (id) => { ruleTarget = id; go('rules'); };
 function Rules() {
   const view = WS.length ? store.get('rview', 'rules') : 'rules';
-  const toggle = WS.length ? h('div.seg', { role: 'group', 'aria-label': 'Show', style: 'margin:0 0 1.4rem' }, [['rules', 'Rules & lessons'], ['papers', 'Your class papers (' + WS.length + ')']].map(([k, l]) =>
+  const toggle = WS.length ? h('div.seg', { role: 'group', 'aria-label': 'Show', style: 'margin:0 0 1.4rem' }, [['rules', 'Rules & lessons'], ['papers', 'Your class handouts (' + WS.length + ')']].map(([k, l]) =>
     h('button', { type: 'button', 'aria-pressed': String(k === view), onclick: () => { store.set('rview', k); go('rules'); } }, l))) : null;
-  if (view === 'papers') return h('div', null, h('h1', null, 'Your class papers'), toggle, Papers());
+  if (view === 'papers') return h('div', null, h('h1', null, 'Your class handouts'), toggle, Papers());
   const links = {};
   const toc = h('nav.toc', { 'aria-label': 'On this page' }, h('div.ask', null, 'On this page'));
   const body = RULE_SECTIONS().map(([sid, title, sub, ids]) => {
