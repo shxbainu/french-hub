@@ -226,7 +226,7 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   global.window = global.window || {};
   require('./worksheets.js');
   const WS = global.window.WS, units = new Set(FR.SECTIONS.map((x) => x.id).concat(['other']));
-  assert.ok(WS.length >= 30 && WS.every((w) => w.kind === 'handout' && !/class="(hw|tc)"/.test(w.html)), 'handouts only, printed text only');
+  assert.ok(WS.length >= 30 && WS.every((w) => w.kind === 'handout' && !/class="tc"/.test(w.html)), 'handouts only, no teacher marks');
   assert.strictEqual(new Set(WS.map((w) => w.id)).size, WS.length, 'paper ids unique');
   for (const w of WS) {
     assert.ok(units.has(w.unit), w.id + ' unit ' + w.unit);

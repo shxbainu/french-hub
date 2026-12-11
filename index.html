@@ -132,8 +132,6 @@ h3 { font-size: 1rem; font-weight: 800; margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .show { font-size: clamp(2.4rem, 4.2vw, 4.4rem); line-height: 1.1; margin: 0.9rem 0 0.35rem; overflow-wrap: anywhere; }
 .show.en { font: 700 clamp(1.6rem, 2.6vw, 2.6rem)/1.25 Manrope, system-ui, sans-serif; letter-spacing: -0.01em; }
-.gtag { display: inline-block; margin-right: 0.45em; padding: 0.05em 0.4em 0.1em; border: 2px solid currentColor; border-radius: 0.4em; font: 800 0.75em/1.15 Manrope, system-ui, sans-serif; vertical-align: 0.08em; }
-.gtag.le { color: rgb(var(--gm)); } .gtag.la { color: rgb(var(--gf)); } .gtag.les { color: rgb(var(--muted, 110 110 120)); }
 .prompt { font-size: 1.15rem; font-weight: 600; margin: 0.4rem 0 1.1rem; }
 .field label { display: block; font-size: 0.85rem; font-weight: 700; color: rgb(var(--muted)); margin-bottom: 0.35rem; }
 .answer { width: 100%; padding: 0.7rem 0.9rem; border: 2px solid rgb(var(--line)); border-radius: 0.75rem; background: rgb(var(--surface)); font-size: 1.25rem; transition: border-color .2s, background .2s; }
@@ -718,7 +716,7 @@ function Papers() {
     h('option', { value: '' }, 'Every lesson (' + WS.length + ')'), units.map((u) => h('option', { value: u, selected: u === unit }, (u === 'other' ? 'Other' : 'Leçon ' + u) + ' (' + WS.filter((w) => w.unit === u).length + ')')));
   fill();
   return h('div', null,
-    h('div.paper-bar', null, h('p.note', { style: 'margin:0' }, 'Every lesson handout you photographed, typed out with just the printed lesson, in class order. Under each one: the notes you wrote that matter. Arrow keys flip pages.'), pick),
+    h('div.paper-bar', null, h('p.note', { style: 'margin:0' }, 'Every lesson handout you photographed, typed out in class order, with your own notes in handwriting where you wrote them (exercise answers left out). Arrow keys flip pages.'), pick),
     h('div.papers-layout', null, listEl, h('div', null, bar, sheetEl,
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
@@ -876,7 +874,27 @@ function QCard(q, onDone) {
     if (e.key === 'Enter' && e.shiftKey && !hintBtn.disabled) { e.preventDefault(); e.stopPropagation(); hintBtn.click(); return true; }
     return false;
   };
-  if (q.choices) {
+  if (q.flip) {
+    // Quick check: think of it, show it, say if you knew it. A few seconds a word.
+    const ans = h('div', { hidden: true }, h('div.show.fr', { lang: 'fr', style: 'margin-top:0.2rem' }, q.answers[0]), h('p.note', { style: 'margin:0' }, q.why));
+    const judge = (ok) => { if (res || ans.hidden) return; res = { ok, per: [] }; record(q, ok); finish(); };
+    const grade = h('div.row', { hidden: true, style: 'margin-top:1rem' },
+      h('button.btn.primary', { type: 'button', onclick: () => judge(true) }, 'Knew it', kbd('→')),
+      h('button.btn', { type: 'button', onclick: () => judge(false) }, 'Didn’t know', kbd('←')));
+    const reveal = () => { if (!ans.hidden) return; ans.hidden = false; grade.hidden = false; showBtn.hidden = true; fadeUp(ans); document.activeElement && document.activeElement.blur(); };
+    const showBtn = h('button.btn.primary', { type: 'button', onclick: reveal }, 'Show answer', kbd('Space'));
+    body = h('div', null, ans);
+    controls = h('div', null, h('div.row', { style: 'margin-top:0.9rem' }, showBtn,
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null), grade);
+    // go() clears keyHandler right after the first card is built, so set it once the card is on screen.
+    const fk = (e) => {
+      if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); return removeNow(); }
+      if (ans.hidden) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); } return; }
+      if (e.key === 'ArrowRight' || e.key === '1') { e.preventDefault(); judge(true); }
+      else if (e.key === 'ArrowLeft' || e.key === '2') { e.preventDefault(); judge(false); }
+    };
+    keyHandler = fk; setTimeout(() => { if (!closed) keyHandler = fk; }, 40);
+  } else if (q.choices) {
     body = h('div.choices', null, q.choices.map((c, i) => h('button', { type: 'button', 'data-v': c, onclick: (e) => {
       if (res) return;
       grade([c]);
@@ -904,7 +922,7 @@ function QCard(q, onDone) {
   }
   el.append(...[
     h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, byId[q.word] ? h('span.chip', null, 'Leçon ' + byId[q.word].lesson) : null),
-    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.gender ? h('span.gtag.' + q.gender, { lang: 'fr', title: { le: 'masculine', la: 'feminine', les: 'plural' }[q.gender] }, q.gender) : null, q.show),
+    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show),
     h('p.prompt', null, q.ask, q.sub ? h('span.muted', null, ' · ' + q.sub) : null),
     remindFor(q),
     body, controls, hintEl, result].filter((x) => x != null)); // native append would print "null"
@@ -1219,50 +1237,59 @@ const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length 
 KIND.vocab = 'Vocab';
 const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/, '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// The user asked for no articles in vocab answers: the bare word, or the word with any article, counts.
-const noArticle = (fr) => { const bare = fr.replace(ART, ''); return bare === fr ? [fr] : [bare, ...['le ', 'la ', 'les ', 'un ', 'une ', 'des ', "l'"].map((a) => a + bare)]; };
-// fr: show French, type the meaning. en: show English, type the French (no article needed, accents count).
+// Nouns: the article is part of the answer, so you learn the gender (the user asked). le or un for a masculine word, la or une for a feminine one, l' before a vowel; shown with le / la.
+// fr: show French, type the meaning. en: show English, type the French (accents count).
 // Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
 const SAME_EN = {};
 ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
-// The article the prompt shows, so you know which gender to write. l' words need their gender spelled out.
-const L_FEM = ['informatique', 'architecture', 'économie', 'éducation physique', 'école'];
-function genderOf(w) {
-  const m = w.fr.match(ART), a = m ? m[0].trim().toLowerCase() : '';
-  if (a === 'le' || a === 'un') return 'le';
-  if (a === 'la' || a === 'une') return 'la';
-  if (a === 'les' || a === 'des') return 'les';
-  if (a) return L_FEM.includes(w.fr.replace(ART, '')) ? 'la' : 'le'; // l'
-  return w.kind === 'noun' ? 'le' : ''; // professions are asked in the masculine
+const L_FEM = ['informatique', 'architecture', 'économie', 'éducation physique', 'école']; // l' hides the gender
+function nounForms(fr) {
+  const m = fr.match(ART); if (!m) return null;
+  const a = m[0].trim().toLowerCase().replace('’', "'"), bare = fr.slice(m[0].length);
+  if (a === 'les' || a === 'des') return { g: 'les', bare, forms: ['les ' + bare, 'des ' + bare] };
+  const g = a === 'le' || a === 'un' ? 'le' : a === 'la' || a === 'une' ? 'la' : L_FEM.includes(bare) ? 'la' : 'le';
+  const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare);
+  // le / la before a vowel still shows the gender, so it counts; the answer shown uses l'.
+  return { g, bare, forms: [(elide ? "l'" : g + ' ') + bare, (g === 'le' ? 'un ' : 'une ') + bare, ...(elide ? [g + ' ' + bare] : [])] };
+}
+const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
+const withArt = (fr) => { const n = nounForms(fr); return n ? n.forms : [fr]; };
+function articleSlip(fr, v) {
+  const n = nounForms(fr); if (!n) return null;
+  const x = flat(v), bare = flat(n.bare), m = x.match(/^(le|la|les|un|une|des|l')\s*(.*)$/);
+  if (x === bare) return ['Article missing', 'Write le / la with it, that’s the gender: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
+  if (m && flat(m[2]) === bare) return ['Wrong gender', n.bare + ' is ' + GNAME[n.g] + ': ' + n.forms[0] + '.'];
+  return null;
 }
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
   const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(noArticle), gender: genderOf(w),
-    why: w.en[0] + ' = ' + w.fr + (also.length ? ' (or ' + also.join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with le / la' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt),
+    slip: (v) => articleSlip(w.fr, v),
+    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (also.length ? ' (or ' + also.map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
 // A check only asks English → French, once each (you write the word: article, spelling, accents). Practice mixes both directions and brings misses back.
 // pool: the set a check came from, so the summary can offer the next batch.
 // dir 'en' = always English → French (set phrases you have to produce).
-function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir) {
+function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, flip) {
   const queue = words.map((w) => [w, dir || (practice && Math.random() < 0.5 ? 'en' : 'fr')]);
   return Run({ title, total: queue.length, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
-    next: () => { const x = queue.shift(); return x ? wordQ(x[0], x[1]) : null; },
+    next: () => { const x = queue.shift(); return x ? (flip ? { ...wordQ(x[0], x[1]), flip: true } : wordQ(x[0], x[1])) : null; },
     summary: (log) => {
       const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
       const left = pool ? pool.filter((w) => wstate(w) === 'new').length : 0;
       return h('div.stack', null,
         pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
         h('div.row', null,
-          left ? h('button.btn.primary', { type: 'button', onclick: () => startCheck(pool) }, 'Continue: check the next ' + Math.min(20, left), icon('arrow')) : null,
+          left ? h('button.btn.primary', { type: 'button', onclick: () => startCheck(pool, flip ? 40 : 20, flip) }, 'Continue: check the next ' + Math.min(flip ? 40 : 20, left), icon('arrow')) : null,
           missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed), 'Practise what you missed', true, back, undefined, dir)) }, 'Practise the ' + missed.length + ' you missed') : null));
     } });
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
   h('i.k', { style: 'width:' + (t.known / t.all) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / t.all) * 100 + '%' }));
-const startCheck = (ws, n = 20) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, 'Vocab check', false, undefined, ws, 'en')); };
+const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, flip ? 'Quick check' : 'Vocab check', false, undefined, ws, 'en', flip)); };
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   if (scope !== 'all' && !SEC[scope]) scope = 'all';
@@ -1279,11 +1306,13 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: no article needed, but accents count. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
+      h('p.note', { style: 'margin:0.4rem 0 0' }, h('b', null, 'Quick check: '), 'see the English, say the French in your head, Space to see it, then → knew it or ← didn’t. A few seconds a word: use it to find what you don’t know. Then type the missed ones in “Practise”, that’s where you learn them.'),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
       h('div.row', { style: 'margin-top:1.1rem' },
-        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws) }, !t.new ? 'Re-check 20 words' : t.new < t.all ? 'Continue: next ' + Math.min(20, t.new) + ' words' : 'Check ' + Math.min(20, t.new) + ' words', icon('arrow')),
+        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws, 40, true) }, (t.new ? 'Quick check: next ' + Math.min(40, t.new) : 'Quick re-check 40') + ' words', icon('arrow')),
+        h('button.btn', { type: 'button', onclick: () => startCheck(ws) }, 'Type them (20)'),
         missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed).slice(0, 25), 'Practise what you missed', true)) }, 'Practise the ' + missed.length + ' you missed') : null)),
     h('section.panel', null, h('h2', null, 'Your vocab map'),
       h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'Green: known. Red: missed. Grey: not checked yet. Open a section to see the words you missed.'),
@@ -1340,7 +1369,7 @@ function Study() {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
-    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; no article needed', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with le / la', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
     if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
