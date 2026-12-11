@@ -916,6 +916,11 @@
     ['un enfant unique', 'only child', '3A', 'Family', 'noun'], ['de taille moyenne', 'medium height|medium-sized|of medium height', '3A.1', 'Appearance', 'phrase'],
     ['un médecin', 'doctor', '3B', 'Professions', 'noun'], ["un homme d'affaires", 'businessman', '3B', 'Professions', 'noun'],
     ['drôle', 'funny', '3B', 'Personality', 'adj'], ['faible', 'weak', '3B', 'Personality', 'adj'], ['fort', 'strong', '3B', 'Personality', 'adj'], ['génial', 'great|awesome', '3B', 'Personality', 'adj'],
+    ['à côté de', 'next to|beside', '3B2', 'Place', 'other'], ['à gauche de', 'to the left of', '3B2', 'Place', 'other'], ['à droite de', 'to the right of', '3B2', 'Place', 'other'],
+    ['près de', 'near|close to', '3B2', 'Place', 'other'], ['loin de', 'far from', '3B2', 'Place', 'other'], ['en face de', 'facing|across from|opposite|in front of', '3B2', 'Place', 'other'],
+    ['devant', 'in front of', '3B2', 'Place', 'other'], ['derrière', 'behind', '3B2', 'Place', 'other'], ['sur', 'on|on top of', '3B2', 'Place', 'other'], ['entre', 'between', '3B2', 'Place', 'other'],
+    ['par', 'through|by', '3B2', 'Place', 'other'], ['chez', "at the house of|at someone's house|at's house", '3B2', 'Place', 'other'], ['pour', 'for', '3B2', 'Place', 'other'],
+    ['avant', 'before', '3B2', 'Place', 'other'],
     ['méchant', 'mean', '3B', 'Personality', 'adj'], ['pénible', 'annoying|tiresome', '3B', 'Personality', 'adj'], ['triste', 'sad', '3B', 'Personality', 'adj'],
   ].map(([fr, en, sec, topic, kind]) => ({ id: 'v:' + fr, fr, en: en.split('|'), sec, topic, kind }));
   const notesFr = new Set(WORDS_RAW.map((w) => w.fr.toLowerCase()));
@@ -960,6 +965,43 @@
     '3A.1': ['**des → de when the adjective comes first**: de bons amis, but des amis sympathiques.', '**Position changes meaning**: le dernier mois (the final month) vs le mois dernier (last month).', '**marron never changes**; châtain is for hair.'],
     '3B1': ['**81 and 91 have no et**: quatre-vingt-un, quatre-vingt-onze.'],
   };
+  // Leçon 3B2 (class handout + worksheet + textbook 3B.2): on the mid-year too. The user's worksheet mistakes are in `mistakes` and the `place` area.
+  SECTIONS.push({ id: '3B2', unit: 3, title: 'Prepositions of place and moi / toi / lui',
+    points: ['**Place words**: à côté de (next to), à gauche de / à droite de, près de / loin de, en face de (facing, across from), devant / derrière (in front of / behind), sur / sous, entre (between). Also avec, sans, pour, par (through).',
+      '**The ones ending in de contract**: de + le = **du**, de + les = **des** (près du bureau, à côté des fenêtres). de la and de l\' stay.',
+      '**devant** has no -e. **devant / derrière** are for place; **avant / après** are for time.',
+      '**chez** + a person = at their house: chez John, chez moi, chez lui.',
+      '**dans** = physically inside (dans la classe, dans la voiture). **en** = more abstract: en France, en 30 minutes, en transit, en 2027.',
+      '**moi, toi, lui, elle, nous, vous, eux, elles** go (1) after a preposition: sans lui, pour elle, en face d\'eux; (2) in a double subject: Lui et moi, nous sommes amis; (3) for emphasis: Moi, j\'ai toujours raison.',
+      '**eux** = them (masc. or mixed), **elles** = them (all female). de + eux = **d\'eux**.'],
+    table: { head: ['Subject', 'After a preposition'], rows: [['je', 'moi'], ['tu', 'toi'], ['il', 'lui'], ['elle', 'elle'], ['nous', 'nous'], ['vous', 'vous'], ['ils', 'eux'], ['elles', 'elles']] },
+    examples: [['I am for her and for him.', 'Je suis pour elle et pour lui.'], ["Why doesn't he talk about them?", "Pourquoi est-ce qu'il ne parle pas d'eux ?"], ['These doctors are behind them.', 'Ces médecins sont derrière eux.'],
+      ["Me, I don't like to study without you (pl.).", "Moi, je n'aime pas étudier sans vous."], ['Are they at his house?', 'Sont-ils chez lui ?'], ['The students are to the left of the big bird.', 'Les étudiants sont à gauche du grand oiseau.']],
+    mistakes: [["La statue est devante l'école.", "La statue est devant l'école."], ['près de le faculty room', 'près du faculty room'], ["à gauche de grand l'oiseau", 'à gauche du grand oiseau'],
+      ['Pourquoi est-ce que il ne parle pas...', "Pourquoi est-ce qu'il ne parle pas..."], ['Les médecins (for "these doctors")', 'Ces médecins'], ['Elle est engenieure', 'Elle est ingénieure'],
+      ['parce que tu es non discret', "parce que tu n'es pas discret"], ['Elle est une athlète ... forte', "C'est une grande athlète forte"]],
+    remember: 'devant has no -e; près de + le = près du; after a preposition use moi, toi, lui, elle, nous, vous, eux, elles.',
+    areas: ['place'], drills: [] });
+  BOOK['3B2'] = ['**With an adjective, a job takes c\'est un(e)**: C\'est une grande athlète forte, not Elle est une athlète.'];
+  AREAS.push({ id: 'place', status: 'weak', title: 'Place words and moi / toi / lui',
+    seen: "Your 3B.2 worksheet: devante, près de le faculty room, à gauche de grand l'oiseau.",
+    rule: 'Place words ending in de contract (du, des). devant has no -e. After a preposition: moi, toi, lui, elle, nous, vous, eux, elles. chez + person. dans = inside, en = abstract.',
+    points: ['**de + le = du, de + les = des**: près du bureau, à côté des fenêtres.', '**devant** (no -e) = in front of; avant = before (time).',
+      '**After a preposition**: moi, toi, lui, elle, nous, vous, eux, elles (avec lui, pour eux, devant toi).', '**Double subject or emphasis**: Lui et moi, nous... / Moi, je...',
+      '**chez** + person = at their house. **dans** = inside, **en** = countries, time it takes, abstract.'],
+    items: [["La statue est devante l'école.", "La statue est devant l'école.", 'The statue is in front of the school.', 'devant has no -e.'],
+      ['Le bureau est près de le gymnase.', 'Le bureau est près du gymnase.', 'The office is near the gym.', 'de + le = du.'],
+      ["Les élèves sont à gauche de le grand oiseau.", 'Les élèves sont à gauche du grand oiseau.', 'The students are to the left of the big bird.', 'de + le = du, and grand goes before the noun.'],
+      ['Elle est à côté de les fenêtres.', 'Elle est à côté des fenêtres.', 'She is next to the windows.', 'de + les = des.'],
+      ['Je travaille avec il.', 'Je travaille avec lui.', 'I work with him.', 'After a preposition: lui, not il.'],
+      ["C'est pour ils.", "C'est pour eux.", "It's for them.", 'them (masc.) after a preposition = eux.'],
+      ['Il et moi sommes amis.', 'Lui et moi, nous sommes amis.|Lui et moi sommes amis.', 'He and I are friends.', 'Two subjects: lui et moi.'],
+      ["Je, j'ai toujours raison.", "Moi, j'ai toujours raison.", "Me, I'm always right.", 'Emphasis: Moi, je...'],
+      ['Sont-ils à la maison de lui ?', 'Sont-ils chez lui ?', 'Are they at his house?', 'chez + person = at their house.'],
+      ['Je suis dans France.', 'Je suis en France.', 'I am in France.', 'en for countries and abstract places.'],
+      ['Je suis en la classe.', 'Je suis dans la classe.', 'I am in the classroom.', 'dans = physically inside.'],
+      ['Il ne parle pas de eux.', "Il ne parle pas d'eux.", "He doesn't talk about them.", "de + eux = d'eux."],
+      ['Je ne parle pas devant tu.', 'Je ne parle pas devant toi.', "I don't speak in front of you.", 'After a preposition: toi, not tu.']] });
   for (const x of SECTIONS) x.book = BOOK[x.id] || [];
   for (const id of ['2A.1', '2B.1']) SECTIONS.find((x) => x.id === id).areas.unshift('prep');
   for (const a of AREAS) { GRAMMAR.push(['m-' + a.id, a.title]); TOPICS.push(['m-' + a.id, a.title]); RULE_OF['m-' + a.id] = [a.id]; Q['m-' + a.id] = () => mistakeQ(a); }

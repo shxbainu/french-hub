@@ -206,7 +206,7 @@ assert.ok(check({ lang: 'fr', answers: ["Qu'aimes-tu ?"] }, "qu’aimes-tu?").ok
 console.log('mistakes ok');
 
 // Mid-year: a lesson for each of the 16 sections, in class order; every vocab word checks against itself both ways, ids unique.
-assert.deepEqual(FR.SECTIONS.map((x) => x.id), ['1A', '1A.2', '1B', '1B.1', '1B.2', '2A', '2A.1', '2A.2', 'IMP', '2B', '2B.1', '2B.2', '3A', '3A.1', '3B', '3B1']);
+assert.deepEqual(FR.SECTIONS.map((x) => x.id), ['1A', '1A.2', '1B', '1B.1', '1B.2', '2A', '2A.1', '2A.2', 'IMP', '2B', '2B.1', '2B.2', '3A', '3A.1', '3B', '3B1', '3B2']);
 for (const x of FR.SECTIONS) { assert.ok(x.points.length && x.remember, x.id); for (const a of x.areas) assert.ok(FR.AREAS.some((y) => y.id === a), a); for (const d of x.drills) assert.ok(FR.Q[d], d); }
 assert.equal(new Set(FR.WORDS.map((w) => w.id)).size, FR.WORDS.length);
 for (const w of FR.WORDS) {
