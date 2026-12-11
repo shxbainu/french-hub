@@ -320,11 +320,39 @@ td.fr { font-size: 1.25rem; }
 .num-side ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
 .num-side li { margin: 0.3rem 0; }
 
+.study-sec { padding: 1.8rem 2rem; }
+.study-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 2rem; padding-bottom: 1.1rem; margin-bottom: 1.3rem; border-bottom: 1px solid rgb(var(--line)); }
+.study-prog { min-width: 11rem; font-size: 0.85rem; color: rgb(var(--muted)); font-weight: 600; display: grid; gap: 0.4rem; text-align: right; }
+.study-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.lesson-col .points { margin-top: 0.5rem; }
+.lesson-col .ex { margin: 1rem 0; padding: 0.8rem 1rem; border-radius: 0.6rem; background: rgb(var(--sunken) / 0.6); }
+.forget { margin-top: 1.2rem; padding: 0.9rem 1.1rem; border-radius: 0.7rem; background: rgb(var(--warm-soft) / 0.6); }
+.forget-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 0.9rem; color: rgb(var(--warm)); }
+.forget .fixes td { font-size: 1.1rem; }
+.more summary { cursor: pointer; font-weight: 700; color: rgb(var(--navy)); margin-top: 0.8rem; }
+.step-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
+.step { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 3rem 1.2rem; gap: 0.9rem; align-items: center; width: 100%; text-align: left; padding: 0.8rem 1rem; border-radius: 0.7rem; border: 1px solid rgb(var(--line)); background: rgb(var(--surface)); transition: border-color .2s, background .2s, transform .18s var(--ease); }
+.step:hover { border-color: rgb(var(--accent) / 0.45); transform: translateX(2px); }
+.step > .ico { color: rgb(var(--muted)); }
+.step-num { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; background: rgb(var(--sunken)); color: rgb(var(--muted)); }
+.step.done .step-num { background: rgb(var(--good-soft)); color: rgb(var(--good)); }
+.step.next-step { border-color: rgb(var(--accent) / 0.55); background: rgb(var(--accent-soft) / 0.35); }
+.step.next-step .step-num { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.step-text { display: flex; flex-direction: column; min-width: 0; }
+.step-text b { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.step-text > span { font-size: 0.86rem; color: rgb(var(--muted)); }
+.start-here { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--accent)); }
+.step-val { text-align: right; font-weight: 700; font-size: 0.9rem; color: rgb(var(--muted)); font-variant-numeric: tabular-nums; }
+.test-band { display: grid; grid-template-columns: minmax(0, 1fr) 12rem auto; gap: 2rem; align-items: center; margin-bottom: 1.25rem; }
+.test-band h2 { margin-bottom: 0.3rem; }
+.test-ready { display: grid; gap: 0.4rem; } .test-ready b { font: 700 2.2rem/1 'Cormorant Garamond', Georgia, serif; color: rgb(var(--navy)); }
+
 @media (max-width: 1180px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stat:nth-child(4) { border-left: 0; }
   .stat:nth-child(n+4) { border-top: 1px solid rgb(var(--line)); }
   .rules-layout { grid-template-columns: 1fr; } .toc { display: none; }
+  .study-body, .test-band { grid-template-columns: 1fr; gap: 1.5rem; }
   .dash, .with-help { grid-template-columns: 1fr; }
   .help { position: static; max-height: none; }
 }
@@ -340,6 +368,7 @@ td.fr { font-size: 1.25rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(odd) { border-left: 0; } .stat:nth-child(3) { border-left: 0; } .stat:nth-child(n+3) { border-top: 1px solid rgb(var(--line)); }
   .arow { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; } .arow-pct { display: none; }
   h1 { font-size: 2.4rem; }
+  .study-sec { padding: 1.3rem; } .study-head { flex-direction: column; gap: 0.8rem; } .study-prog { text-align: left; width: 100%; }
   nav button[aria-current]::before { left: 0.6rem; right: 0.6rem; top: auto; bottom: 2px; width: auto; height: 2px; }
   main { padding: 1.5rem 1rem 3rem; }
   h1 { font-size: 2.3rem; }
@@ -1005,37 +1034,88 @@ function AllWords() {
 
 /* ---------- study: test prep for Leçon 3B + 3B1; the practice test follows the Devoir ---------- */
 function Study() {
-  const mark = (t) => { const x = P.topics[t]; return x ? h('span.meta', null, pct(x.r, x.n) + '%') : null; };
-  const drill = (topics, label, len = 10) => h('button.btn', { type: 'button', onclick: () => startGrammar(topics, len, undefined, 'study', label) }, label, topics.length === 1 ? mark(topics[0]) : null);
-  // Learn mode on a set, 5 at a time: new words first, then the rest.
-  const learn = (groups, label) => h('button.btn', { type: 'button', onclick: () => {
+  const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
+  const acc = (t) => { const x = P.topics[t]; return x && x.n ? pct(x.r, x.n) : null; };
+  const learnSet = (groups) => () => {
     const set = shuffle(ADJ.filter((a) => groups.includes(a.group)));
     const q = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id), more = () => q.splice(0, 5);
     go('vocab', Learn(more(), more));
-  } }, label);
-  const forms = (groups, label) => h('button.btn', { type: 'button', onclick: () => go('vocab', Review(shuffle(ADJ.filter((a) => groups.includes(a.group))).map((a) => a.id), false, ['all'])) }, label);
-  const known = (g) => { const w = ADJ.filter((a) => a.group === g); return w.filter((a) => learned(a.id)).length + ' / ' + w.length + ' learned'; };
-  const section = (n, title, sub, rules, ...btns) => h('section.panel.stack', null,
-    h('h2', null, n + ' · ', h('span', { lang: 'fr' }, title)), sub ? h('p.note', null, sub) : null,
-    h('div.row', { style: 'flex-wrap:wrap;gap:0.5rem' }, btns),
-    h('details', null, h('summary', null, 'The rules'), h('div.stack', { style: 'margin-top:0.75rem' }, rules.map((id) => RULES[id]()))));
-  const test = () => { store.set('sheetPart', 'devoir'); go('sheet'); };
+  };
+  const formsSet = (groups) => () => go('vocab', Review(shuffle(ADJ.filter((a) => groups.includes(a.group))).map((a) => a.id), false, ['all']));
+  const drillIt = (topics, label, len = 10) => () => startGrammar(topics, len, undefined, 'study', label);
+  // Steps: [title, what it is, value 0–100 or null, done?, run]. Learn is done when every word is learned; a drill at 80%+ over 10 answers.
+  const learnStep = (g, title, sub) => { const w = ADJ.filter((a) => a.group === g), k = w.filter((a) => learned(a.id)).length; return [title, k + ' of ' + w.length + ' learned · ' + sub, Math.round((k / w.length) * 100), k === w.length, learnSet([g])]; };
+  const drillStep = (t, title, sub, label = title) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], label)]; };
+  const forget = (pairs) => h('div.forget', null, h('div.forget-title', null, icon('alert'), 'Don’t forget: you wrote these'),
+    h('table.fixes', null, h('tbody', null, pairs.map(([w, r]) => h('tr', null, h('td.wrong.fr', { lang: 'fr' }, w), h('td.fr', { lang: 'fr' }, h('span.arrow', { 'aria-hidden': 'true' }, '→ '), r.split('|')[0]))))));
+  const mine = (id, n = 3) => AREA[id].items.slice(0, n).map(([w, r]) => [w, r]);
+  let allSteps = 0, allDone = 0;
+  const section = (n, title, intro, lesson, steps) => {
+    const done = steps.filter((x) => x[3]).length, nextI = steps.findIndex((x) => !x[3]);
+    allSteps += steps.length; allDone += done;
+    return h('section.panel.study-sec', null,
+      h('div.study-head', null, h('div', null, h('h2', null, n + ' · ', h('span', { lang: 'fr' }, title)), h('p.note', { style: 'margin:0' }, intro)),
+        h('div.study-prog', null, h('span', null, done + ' of ' + steps.length + ' done'), meter((done / steps.length) * 100, 'good'))),
+      h('div.study-body', null,
+        h('div.lesson-col', null, h('div.ask', null, 'The lesson'), lesson),
+        h('div.steps-col', null, h('div.ask', null, 'Then practise it'),
+          h('ol.step-list', null, steps.map(([t, sub, v, ok, run], i) => h('li', null,
+            h('button.step' + (ok ? '.done' : '') + (i === nextI ? '.next-step' : ''), { type: 'button', onclick: run },
+              h('span.step-num', null, ok ? icon('check') : String(i + 1)),
+              h('span.step-text', null, h('b', null, t, i === nextI ? h('span.start-here', null, done ? 'Next' : 'Start here') : null), h('span', null, sub)),
+              h('span.step-val', null, v == null ? '' : v + '%'),
+              icon('arrow'))))))));
+  };
+  const bullets = (pts) => h('ul.points', null, pts.map((t) => h('li', null, rich(t))));
+  const sections = [
+    section('1', 'Les professions', 'Who does what, and when to say il est or c’est.',
+      [bullets(['**Name / il / elle + est + job**, with no un / une: Monique est architecte. Il est avocat.',
+        '**With an adjective, only c’est un / une**: C’est un bon avocat. C’est une architecte intelligente.',
+        '**Jobs ending in -e don’t change**: un / une architecte, dentiste, artiste, journaliste, athlète.',
+        '**The rest change**: avocat → avocate, musicien → musicienne, coiffeur → coiffeuse, travailleur → travailleuse, ingénieur → ingénieure, homme d’affaires → femme d’affaires.',
+        '**médecin is always masculine**: Jacqueline est médecin.']),
+      ex([['He is a lawyer.', 'Il est avocat. / C’est un avocat.'], ['She is a good musician.', 'C’est une bonne musicienne.'], ['Lucie: hair', 'Lucie est coiffeuse.']]),
+      forget([["Henri est avocate.", "Henri est avocat."], ["Je suis un chanteur.", "Je suis chanteur."], ["Elle est ma sœur.", "C'est ma sœur."]])],
+      [learnStep('job', 'Learn the 12 professions', 'meet, match, recall'),
+        [ 'Every masculine / feminine form', 'avocat / avocate, coiffeur / coiffeuse…', null, false, formsSet(['job'])],
+        drillStep('prof', 'Quelle est leur profession ?', 'Part I: clue + name → Monique est architecte.'),
+        drillStep('cest', 'Il est or c’est ?', 'Translate: with an adjective it’s always c’est'),
+        drillStep('m-cestil', 'Fix your own c’est / il est mistakes', 'Sentences you wrote on graded papers')]),
+    section('2', 'Les adjectifs', 'Every form, then synonyms and opposites for Parts II and III.',
+      [bullets(['**Learn all four forms**: courageux, courageuse, courageux, courageuses.',
+        '**Endings**: -eux → -euse, -if → -ive, -er → -ère, -on → -onne, and -al → -aux in the plural.',
+        '**Part II (synonymes)**: put the whole sentence in the feminine and swap in a word that means the same: Mon fils est joli → Ma fille est belle.',
+        '**Part III (antonymes)**: answer with the opposite, agreeing with who it describes: Tes chiens sont-ils forts ? Non, ils sont faibles.',
+        '**After c’est** the adjective stays masculine: c’est différent.']),
+      h('details.more', null, h('summary', null, 'Every synonym and antonym pair'), h('div', { style: 'margin-top:0.6rem' }, [...RULES.synant().childNodes].slice(1))),
+      forget(mine('fem', 3))],
+      [learnStep('adj3b', 'Learn the 25 adjectives', 'meet, match, recall'),
+        ['All four forms', 'masc., fem., masc. pl., fem. pl. for each', null, false, formsSet(['adj3b'])],
+        drillStep('syn', 'Synonymes au féminin', 'Part II: feminine + a word that means the same'),
+        drillStep('ant', 'Antonymes', 'Part III: answer with the opposite'),
+        drillStep('m-fem', 'Fix your own feminine slips', 'nerveux → nerveuse, forte → fortes…')]),
+    section('3', 'Les numéros', 'The rules that cost you points on both Devoirs.',
+      [bullets(AREA.nums.points.concat(['**de / d’** only when the number ends in million(s): deux millions de femmes, but deux millions six femmes.', '**Operations**: plus, moins, fois, divisé par … font.'])),
+      ex([['80', 'quatre-vingts'], ['81', 'quatre-vingt-un'], ['201', 'deux cent un'], ['680', 'six cent quatre-vingts'], ['80,000', 'quatre-vingt mille']]),
+      forget(mine('nums', 4))],
+      [drillStep('num', 'Write the numbers', 'Digits ↔ French, weighted to the traps'),
+        drillStep('m-nums', 'Fix your own number mistakes', 'The et and -s errors from your Devoirs'),
+        drillStep('numadj', 'Number + feminine', 'Part IV: 300 bons musiciens → trois cents bonnes musiciennes'),
+        drillStep('numop', 'Opérations', 'Part V: deux fois deux font quatre')]),
+    section('4', 'Traduction', 'Part VI mixes everything above.',
+      [bullets(['**Numbers with nouns**: no article after a number (trois chanteurs); un million d’étudiants.', '**Jobs**: c’est un / une + job + adjective.', '**Agreement**: every adjective matches the noun, feminine and plural.'])],
+      [drillStep('trad3b', 'Traduction', 'Part VI: English → French')]),
+  ];
+  const ready = Math.round((allDone / allSteps) * 100);
   return h('div', null,
     h('h1', null, 'Study for the test'),
-    h('p.lede', null, 'Leçon 3B (adjectives, professions) and 3B1 (numbers). Learn each part, drill it, then take the practice test: it’s built like the Devoir.'),
-    h('div.stack', null,
-      h('section.panel.stack', null, h('h2', null, 'Practice test'),
-        h('p', null, 'Six parts, like the Devoir: I profession, II synonyms in the feminine, III antonyms, IV number + feminine noun and adjectives, V numbers and operations, VI translation. Checked all at once.'),
-        h('div.row', { style: 'flex-wrap:wrap;gap:0.5rem' }, h('button.btn.primary', { type: 'button', onclick: test }, 'Take the practice test →'),
-          drill(['prof', 'syn', 'ant', 'numadj', 'numop', 'num', 'trad3b', 'cest'], 'Mixed drill (everything)', 20))),
-      section('1', 'Les professions', known('job') + '. Name + est + job; c’est un / une + job + adjective.', ['jobs', 'cest'],
-        learn(['job'], 'Learn the 12 professions'), forms(['job'], 'Masculine / feminine forms'), drill(['prof'], 'I. Quelle est leur profession ?'), drill(['cest'], 'Il est ou c’est ?'), drill(['m-cestil'], 'Your c’est / il est mistakes')),
-      section('2', 'Les adjectifs', known('adj3b') + '. Every form, then synonyms and opposites.', ['synant'],
-        learn(['adj3b'], 'Learn the 25 adjectives'), forms(['adj3b'], 'All four forms'), drill(['syn'], 'II. Synonymes'), drill(['ant'], 'III. Antonymes'), drill(['m-fem'], 'Your feminine slips')),
-      section('3', 'Les numéros', 'Hyphens, et un, the -s on vingt / cent, mille, million(s) de.', ['num', 'before'],
-        drill(['num'], 'Numbers'), drill(['m-nums'], 'Your number mistakes (et, -s)'), drill(['numadj'], 'IV. Number + feminine'), drill(['numop'], 'V. Opérations')),
-      section('4', 'Traduction', 'Mixes all of it: numbers with nouns, c’est un + adjective + job.', ['cest', 'num'],
-        drill(['trad3b'], 'VI. Traduction'))));
+    h('p.lede', null, 'Leçon 3B (professions, adjectives) and 3B1 (numbers). Each part: read the lesson, check what you got wrong last time, then work down the steps. When they’re green, take the practice test.'),
+    h('section.panel.test-band', null,
+      h('div', null, h('h2', null, 'Practice test'), h('p.note', { style: 'margin:0' }, 'Six parts, built like the Devoir 3B, checked all at once. You’re ' + allDone + ' of ' + allSteps + ' steps ready.')),
+      h('div.test-ready', null, h('b', null, ready + '%'), meter(ready, 'good')),
+      h('div.row', null, h('button.btn.primary', { type: 'button', onclick: () => { store.set('sheetPart', 'devoir'); go('sheet'); } }, 'Take the practice test', icon('arrow')),
+        h('button.btn.ghost', { type: 'button', onclick: drillIt(['prof', 'syn', 'ant', 'numadj', 'numop', 'num', 'trad3b', 'cest'], 'Mixed drill', 20) }, 'Mixed drill'))),
+    h('div.stack', null, sections));
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */
