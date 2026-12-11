@@ -132,6 +132,8 @@ h3 { font-size: 1rem; font-weight: 800; margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .show { font-size: clamp(2.4rem, 4.2vw, 4.4rem); line-height: 1.1; margin: 0.9rem 0 0.35rem; overflow-wrap: anywhere; }
 .show.en { font: 700 clamp(1.6rem, 2.6vw, 2.6rem)/1.25 Manrope, system-ui, sans-serif; letter-spacing: -0.01em; }
+.gtag { display: inline-block; margin-right: 0.45em; padding: 0.05em 0.4em 0.1em; border: 2px solid currentColor; border-radius: 0.4em; font: 800 0.75em/1.15 Manrope, system-ui, sans-serif; vertical-align: 0.08em; }
+.gtag.le { color: rgb(var(--gm)); } .gtag.la { color: rgb(var(--gf)); } .gtag.les { color: rgb(var(--muted, 110 110 120)); }
 .prompt { font-size: 1.15rem; font-weight: 600; margin: 0.4rem 0 1.1rem; }
 .field label { display: block; font-size: 0.85rem; font-weight: 700; color: rgb(var(--muted)); margin-bottom: 0.35rem; }
 .answer { width: 100%; padding: 0.7rem 0.9rem; border: 2px solid rgb(var(--line)); border-radius: 0.75rem; background: rgb(var(--surface)); font-size: 1.25rem; transition: border-color .2s, background .2s; }
@@ -902,7 +904,7 @@ function QCard(q, onDone) {
   }
   el.append(...[
     h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, byId[q.word] ? h('span.chip', null, 'Leçon ' + byId[q.word].lesson) : null),
-    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show),
+    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.gender ? h('span.gtag.' + q.gender, { lang: 'fr', title: { le: 'masculine', la: 'feminine', les: 'plural' }[q.gender] }, q.gender) : null, q.show),
     h('p.prompt', null, q.ask, q.sub ? h('span.muted', null, ' · ' + q.sub) : null),
     remindFor(q),
     body, controls, hintEl, result].filter((x) => x != null)); // native append would print "null"
@@ -1223,10 +1225,20 @@ const noArticle = (fr) => { const bare = fr.replace(ART, ''); return bare === fr
 // Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
 const SAME_EN = {};
 ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
+// The article the prompt shows, so you know which gender to write. l' words need their gender spelled out.
+const L_FEM = ['informatique', 'architecture', 'économie', 'éducation physique', 'école'];
+function genderOf(w) {
+  const m = w.fr.match(ART), a = m ? m[0].trim().toLowerCase() : '';
+  if (a === 'le' || a === 'un') return 'le';
+  if (a === 'la' || a === 'une') return 'la';
+  if (a === 'les' || a === 'des') return 'les';
+  if (a) return L_FEM.includes(w.fr.replace(ART, '')) ? 'la' : 'le'; // l'
+  return w.kind === 'noun' ? 'le' : ''; // professions are asked in the masculine
+}
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
   const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(noArticle),
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(noArticle), gender: genderOf(w),
     why: w.en[0] + ' = ' + w.fr + (also.length ? ' (or ' + also.join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
