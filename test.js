@@ -218,4 +218,5 @@ assert.ok(!FR.WORDS.some((w) => w.fr === 'avocat' || w.fr === 'un avocat'), 'job
 // A removed word syncs, and putting it back on another device later wins.
 assert.equal(FR.mergeP({ hidden: { 'v:x': { on: 1, t: 1 } } }, { hidden: { 'v:x': { on: 0, t: 2 } } }).hidden['v:x'].on, 0);
 assert.ok(!FR.sameP({ hidden: { 'v:x': { on: 1, t: 1 } } }, {}));
+for (const g of FR.PHRASES) assert.strictEqual(g.words.length, g.want.length, g.title + ' missing ' + g.want.filter((f) => !g.words.some((w) => w.fr === f)));
 console.log('mid-year ok', FR.WORDS.length, 'words');

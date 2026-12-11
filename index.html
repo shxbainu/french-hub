@@ -430,7 +430,7 @@ td.fr { font-size: 1.25rem; }
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="french.js?v=dev"></script>
 <script>
-const { SECTIONS, WORDS, AREAS, FIXED, SCORES, frNum, numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
+const { SECTIONS, WORDS, PHRASES, AREAS, FIXED, SCORES, frNum, numq, DEVOIR, SYN, ANT, FEM, PLURAL, endingOf, LNOUNS, SHEET, ADJ, LESSONS, GROUPS, BEFORE, GRAMMAR, RULE_OF, question, check, review, DAY, MIN } = window.FR;
 const byId = window.FR.byId;
 const $main = document.getElementById('main');
 
@@ -1095,8 +1095,9 @@ function wordQ(w, dir) {
 }
 // A check only asks French → English, once each. Practice mixes both directions and brings misses back.
 // pool: the set a check came from, so the summary can offer the next batch.
-function VocabRun(words, title, practice, back = () => go('vocab'), pool) {
-  const queue = words.map((w) => [w, practice && Math.random() < 0.5 ? 'en' : 'fr']);
+// dir 'en' = always English → French (set phrases you have to produce).
+function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir) {
+  const queue = words.map((w) => [w, dir || (practice && Math.random() < 0.5 ? 'en' : 'fr')]);
   return Run({ title, total: queue.length, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
     next: () => { const x = queue.shift(); return x ? wordQ(x[0], x[1]) : null; },
     summary: (log) => {
@@ -1106,7 +1107,7 @@ function VocabRun(words, title, practice, back = () => go('vocab'), pool) {
         pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
         h('div.row', null,
           left ? h('button.btn.primary', { type: 'button', onclick: () => startCheck(pool) }, 'Continue: check the next ' + Math.min(20, left), icon('arrow')) : null,
-          missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed), 'Practise what you missed', true, back)) }, 'Practise the ' + missed.length + ' you missed') : null));
+          missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed), 'Practise what you missed', true, back, undefined, dir)) }, 'Practise the ' + missed.length + ' you missed') : null));
     } });
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
@@ -1171,6 +1172,16 @@ function Study() {
   const stepList = (steps) => { const nextI = steps.findIndex((x) => !x[3]); return h('ol.step-list', null, steps.map(([t, sub, v, ok, run], i) => h('li', null,
     h('button.step' + (ok ? '.done' : '') + (i === nextI ? '.next-step' : ''), { type: 'button', onclick: run },
       h('span.step-num', null, ok ? icon('check') : String(i + 1)), h('span.step-text', null, h('b', null, t), h('span', null, sub)), h('span.step-val', null, v == null ? '' : v + '%'), icon('arrow'))))); };
+  // Set phrases: English → French only, since that's what the exam asks you to write.
+  const PH_ALL = PHRASES.flatMap((g) => g.words).filter((w) => !isHidden(w.id));
+  const phDrill = (ws, label) => () => go('vocab', VocabRun(shuffle(ws), label, true, back, undefined, 'en'));
+  const phKnown = (ws) => ws.filter((w) => wstate(w) === 'known').length;
+  const phRows = (ws) => ex(ws.map((w) => [w.en[0], w.fr]));
+  const phraseGroups = PHRASES.map((g) => { const ws = g.words.filter((w) => !isHidden(w.id)), k = phKnown(ws);
+    return h('details.lesson-sec', null,
+      h('summary', null, h('span.code', null, String(ws.length)), h('span.ls-text', null, h('b', null, g.title), h('span', null, g.tip)),
+        h('span.ls-ready', null, meter(Math.round((k / (ws.length || 1)) * 100), 'good'), h('span', null, k + ' of ' + ws.length + ' known')), icon('arrow')),
+      h('div.study-body', null, phRows(ws), h('button.btn.sm', { type: 'button', style: 'margin-top:1rem', onclick: phDrill(ws, g.title) }, 'Drill these: English → French', icon('arrow')))); });
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
@@ -1180,6 +1191,8 @@ function Study() {
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40)]);
     if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with their article', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    const ph = PH_ALL.filter((w) => w.sec === x.id);
+    if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id)]);
     if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups)]);
     (x.areas || []).forEach((id) => AREA[id] && steps.push(drillStep('m-' + id, 'Fix your mistakes: ' + AREA[id].title, AREA[id].seen)));
     (x.drills || []).forEach((t) => steps.push(drillStep(t, LABEL[t] || t, 'Lesson drill')));
@@ -1190,6 +1203,7 @@ function Study() {
       x.table ? h('div.scroll', null, h('table.ltable', null, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
       x.book.length ? h('div.bookbox', null, h('div.forget-title', null, icon('book'), 'From your textbook'), h('ul.points', null, x.book.map((p) => h('li', null, rich(p))))) : null,
       x.examples.length ? ex(x.examples) : null,
+      ph.length ? h('div.bookbox', null, h('div.forget-title', null, icon('pen'), 'Just memorize these'), phRows(ph)) : null,
       x.mistakes.length ? forget(x.mistakes) : null);
     const el = h('details.lesson-sec', { id: 'l-' + x.id },
       h('summary', null, h('span.code', null, x.id), h('span.ls-text', null, h('b', null, x.title), h('span', null, x.remember)), h('span.ls-ready', null, meter(ready, 'good'), h('span', null, ready + '% ready')), icon('arrow')),
@@ -1214,6 +1228,12 @@ function Study() {
         h('div.arow-main', null, h('b', null, a.title), h('div.note', null, a.seen)),
         h('span.arow-pct', null, v == null ? '' : v + '%'),
         h('div.arow-act', null, h('button.btn.sm', { type: 'button', onclick: drillIt(['m-' + a.id], a.title) }, 'Drill'), h('button.btn.ghost.sm', { type: 'button', onclick: () => openRule(a.id) }, 'Lesson'))); }))),
+    h('section.rule-sec', null,
+      h('div.row', { style: 'justify-content:space-between;align-items:end' },
+        h('div', null, h('h2.sec-title', null, 'Phrases you just have to memorize'),
+          h('p.note', { style: 'margin:-0.3rem 0 1rem' }, 'Set phrases that don’t follow a rule you can work out, with the trap in each group. ' + phKnown(PH_ALL) + ' of ' + PH_ALL.length + ' known.')),
+        h('button.btn.primary', { type: 'button', style: 'margin-bottom:1rem', onclick: phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases') }, 'Drill 25 phrases', icon('arrow'))),
+      h('div.lesson-list', null, phraseGroups)),
     unitBlocks);
 }
 

@@ -922,6 +922,13 @@
     ['par', 'through|by', '3B2', 'Place', 'other'], ['chez', "at the house of|at someone's house|at's house", '3B2', 'Place', 'other'], ['pour', 'for', '3B2', 'Place', 'other'],
     ['avant', 'before', '3B2', 'Place', 'other'],
     ['méchant', 'mean', '3B', 'Personality', 'adj'], ['pénible', 'annoying|tiresome', '3B', 'Personality', 'adj'], ['triste', 'sad', '3B', 'Personality', 'adj'],
+    // Set phrases the user asked to have as "just memorize" reminders; these were in the textbook lists but not the notes.
+    ['Moi aussi', 'me too', '1A', 'Introductions', 'phrase'],
+    ['Merci beaucoup', 'thank you very much|thanks a lot|thank you so much', '1A', 'Polite phrases', 'phrase'], ['Pardon', 'pardon me|excuse me|sorry', '1A', 'Polite phrases', 'phrase'],
+    ['Comment écrit-on...?', 'how do you spell...?|how do you write...?', '1A', 'In class', 'phrase'],
+    ['Quelle est la date?', "what is the date?|what's the date?|what's today's date?", '1A.2', 'Dates', 'phrase'], ["C'est le premier mai", "it's may first|it's the first of may|it's may 1st|it is may first", '1A.2', 'Dates', 'phrase'],
+    ['Quel jour sommes-nous?', 'what day is it?|what day is it today?', '2B', 'Days', 'phrase'], ['Nous sommes lundi', "it's monday|today is monday|it is monday", '2B', 'Days', 'phrase'],
+    ["Aujourd'hui, c'est mardi", "today is tuesday|today it's tuesday", '2B', 'Days', 'phrase'], ["J'ai 15 ans", "i'm 15|i am 15|i'm 15 years old|i am 15 years old", '2B.1', 'Avoir expressions', 'phrase'],
   ].map(([fr, en, sec, topic, kind]) => ({ id: 'v:' + fr, fr, en: en.split('|'), sec, topic, kind }));
   const notesFr = new Set(WORDS_RAW.map((w) => w.fr.toLowerCase()));
   const WORDS = WORDS_RAW.concat(BOOK_WORDS.filter((b) => !notesFr.has(b.fr.toLowerCase()))).filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
@@ -1081,7 +1088,19 @@
     return Object.keys({ ...x, ...y }).every((id) => JSON.stringify(x[id]) === JSON.stringify(y[id]));
   });
 
-  const api = { SECTIONS, WORDS, AREAS, FIXED, SCORES, numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
+  // "Just memorize these": set phrases grouped by situation, each with the trap that's easy to miss. Every phrase is a WORDS entry (by fr).
+  const PHRASES = [
+    ['Meeting someone', 'tu for a friend, vous for an adult or a teacher.', ['Bonjour', 'Bonsoir', 'Salut', 'Comment t\'appelles-tu?', 'Comment vous appelez-vous?', 'Je m\'appelle', 'enchanté', 'De même.', 'Je te présente', 'Je vous présente', 'Et toi?', 'Et vous?', 'Moi aussi']],
+    ['How are you?', 'Comment vas-tu ? (tu) vs Comment allez-vous ? (vous). Answer Je vais bien, not Je suis bien.', ['Ça va?', 'Comment ça va?', 'Comment vas-tu?', 'Comment allez-vous?', 'Ça va bien', 'Ça va mal', 'Je vais bien', 'Je vais mal', 'Pas mal', 'Comme ci, comme ça']],
+    ['Goodbye', 'À demain = see you tomorrow, À tout à l\'heure = see you later today, À bientôt = see you soon.', ['Au revoir', 'À plus tard', 'À bientôt', 'À demain', 'À tout à l\'heure', 'Bonne journée']],
+    ['Please, thank you, sorry', 'te / tu forms for a friend, vous forms for an adult: S\'il te plaît / S\'il vous plaît, Excuse-moi / Excusez-moi.', ['S\'il te plaît', 'S\'il vous plaît', 'Merci', 'Merci beaucoup', 'De rien', 'Il n\'y a pas de quoi', 'Je t\'en prie', 'Je vous en prie', 'Excuse-moi', 'Excusez-moi', 'Pardon']],
+    ['In class', 'Qu\'est-ce que c\'est ? asks about a thing, Qui est-ce ? about a person.', ['Je ne sais pas', 'Je ne comprends pas', 'Comment dis-tu ... en français?', 'Comment écrit-on...?', 'Puis-je...?', 'Qu\'est-ce que c\'est?', 'Qui est-ce?', 'Il y a combien de...?', 'voici', 'voilà']],
+    ['Age, day, date, time', 'Age takes avoir: J\'ai 15 ans, never Je suis 15. Days and months are lowercase. Only the 1st is le premier; then le deux, le trois. Time is always Il est … heure(s).', ['Quel âge as-tu?', 'J\'ai 15 ans', 'Quel jour sommes-nous?', 'Nous sommes lundi', 'Aujourd\'hui, c\'est mardi', 'Quelle est la date?', 'C\'est le premier mai', 'Quelle heure est-il?', 'À quelle heure?']],
+    ['Yes, no, of course', 'Answer yes to a negative question with Si, not Oui: Tu n\'aimes pas les maths ? Si !', ['bien sûr', 'si', 'peut-être', 'pas du tout', 'mais non', 'moi non plus', 'toi non plus', 'n\'est-ce pas?', 'd\'accord?']],
+    ['Likes and reasons', 'aimer bien = to like, aimer mieux = to prefer; parce que becomes parce qu\' before a vowel.', ['J\'aime bien...', 'Je n\'aime pas tellement...', 'aimer mieux', 'parce que', 'beaucoup de']],
+    ['Feelings with avoir', 'These use avoir, never être: J\'ai faim (not Je suis faim), J\'ai froid, J\'ai raison.', ['avoir faim', 'avoir soif', 'avoir chaud', 'avoir froid', 'avoir sommeil', 'avoir raison', 'avoir tort', 'avoir de la chance', 'avoir besoin de', 'avoir envie de', 'avoir peur de', 'avoir honte de']],
+  ].map(([title, tip, frs]) => ({ title, tip, words: frs.map((f) => WORDS.find((w) => w.fr === f)).filter(Boolean), want: frs }));
+  const api = { SECTIONS, WORDS, PHRASES, AREAS, FIXED, SCORES, numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
   if (typeof module !== 'undefined') module.exports = api;
   else window.FR = api;
 })();
