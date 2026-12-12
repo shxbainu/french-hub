@@ -1405,16 +1405,24 @@ function Study() {
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
-  // The user found the page confusing: one ordered list of what to do today. A step counts as done once started today (shortcut: ticks on click, not on finishing).
-  const todayK = 'today:' + dayKey(), doneT = store.get(todayK, []);
-  const tick = (k, run) => () => { if (!doneT.includes(k)) store.set(todayK, doneT.concat(k)); run(); };
+  // The user found the page confusing: one ordered list of what to do today. A step ticks once you've answered its questions:
+  // clicking stores today's answer count for its topics, and it's done when that count has grown by `need`.
+  const todayK = 'today2:' + dayKey(), base = store.get(todayK, {});
+  const answered = (ts) => ts.reduce((n, t) => n + ((P.topics[t] || {}).n || 0), 0);
+  const MIXED = AREAS.map((a) => 'm-' + a.id).concat(['sent', 'cest', 'num', 'syn', 'ant', 'bel', 'de']);
+  const todayStep = (k, title, sub, ts, need, v, run) => {
+    const got = base[k] == null ? 0 : Math.min(need, answered(ts) - base[k]), done = got >= need;
+    return [title, sub + (got && !done ? ' · ' + got + ' of ' + need + ' answered' : ''), v, done,
+      () => { if (base[k] == null) { base[k] = answered(ts); store.set(todayK, base); } run(); }];
+  };
   const missedAll = allw().filter((w) => wstate(w) === 'missed');
   const todaySteps = [
-    ['Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. 25 at a time: 20 you missed, 5 old ones so you don’t forget them.' : 'None left. Nice.', null, !missedAll.length || doneT.includes('v'),
-      tick('v', () => go('vocab', VocabRun(practiceSet(allw()), 'Practise: missed + old words', true, back)))],
-    ...weakOnes.slice(0, 2).map((a, i) => ['Fix a mistake: ' + a.title, '10 questions. It’s fixed after 12 answers at 90% right; do it again if not.', acc('m-' + a.id), doneT.includes('w' + i), tick('w' + i, drillIt(['m-' + a.id], a.title))]),
-    ['Phrases: drill 25', 'English → French, spelled right.', null, doneT.includes('p'), tick('p', phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases'))],
-    ['Mixed drill', '20 questions from everything, like the real test.', null, doneT.includes('m'), tick('m', drillIt(AREAS.map((a) => 'm-' + a.id).concat(['sent', 'cest', 'num', 'syn', 'ant', 'bel', 'de']), 'Mixed mid-year drill', 20))],
+    todayStep('v', 'Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. 25 at a time: 20 you missed, 5 old ones so you don’t forget them.' : 'None missed: 25 old words to keep them fresh.', ['vocab'], 25, null,
+      () => go('vocab', VocabRun(practiceSet(allw()), 'Practise: missed + old words', true, back))),
+    ...weakOnes.slice(0, 2).map((a) => todayStep('w:' + a.id, 'Fix a mistake: ' + a.title, '10 questions, with the rule shown next to each one. It’s fixed after 12 answers at 90% right.', ['m-' + a.id], 10, acc('m-' + a.id), drillIt(['m-' + a.id], a.title))),
+    todayStep('p', 'Phrases: drill 25', 'English → French, spelled right.', ['vocab'], Math.min(25, PH_ALL.length), null,
+      phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases')),
+    todayStep('m', 'Mixed drill', '20 questions from everything, like the real test.', MIXED, 20, null, drillIt(MIXED, 'Mixed mid-year drill', 20)),
   ];
   const todayDone = todaySteps.every((x) => x[3]);
   let readySum = 0, readyN = 0;
