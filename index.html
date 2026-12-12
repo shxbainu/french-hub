@@ -1258,8 +1258,8 @@ function nounForms(fr) {
   if (a === 'les' || a === 'des') return { g: 'les', bare, forms: ['les ' + bare, 'des ' + bare] };
   const g = a === 'le' || a === 'un' ? 'le' : a === 'la' || a === 'une' ? 'la' : L_FEM.includes(bare) ? 'la' : 'le';
   const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare);
-  // le / la before a vowel still shows the gender, so it counts; the answer shown uses l'.
-  return { g, bare, forms: [(elide ? "l'" : g + ' ') + bare, (g === 'le' ? 'un ' : 'une ') + bare, ...(elide ? [g + ' ' + bare] : [])] };
+  // The user wants the gender actually learned: l' hides it, so a noun starting with a vowel needs un / une.
+  return { g, bare, elide, forms: elide ? [(g === 'le' ? 'un ' : 'une ') + bare] : [g + ' ' + bare, (g === 'le' ? 'un ' : 'une ') + bare] };
 }
 const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
 // Gender label shown next to every noun (the user asked for it on all). Article-less nouns (days, months, jobs) are masculine.
@@ -1289,14 +1289,19 @@ const FEM_DUP = new Set();
 function articleSlip(fr, v) {
   const n = nounForms(fr); if (!n) return null;
   const x = flat(v), bare = flat(n.bare), m = x.match(/^(le|la|les|un|une|des|l')\s*(.*)$/);
-  if (x === bare) return ['Article missing', 'Write le / la with it, that’s the gender: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
+  if (x === bare) return ['Article missing', 'Write ' + (n.elide ? 'un / une' : 'le / la') + ' with it, that’s the gender: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
+  if (m && n.elide && flat(m[2]) === bare) {
+    const said = m[1] === "l'" ? null : m[1] === 'le' || m[1] === 'un' ? 'le' : 'la';
+    if (!said) return ['l’ hides the gender', 'Before a vowel, write un / une so the gender shows: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
+    if (said === n.g) return ['Use un / une', 'Right gender, but before a vowel le / la turns into l’ and hides it. Write ' + n.forms[0] + '.'];
+  }
   if (m && flat(m[2]) === bare) return ['Wrong gender', n.bare + ' is ' + GNAME[n.g] + ': ' + n.forms[0] + '.'];
   return null;
 }
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
   const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with le / la' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? (nounForms(w.fr).elide ? 'In French, with un / une' : 'In French, with le / la') : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
     why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
@@ -1338,7 +1343,7 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender; un / une before a vowel, since l’ hides it), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('p.note', { style: 'margin:0.4rem 0 0' }, h('b', null, 'Quick check: '), 'see the English, say the French in your head, Space to see it, then → knew it or ← didn’t. A few seconds a word: use it to find what you don’t know. Then type the missed ones in “Practise”, that’s where you learn them.'),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
@@ -1413,7 +1418,7 @@ function Study() {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
-    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French; nouns with le / la', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French; nouns with le / la or un / une', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
     if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
