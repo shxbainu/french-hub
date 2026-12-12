@@ -43,6 +43,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 0.4rem; }
 ::selection { background: rgb(var(--hl)); color: rgb(var(--ink)); }
 input { caret-color: rgb(var(--accent)); }
+.gt { margin-left: 0.4em; font: 800 max(0.42em, 0.75rem) Manrope, system-ui, sans-serif; vertical-align: 0.25em; white-space: nowrap; } .gt.m { color: rgb(var(--gm)); } .gt.f { color: rgb(var(--gf)); }
 html { scrollbar-color: rgb(var(--line)) transparent; }
 a { color: rgb(var(--accent)); text-underline-offset: 0.18em; }
 .ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -883,7 +884,7 @@ function QCard(q, onDone) {
   };
   if (q.flip) {
     // Quick check: think of it, show it, say if you knew it. A few seconds a word.
-    const ans = h('div', { hidden: true }, h('div.show.fr', { lang: 'fr', style: 'margin-top:0.2rem' }, q.answers[0]), h('p.note', { style: 'margin:0' }, q.why));
+    const ans = h('div', { hidden: true }, h('div.show.fr', { lang: 'fr', style: 'margin-top:0.2rem' }, q.answers[0], gEl(q.g)), h('p.note', { style: 'margin:0' }, q.why));
     const judge = (ok) => { if (res || ans.hidden) return; res = { ok, per: [] }; record(q, ok); finish(); };
     const grade = h('div.row', { hidden: true, style: 'margin-top:1rem' },
       h('button.btn.primary', { type: 'button', onclick: () => judge(true) }, 'Knew it', kbd('→')),
@@ -929,7 +930,7 @@ function QCard(q, onDone) {
   }
   el.append(...[
     h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, byId[q.word] ? h('span.chip', null, 'Leçon ' + byId[q.word].lesson) : null),
-    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show),
+    h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show, q.showLang === 'fr' ? gEl(q.g) : null),
     h('p.prompt', null, q.ask, q.sub ? h('span.muted', null, ' · ' + q.sub) : null),
     remindFor(q),
     body, controls, hintEl, result].filter((x) => x != null)); // native append would print "null"
@@ -1260,6 +1261,14 @@ function nounForms(fr) {
   return { g, bare, forms: [(elide ? "l'" : g + ' ') + bare, (g === 'le' ? 'un ' : 'une ') + bare, ...(elide ? [g + ' ' + bare] : [])] };
 }
 const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
+// Gender label shown next to every noun (the user asked for it on all). Article-less nouns (days, months, jobs) are masculine.
+const PL_FEM = ['mathématiques', 'sciences politiques', 'lettres', 'langues étrangères', 'études supérieures'];
+function gTag(fr, kind) {
+  const n = nounForms(fr);
+  if (n) return n.g === 'les' ? (PL_FEM.includes(n.bare) ? 'f. pl.' : 'm. pl.') : n.g === 'le' ? 'm.' : 'f.';
+  return kind === 'noun' ? 'm.' : '';
+}
+const gEl = (g) => g ? h('span.gt.' + g[0], { title: g[0] === 'm' ? 'masculine' : 'feminine' }, g) : null;
 const withArt = (fr) => { const n = nounForms(fr); return n ? n.forms : [fr]; };
 function articleSlip(fr, v) {
   const n = nounForms(fr); if (!n) return null;
@@ -1271,10 +1280,10 @@ function articleSlip(fr, v) {
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
   const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with le / la' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt),
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with le / la' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
-    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (also.length ? ' (or ' + also.map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
-  return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
+    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.length ? ' (or ' + also.map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
+  return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
 // A check only asks English → French, once each (you write the word: article, spelling, accents). Practice mixes both directions and brings misses back.
@@ -1309,7 +1318,7 @@ function CheckTab() {
   const gone = ALLW_ALL.filter((w) => isHidden(w.id));
   const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
     h('summary', { style: 'grid-template-columns:minmax(0,1fr) auto' }, h('span.vsec-title', null, 'Words you removed'), h('span.vsec-n', null, String(gone.length))),
-    h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr), h('td', null, w.en.join(', ')),
+    h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', ')),
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
@@ -1330,7 +1339,7 @@ function CheckTab() {
         return h('details.vsec', null,
           h('summary', null, h('span.code', null, x.id), h('span.vsec-title', null, x.title), sbar(st), h('span.vsec-n', null, st.known + ' / ' + st.all)),
           h('div.vsec-body', null,
-            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr), h('td', null, w.en.join(', ')), h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, true); store.set('vtab', 'check'); go('vocab'); } }, 'Remove')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
+            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', ')), h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, true); store.set('vtab', 'check'); go('vocab'); } }, 'Remove')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
             h('div.row', null, h('button.btn.sm', { type: 'button', onclick: () => startCheck(sw, 40) }, st.new ? 'Check this section' : 'Re-check this section'),
               miss.length ? h('button.btn.ghost.sm', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true)) }, 'Practise the ' + miss.length + ' missed') : null)));
       })),
