@@ -1237,7 +1237,7 @@ const SEC = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
 const ALLW_ALL = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
-const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id));
+const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id) && !FEM_DUP.has(w.id));
 const setHidden = (id, on) => { (P.hidden ||= {})[id] = { on: on ? 1 : 0, t: Date.now() }; save(); };
 // Known / missed: the last English → French answer (e, 1 / 0) once there is one; before that, the older check result (s), so earlier progress stays.
 const wstate = (w) => { const x = P.words[w.id]; return !x || (x.e == null && !x.n) ? 'new' : (x.e != null ? x.e : x.s > 0) ? 'known' : 'missed'; };
@@ -1270,6 +1270,21 @@ function gTag(fr, kind) {
 }
 const gEl = (g) => g ? h('span.gt.' + g[0], { title: g[0] === 'm' ? 'masculine' : 'feminine' }, g) : null;
 const withArt = (fr) => { const n = nounForms(fr); return n ? n.forms : [fr]; };
+// The user wants the base masculine singular asked: a feminine form (étudiante, copine, chatte) of a masculine word with the same English
+// is not asked on its own; it still counts as a right answer. Different words that happen to be feminine (la journée, une année) stay.
+const FEM_DUP = new Set();
+{
+  const stem = (fr) => fr.replace(ART, '');
+  const byEn = {};
+  ALLW_ALL.forEach((x) => (byEn[x.en[0].toLowerCase()] ||= []).push(x));
+  Object.values(byEn).forEach((ws) => ws.forEach((f) => {
+    const n = nounForms(f.fr); if (!n || n.g !== 'la') return;
+    const fb = stem(f.fr);
+    if (ws.some((m) => { const mn = nounForms(m.fr); if (!mn || mn.g !== 'le') return false; const mb = stem(m.fr);
+      if (mb === fb || (/ée$/.test(fb) && !/é$/.test(mb))) return false;
+      let i = 0; while (i < mb.length && mb[i] === fb[i]) i++; return i >= Math.max(3, mb.length - 3); })) FEM_DUP.add(f.id);
+  }));
+}
 function articleSlip(fr, v) {
   const n = nounForms(fr); if (!n) return null;
   const x = flat(v), bare = flat(n.bare), m = x.match(/^(le|la|les|un|une|des|l')\s*(.*)$/);
@@ -1282,7 +1297,7 @@ function wordQ(w, dir) {
   const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
   if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with le / la' : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
-    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.length ? ' (or ' + also.map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
+    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
