@@ -379,6 +379,33 @@ td.fr { font-size: 1.25rem; }
 .gl-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
 .gl-body .ask { margin-bottom: 0.3rem; }
 .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; }
+/* rules as small labelled cards, not a bullet wall (the user: "can we not make it a wall of text") */
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; margin: 0 0 1rem; }
+.rule { background: rgb(var(--ink) / 0.03); border: 1px solid rgb(var(--line)); border-radius: 0.6rem; padding: 0.55rem 0.75rem 0.6rem; font-size: 0.92rem; line-height: 1.45; break-inside: avoid; }
+.rule-term { display: block; font-weight: 800; color: rgb(var(--accent)); font-size: 0.85rem; letter-spacing: 0.01em; margin-bottom: 0.15rem; }
+.ph-more summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: rgb(var(--muted)); margin-top: 0.8rem; }
+.ph-more[open] summary { margin-bottom: 0.3rem; }
+.cost-item .seen { color: rgb(var(--muted)); font-size: 0.85rem; }
+.print-guide h2.pg-unit { font-size: 1.6rem; margin: 0 0 0.8rem; }
+.print-guide section + section { margin-top: 2rem; }
+body.printing .side { display: none; }
+@media print {
+  html { font-size: 10.5px; }
+  @page { margin: 12mm; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .side, .linkbtn, .tabs, button { display: none !important; }
+  main { padding: 0; }
+  .gl-body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important; gap: 1.2rem; }
+  /* a printed page is ~720px wide, so the phone layout kicks in: force the desktop columns back */
+  .rules { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .gl-body .rules { grid-template-columns: 1fr !important; }
+  .ex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } .ex .en-ex { margin-top: 0 !important; }
+  .gl { box-shadow: none; }
+  .rule, .cost-item, tr, .ex > div { break-inside: avoid; }
+  .gl-head, .guide-key, .ask { break-after: avoid; }
+  .print-guide section + section { break-before: page; margin-top: 0; }
+  .ph-more { display: none !important; } /* the Phrases section has them all */
+}
 .guide-key { margin: 0 0 0.9rem; padding: 0.5rem 0.8rem; border-left: 3px solid rgb(var(--accent)); background: rgb(var(--accent-soft) / 0.4); border-radius: 0 0.4rem 0.4rem 0; font-size: 0.95rem; }
 .points.tight li { margin: 0.15rem 0; line-height: 1.4; font-size: 0.95rem; }
 .ltable.tight td, .ltable.tight th { padding: 0.25rem 0.6rem 0.25rem 0; }
@@ -1394,7 +1421,7 @@ function CheckTab() {
 // Ranked by what cost the most points on your graded papers (and how often it came back).
 const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'place', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
-function Study() {
+function Study(print) {
   const page = 'study';
   const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
   const acc = (t) => { const x = P.topics[t]; return x && x.n ? pct(x.r, x.n) : null; };
@@ -1461,21 +1488,24 @@ function Study() {
   const more = (label, run) => run ? h('button.linkbtn', { type: 'button', onclick: run }, label, icon('arrow')) : null;
   const pts = (list) => h('ul.points.tight', null, list.map((p) => h('li', null, rich(p))));
   const fixes = (pairs) => h('table.fixes.tight', null, h('tbody', null, pairs.map(([w, r]) => h('tr', null, h('td.wrong.fr', { lang: 'fr' }, w), h('td.fr', { lang: 'fr' }, h('span.arrow', { 'aria-hidden': 'true' }, '→ '), r)))));
-  const costItem = (a) => h('div.cost-item', null, h('b', null, a.title), h('p', null, a.seen), h('p', null, h('b', null, 'Fix: '), a.rule));
+  // Every point starts with **Term**: so each becomes a card with the term as its heading.
+  const rules = (list) => h('div.rules', null, list.map((p) => { const m = p.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/); return h('div.rule', null, m ? [h('span.rule-term', null, m[1]), rich(m[2].replace(/^[.,;]\s*/, ''))] : rich(p)); }));
+  const costItem = (a) => h('div.cost-item', null, h('b', null, a.title), h('p', null, h('b', null, 'Fix: '), a.rule), h('p.seen', null, a.seen));
   const lessonBlock = ({ x, steps, ph }) => {
     const as = (x.areas || []).map((id) => AREA[id]).filter(Boolean);
     return h('article.gl', { id: 'g-' + x.id },
       h('header.gl-head', null, h('span.code', null, x.id), h('h3', null, x.title), steps.length ? more('Practise this lesson', go1(steps)) : null),
       x.remember ? h('p.guide-key', null, h('b', null, 'Remember: '), x.remember) : null,
+      rules(x.points.concat(x.book || [])),
       h('div.gl-body', null,
-        h('div', null, h('div.ask', null, 'The rules'), pts(x.points.concat(x.book || [])),
-          x.table ? h('div.scroll', null, h('table.ltable.tight', null, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
-          x.examples.length ? ex(x.examples) : null),
+        x.table || x.examples.length ? h('div', null,
+          x.table ? h('div.scroll', null, h('table.ltable.tight', { style: 'margin-top:0' }, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
+          x.examples.length ? h('div', null, h('div.ask', null, 'Examples'), ex(x.examples)) : null) : null,
         h('div', null,
-          as.length || x.mistakes.length ? h('div.forget.cost', null, h('div.forget-title', null, icon('alert'), 'What you got wrong'),
+          as.length || x.mistakes.length ? h('div.forget.cost', { style: 'margin-top:0' }, h('div.forget-title', null, icon('alert'), 'What you got wrong'),
             as.map(costItem), x.mistakes.length ? h('div.cost-item', null, h('b', null, 'You wrote → it should be'), fixes(x.mistakes)) : null)
             : h('p.note', null, 'No mistakes on your papers for this one.'),
-          ph.length ? h('div.bookbox', null, h('div.forget-title', null, icon('pen'), 'Phrases from this lesson'), phRows(ph)) : null,
+          ph.length ? h('details.ph-more', null, h('summary', null, ph.length + ' set phrases from this lesson'), phRows(ph)) : null,
           WS.some((w) => w.unit === x.id) ? more('Class handouts for ' + x.id, () => openPapers(x.id)) : null)));
   };
   const TABS = [['today', todayDone ? 'Today ✓' : 'Today'], ['mistakes', 'Your mistakes'], ['u1', 'Unité 1'], ['u2', 'Unité 2'], ['u3', 'Unité 3'], ['phrases', 'Phrases']];
@@ -1491,7 +1521,7 @@ function Study() {
       weakOnes.concat(AREAS.filter((a) => statusOf(a) === 'fixed')).map((a, i) => h('article.gl', null,
         h('header.gl-head', null, h('span.code', null, String(i + 1)), h('h3', null, a.title, statusOf(a) === 'fixed' ? h('span.status.fixed', { style: 'margin-left:0.6rem' }, 'fixed') : null), more('Drill it', drillIt(['m-' + a.id], a.title))),
         h('p.guide-key', null, h('b', null, 'Where: '), a.seen),
-        h('div.gl-body', null, h('div', null, h('div.ask', null, 'The rule'), pts(a.points || [a.rule])),
+        h('div.gl-body', null, h('div', null, h('div.ask', null, 'The rule'), (a.points ? rules(a.points) : pts([a.rule]))),
           h('div', null, h('div.ask', null, 'The mistake → the fix'), fixes((a.items || []).slice(0, 8).map((it) => [it[0], it[1].split('|')[0]]))))))),
     phrases: () => h('div.gl-list', null,
       h('div.row', { style: 'justify-content:space-between;align-items:center' }, h('p.note', { style: 'margin:0' }, 'Set phrases you just have to know. ' + phKnown(PH_ALL) + ' of ' + PH_ALL.length + ' known.'),
@@ -1500,6 +1530,12 @@ function Study() {
         h('header.gl-head', null, h('h3', null, g.title), h('span.note', null, phKnown(ws) + ' / ' + ws.length)), h('p.guide-key', null, h('b', null, 'Trap: '), g.tip), phRows(ws)) : null; }))),
   };
   [1, 2, 3].forEach((u) => { views['u' + u] = () => h('div.gl-list', null, lessons.filter((l) => l.x.unit === u).map(lessonBlock)); });
+  // ?print renders every tab but Today on one page, for the PDF / browser print.
+  if (print) {
+    const el = h('div.print-guide', null, h('h1', null, 'French mid-year study guide'), h('p.lede', null, 'Unité 1 to 3B2: the rules, what you got wrong, and the set phrases.'),
+      TABS.filter(([id]) => id !== 'today').map(([id, label]) => h('section', null, h('h2.pg-unit', null, label), views[id]())));
+    return el;
+  }
   let tab = store.get('mtab', 'today'); if (!views[tab]) tab = 'today';
   const body = h('div'), tabs = h('div.tabs', { role: 'tablist' });
   const setTab = (t) => { tab = t; store.set('mtab', t);
@@ -1507,7 +1543,7 @@ function Study() {
     const el = views[t](); body.replaceChildren(el); fadeUp(el); };
   setTab(tab);
   return h('div', null,
-    h('h1', null, 'Mid-year exam'),
+    h('div.row', { style: 'justify-content:space-between;align-items:baseline' }, h('h1', null, 'Mid-year exam'), h('a.linkbtn', { href: '?print&go#study', target: '_blank' }, 'Print / save as PDF', icon('arrow'))),
     h('p.lede', null, 'Your study guide: everything from Unité 1 to 3B2, the rules and what you got wrong. ' + ready + '% ready · ' + allT.known + ' of ' + allT.all + ' words known · ' + fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed.'),
     tabs, body);
 }
@@ -1941,8 +1977,10 @@ function Home() {
           })))));
 }
 
-go(location.hash.slice(1));
-connect();
+if (/[?&]print/.test(location.search)) {
+  document.body.classList.add('printing'); $main.replaceChildren(Study(true));
+  if (/[?&]go/.test(location.search)) document.fonts.ready.then(() => setTimeout(() => window.print(), 300));
+} else { go(location.hash.slice(1)); connect(); }
 </script>
 </body>
 </html>
