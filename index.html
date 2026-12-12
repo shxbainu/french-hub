@@ -372,6 +372,14 @@ td.fr { font-size: 1.25rem; }
 .lesson-sec[open] > summary > .ico { transform: rotate(90deg); }
 .lesson-sec[open] > summary { border-bottom: 1px solid rgb(var(--line)); }
 .lesson-sec > .study-body { padding: 1.4rem 1.6rem 1.6rem; }
+.guide-list { display: grid; gap: 1.5rem; margin-top: 1.25rem; }
+.guide-sec { scroll-margin-top: 1.25rem; }
+.guide-head { display: grid; grid-template-columns: auto minmax(0, 1fr) 9rem; gap: 1rem; align-items: center; margin-bottom: 0.9rem; }
+.guide-head h3 { margin: 0; font-size: 1.5rem; }
+.guide-key { margin: 0 0 1.3rem; padding: 0.75rem 1rem; border-left: 3px solid rgb(var(--accent)); background: rgb(var(--accent-soft) / 0.4); border-radius: 0 0.5rem 0.5rem 0; }
+.cost { margin-top: 0; }
+.cost-item + .cost-item { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid rgb(var(--warm) / 0.2); }
+.cost-item p { margin: 0.3rem 0 0; }
 .ls-text { display: flex; flex-direction: column; min-width: 0; } .ls-text b { font-size: 1.05rem; } .ls-text span { font-size: 0.88rem; color: rgb(var(--muted)); }
 .ls-ready { display: grid; gap: 0.3rem; font-size: 0.8rem; color: rgb(var(--muted)); font-weight: 600; }
 .ltable { margin: 1rem 0; } .ltable td.fr { font-size: 1.15rem; }
@@ -696,7 +704,7 @@ function Papers() {
     const step = (d) => () => list[i + d] && show(list[i + d].id, true);
     bar.replaceChildren(
       h('div.row', null, h('button.btn.ghost.sm', { type: 'button', disabled: i === 0, onclick: step(-1) }, '← Previous'), h('span.note', null, (i + 1) + ' of ' + list.length), h('button.btn.ghost.sm', { type: 'button', disabled: i === list.length - 1, onclick: step(1) }, 'Next →')),
-      SEC[w.unit] ? h('button.btn.sm', { type: 'button', onclick: () => { go('study'); requestAnimationFrame(() => { const l = document.getElementById('l-' + w.unit); if (l) { l.open = true; l.scrollIntoView({ block: 'start' }); } }); } }, 'Open the ' + w.unit + ' lesson', icon('arrow')) : null);
+      SEC[w.unit] ? h('button.btn.sm', { type: 'button', onclick: () => { go('guide'); requestAnimationFrame(() => document.getElementById('g-' + w.unit)?.scrollIntoView({ block: 'start' })); } }, 'Open the ' + w.unit + ' lesson', icon('arrow')) : null);
     sheetEl.replaceChildren(h('article.paper', { lang: 'fr' },
       h('div.paper-meta', null, h('span', null, w.date ? 'Dated ' + w.date : 'No date on the paper'), h('span', null, w.unit === 'other' ? 'Other' : 'Leçon ' + w.unit), h('span', null, KINDS[w.kind] || 'Paper'), w.score ? h('span', null, 'Score: ' + w.score) : null, w.book ? h('span', null, 'Textbook page: instructions summarised') : null),
       paperNodes(w.html),
@@ -723,14 +731,14 @@ function Papers() {
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
-const PAGES = { home: Home, study: Study, numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, study: () => Study(), guide: () => Study(true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === current ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === current || (id === 'study' && current === 'guide') ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
@@ -1375,16 +1383,18 @@ function CheckTab() {
 // Ranked by what cost the most points on your graded papers (and how often it came back).
 const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'place', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
-function Study() {
+// guide = the Study guide page: the same lessons, open, in class order, with each lesson's repeat mistakes beside its rules.
+function Study(guide) {
+  const page = guide ? 'guide' : 'study';
   const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
   const acc = (t) => { const x = P.topics[t]; return x && x.n ? pct(x.r, x.n) : null; };
-  const drillIt = (topics, label, len = 10) => () => startGrammar(topics, len, undefined, 'study', label);
+  const drillIt = (topics, label, len = 10) => () => startGrammar(topics, len, undefined, page, label);
   const learnSet = (groups) => () => {
     const set = shuffle(ADJ.filter((a) => groups.includes(a.group)));
     const q = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id), more = () => q.splice(0, 5);
     go('vocab', Learn(more(), more));
   };
-  const back = () => go('study');
+  const back = () => go(page);
   // A step: [title, sub, value %, done, run].
   const drillStep = (t, title, sub) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], title), x && x.n ? Math.min(1, x.n / 10) * (v / 100) : 0]; };
   const forget = (pairs) => h('div.forget', null, h('div.forget-title', null, icon('alert'), 'Don’t forget: you wrote these'),
@@ -1448,16 +1458,44 @@ function Study() {
       ph.length ? h('div.bookbox', null, h('div.forget-title', null, icon('pen'), 'Just memorize these'), phRows(ph)) : null,
       x.mistakes.length ? forget(x.mistakes) : null,
       WS.some((w) => w.unit === x.id) ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-top:1rem', onclick: () => openPapers(x.id) }, icon('book'), 'Class handouts for ' + x.id + ' (' + WS.filter((w) => w.unit === x.id).length + ')') : null);
+    if (guide) return [x.unit, null, x, lesson, steps, ready];
     const el = h('details.lesson-sec', { id: 'l-' + x.id },
       h('summary', null, h('span.code', null, x.id), h('span.ls-text', null, h('b', null, x.title), h('span', null, x.remember)), h('span.ls-ready', null, meter(ready, 'good'), h('span', null, ready + '% ready')), icon('arrow')),
       h('div.study-body', null, lesson, h('div.steps-col', null, h('div.ask', null, 'Practise it'), steps.length ? stepList(steps) : h('p.note', null, 'Read it through: there’s no drill for this one yet.'))));
     return [x.unit, el];
   });
   const ready = Math.round(readySum / (readyN || 1));
-  const unitBlocks = [1, 2, 3].map((u) => h('section.rule-sec', null, h('h2.sec-title', null, UNIT_NAMES[u]), h('div.lesson-list', null, lessons.filter(([v]) => v === u).map(([, el]) => el))));
+  if (guide) {
+    const jump = (id) => (e) => { e.preventDefault(); document.getElementById('g-' + id)?.scrollIntoView({ block: 'start' }); };
+    const costBox = (ids) => { const as = ids.map((id) => AREA[id]).filter(Boolean); return as.length ? h('div.forget.cost', null, h('div.forget-title', null, icon('alert'), 'What cost you points here'),
+      as.map((a) => h('div.cost-item', null, h('b', null, a.title, statusOf(a) === 'fixed' ? h('span.status.fixed', { style: 'margin-left:0.5rem' }, 'fixed') : null), h('p', null, a.seen), h('p', null, h('b', null, 'The fix: '), a.rule)))) : null; };
+    const units = [1, 2, 3].map((u) => h('section.rule-sec', null, h('h2.sec-title', null, UNIT_NAMES[u]),
+      h('div.guide-list', null, lessons.filter(([v]) => v === u).map(([, , x, lesson, steps, r]) => h('article.panel.guide-sec', { id: 'g-' + x.id },
+        h('header.guide-head', null, h('span.code', null, x.id), h('h3', null, x.title), h('span.ls-ready', null, meter(r, 'good'), h('span', null, r + '% ready'))),
+        x.remember ? h('p.guide-key', null, h('b', null, 'Remember: '), x.remember) : null,
+        h('div.study-body', null, lesson, h('div.steps-col', null, costBox(x.areas || []), h('div.ask', { style: 'margin-top:1.2rem' }, 'Practise it'),
+          steps.length ? stepList(steps) : h('p.note', null, 'Read it through: there’s no drill for this one yet.'))))))));
+    const top5 = weakOnes.slice(0, 5);
+    return h('div', null,
+      h('button.btn.ghost.sm', { type: 'button', style: 'margin-bottom:1rem', onclick: () => go('study') }, '← Mid-year exam'),
+      h('h1', null, 'Study guide'),
+      h('p.lede', null, 'Everything on the mid-year, Unité 1 to 3B2, in class order. Each lesson has the one line to remember, the rules with examples, what you got wrong on your papers, and a drill. Read one unit a night, then do that lesson’s drills.'),
+      h('div.rules-layout', null,
+        h('div', null,
+          top5.length ? h('section.panel', { style: 'margin-bottom:2.5rem' }, h('h2', null, 'Your biggest mistakes, all year'),
+            h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'From your graded papers, worst first. Each one also shows up under its lesson below.'),
+            h('ol.rank', null, top5.map((a, i) => h('li.arow', null, h('span.rank-n', null, String(i + 1)),
+              h('div.arow-main', null, h('b', null, a.title), h('div.note', null, a.seen), h('div.note', null, h('b', null, 'The fix: '), a.rule)),
+              h('span.arow-pct', null, acc('m-' + a.id) == null ? '' : acc('m-' + a.id) + '%'),
+              h('div.arow-act', null, h('button.btn.sm', { type: 'button', onclick: drillIt(['m-' + a.id], a.title) }, 'Drill')))))) : null,
+          units),
+        h('nav.toc', { 'aria-label': 'Lessons' }, h('div.ask', null, 'Lessons'),
+          [1, 2, 3].map((u) => [h('a.toc-sec', { href: '#guide', onclick: jump(SECTIONS.find((x) => x.unit === u).id) }, UNIT_NAMES[u]),
+            SECTIONS.filter((x) => x.unit === u).map((x) => h('a', { href: '#guide', onclick: jump(x.id) }, x.id + ' · ' + x.title))]))));
+  }
   return h('div', null,
     h('h1', null, 'Mid-year exam'),
-    h('p.lede', null, 'It’s cumulative: everything from Unité 1 to 3B2. Start with what costs you the most points, find out which words you don’t know, then go through the lessons in class order. Each lesson has the rules, what you got wrong on your papers, and what to practise.'),
+    h('p.lede', null, 'It’s cumulative: everything from Unité 1 to 3B2. Start with what costs you the most points, find out which words you don’t know, then read the study guide. It goes through every lesson with the rules, what you got wrong on your papers, and what to practise.'),
     h('section.panel', { style: 'margin-bottom:1.5rem' },
       h('h2', null, todayDone ? 'Done for today' : 'Do this today'),
       h('p.note', { style: 'margin:-0.3rem 0 0.4rem' }, todayDone ? 'That’s everything. Come back tomorrow for a new list, or keep drilling below.' : 'Just these, top to bottom. Click the highlighted one; it ticks off and the next one lights up. Everything below this box is extra.'),
@@ -1481,7 +1519,10 @@ function Study() {
           h('p.note', { style: 'margin:-0.3rem 0 1rem' }, 'Set phrases that don’t follow a rule you can work out, with the trap in each group. ' + phKnown(PH_ALL) + ' of ' + PH_ALL.length + ' known.')),
         h('button.btn.primary', { type: 'button', style: 'margin-bottom:1rem', onclick: phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases') }, 'Drill 25 phrases', icon('arrow'))),
       h('div.lesson-list', null, phraseGroups)),
-    unitBlocks);
+    h('section.panel.test-band', { style: 'margin-top:3rem' },
+      h('div', null, h('h2', null, 'Study guide'), h('p.note', { style: 'margin:0' }, 'Every lesson from Unité 1 to 3B2 in one place: the rules, examples, the mistakes you made on your papers, and a drill for each. ' + SECTIONS.length + ' lessons.')),
+      h('div.test-ready', null, h('b', null, ready + '%'), meter(ready, 'good')),
+      h('div.row', null, h('button.btn.primary', { type: 'button', onclick: () => go('guide') }, 'Open the study guide', icon('arrow')))));
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */

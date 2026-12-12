@@ -774,10 +774,10 @@
       seen: "−7 on the Unité 2 test: you kept the subject (Nous n'ayons…, Tu ne rentre…) and the -s (Donnes !, Étudies !).",
       rule: "A command has no subject pronoun. The tu form of -er verbs drops its -s: Donne ! The -s stays in questions: Téléphones-tu ?",
       points: ["**No subject**: Mange ! Parlons ! Voyagez ! (never tu mange, nous parlons, vous voyagez).", "**tu form of -er verbs drops the -s**: Donne ! Étudie ! Ne téléphone pas !", "**The -s stays in a question**: Téléphones-tu à des amis ?", "**être**: sois, soyons, soyez. **avoir**: aie, ayons, ayez. Ne sois pas en retard !", "**Negative**: ne … pas around the verb: Ne rentre pas ! N'ayons pas peur !"],
-      items: [["Donnes les devoirs !", "Donne les devoirs !", "Give the homework! (tu)"], ["Ne téléphones pas !", "Ne téléphone pas !", "Don't call! (tu)"], ["Étudies le français !", "Étudie le français !", "Study French! (tu)"],
+      items: [["Donnes les devoirs !", "Donne les devoirs !", "Give the homework! (tu)", "tu command of an -er verb: no -s. You wrote Donnes ! on the Unité 2 test."], ["Ne téléphones pas !", "Ne téléphone pas !", "Don't call! (tu)", "Negative tu command of an -er verb: still no -s."], ["Étudies le français !", "Étudie le français !", "Study French! (tu)", "tu command of an -er verb: no -s. You wrote Étudies ! on the Unité 2 test."],
         ["Tu ne rentre pas avant !", "Ne rentre pas avant !", "Don't come back before! (tu)", "A command has no subject: drop tu."], ["Nous n'ayons pas raison !", "N'ayons pas raison !", "Let's not be right!", "A command has no subject: drop nous."],
         ["Vous assistez au cours à treize heures pile !", "Assistez au cours à treize heures pile !", "Attend class at 1 p.m. sharp! (vous)", "A command has no subject: drop vous."], ["N'as pas en retard !", "Ne sois pas en retard !", "Don't be late! (tu)", "être en retard, and the imperative of être is sois, soyons, soyez."],
-        ["Oublies la première classe !", "Oublie le premier cours !|Oublie la première classe !", "Forget the first class! (tu)"], ["Téléphone-tu à des amis ?", "Téléphones-tu à des amis ?", "Do you call friends?", "A question, not a command: the tu form keeps its -s."],
+        ["Oublies la première classe !", "Oublie le premier cours !|Oublie la première classe !", "Forget the first class! (tu)", "tu command of an -er verb: no -s."], ["Téléphone-tu à des amis ?", "Téléphones-tu à des amis ?", "Do you call friends?", "A question, not a command: the tu form keeps its -s."],
         ["Ne habitons pas à Boston !", "N'habitons pas à Boston !", "Let's not live in Boston!", "ne → n' before a vowel."], ["Recontre des amis !", "Rencontre des amis !", "Meet some friends! (tu)", "rencontrer: r-e-n-c-o-n-t-r-e-r."]] },
     { id: 'elide', status: 'weak', title: "Elision: j', qu', n', d', mon amie",
       seen: "All through Unité 2: Je adore, Je oublie, Est-ce que elle, Que aimes-tu, parce que il, Ma histoire.",
@@ -883,8 +883,12 @@
   // Graded papers from the class photos, in order: [paper, got, out of].
   const SCORES = [["1B.2 classwork", 13, 15], ["Leçon 1B quiz", 15, 15], ["Adjectives interrogation", 69.75, 75], ["Test #1 (Unité 1)", 93, 130], ["-ER verbs interrogation", 63.75, 70], ["Workbook 2A.2", 49, 50],
     ["Quiz de groupe", 75, 80], ["Test, 14 octobre", 99, 100], ["Workbook 2B", 39, 40], ["Interrogation 2B1", 81.5, 85], ["Test Unité 2", 88, 100], ["Interrogation 3A", 72, 75], ["Devoir 3B", 70, 75], ["Devoir 3B (2nd)", 65, 75]];
+  // Dealt like cards, not picked at random: every one of your mistakes comes up once before any repeats (the user got the same -s one over and over).
+  const decks = {};
   function mistakeQ(a) {
-    const [wrong, right, en, why, ask] = pick(a.items);
+    let d = decks[a.id];
+    if (!d || !d.length) { d = decks[a.id] = a.items.slice(); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } }
+    const [wrong, right, en, why, ask] = d.pop();
     const answers = right.split('|'), tr = en && !ask && Math.random() < 0.35;
     return { topic: 'm-' + a.id, word: 'm-' + a.id, rule: a.id, ask: tr ? 'In French' : ask || 'Corrigez la faute', show: tr ? en : wrong, showLang: tr ? 'en' : 'fr', lang: 'fr', answers,
       why: why || a.rule, hint: a.rule, full: !tr && en ? answers[0] : null, en: !tr && en ? en : null };
