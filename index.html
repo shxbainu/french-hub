@@ -1326,6 +1326,10 @@ function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, f
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
   h('i.k', { style: 'width:' + (t.known / t.all) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / t.all) * 100 + '%' }));
+// Practice keeps old words fresh too (the user asked): up to 20 missed + known ones to fill 25, shortest right-streak first so shaky ones come back.
+const practiceSet = (pool) => { const missed = shuffle(pool.filter((w) => wstate(w) === 'missed')).slice(0, 20);
+  const known = shuffle(pool.filter((w) => wstate(w) === 'known')).sort((a, b) => (P.words[a.id].s || 0) - (P.words[b.id].s || 0)).slice(0, 25 - missed.length);
+  return shuffle(missed.concat(known)); };
 const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, flip ? 'Quick check' : 'Vocab check', false, undefined, ws, 'en', flip)); };
 function CheckTab() {
   let scope = store.get('vscope', 'all');
@@ -1350,7 +1354,7 @@ function CheckTab() {
       h('div.row', { style: 'margin-top:1.1rem' },
         h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws, 40, true) }, (t.new ? 'Quick check: next ' + Math.min(40, t.new) : 'Quick re-check 40') + ' words', icon('arrow')),
         h('button.btn', { type: 'button', onclick: () => startCheck(ws) }, 'Type them (20)'),
-        missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(missed).slice(0, 25), 'Practise what you missed', true)) }, 'Practise the ' + missed.length + ' you missed') : null)),
+        missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(practiceSet(ws), 'Practise: missed + old words', true)) }, 'Practise the ' + missed.length + ' you missed + old ones') : null)),
     h('section.panel', null, h('h2', null, 'Your vocab map'),
       h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'Green: known. Red: missed. Grey: not checked yet. Open a section to see the words you missed.'),
       SECTIONS.map((x) => {
@@ -1406,8 +1410,8 @@ function Study() {
   const tick = (k, run) => () => { if (!doneT.includes(k)) store.set(todayK, doneT.concat(k)); run(); };
   const missedAll = allw().filter((w) => wstate(w) === 'missed');
   const todaySteps = [
-    ['Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. Type 25 of them; the ones you get right drop off.' : 'None left. Nice.', null, !missedAll.length || doneT.includes('v'),
-      tick('v', () => go('vocab', VocabRun(shuffle(missedAll).slice(0, 25), 'Practise what you missed', true, back)))],
+    ['Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. 25 at a time: 20 you missed, 5 old ones so you don’t forget them.' : 'None left. Nice.', null, !missedAll.length || doneT.includes('v'),
+      tick('v', () => go('vocab', VocabRun(practiceSet(allw()), 'Practise: missed + old words', true, back)))],
     ...weakOnes.slice(0, 2).map((a, i) => ['Fix a mistake: ' + a.title, '10 questions. It’s fixed after 12 answers at 90% right; do it again if not.', acc('m-' + a.id), doneT.includes('w' + i), tick('w' + i, drillIt(['m-' + a.id], a.title))]),
     ['Phrases: drill 25', 'English → French, spelled right.', null, doneT.includes('p'), tick('p', phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases'))],
     ['Mixed drill', '20 questions from everything, like the real test.', null, doneT.includes('m'), tick('m', drillIt(AREAS.map((a) => 'm-' + a.id).concat(['sent', 'cest', 'num', 'syn', 'ant', 'bel', 'de']), 'Mixed mid-year drill', 20))],
