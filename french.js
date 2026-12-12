@@ -899,7 +899,7 @@
   const BOOK_CUT = new Set(['le prénom', 'De même.', 'Moi aussi', 'Merci beaucoup', 'Pardon', 'Comment écrit-on...?', 'voici', 'voilà',
     'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre', 'Quelle est la date?', "C'est le premier mai",
     'belge', 'algérien', 'tunisien', 'haïtien', 'malien', "J'aime bien...", "Je n'aime pas tellement...", 'Nous sommes lundi', "Aujourd'hui, c'est mardi",
-    'tous les jours', "J'ai 15 ans", 'un enfant unique', 'de taille moyenne']);
+    'tous les jours', "J'ai 15 ans", 'un enfant unique', 'de taille moyenne', 'entre']);
   const BOOK_WORDS = [
     ['le nom', 'last name|name', '1A', 'Introductions', 'noun'], ['le prénom', 'first name', '1A', 'Introductions', 'noun'], ['De même.', 'likewise', '1A', 'Introductions', 'phrase'],
     ['voici', 'here is|here are', '1A.2', 'Identifying', 'other'], ['voilà', 'there is|there are|here is', '1A.2', 'Identifying', 'other'],
@@ -921,11 +921,11 @@
     ['un enfant unique', 'only child', '3A', 'Family', 'noun'], ['de taille moyenne', 'medium height|medium-sized|of medium height', '3A.1', 'Appearance', 'phrase'],
     ['un médecin', 'doctor', '3B', 'Professions', 'noun'], ["un homme d'affaires", 'businessman', '3B', 'Professions', 'noun'],
     ['drôle', 'funny', '3B', 'Personality', 'adj'], ['faible', 'weak', '3B', 'Personality', 'adj'], ['fort', 'strong', '3B', 'Personality', 'adj'], ['génial', 'great|awesome', '3B', 'Personality', 'adj'],
-    ['à côté de', 'next to|beside', '3B2', 'Place', 'other'], ['à gauche de', 'to the left of', '3B2', 'Place', 'other'], ['à droite de', 'to the right of', '3B2', 'Place', 'other'],
-    ['près de', 'near|close to', '3B2', 'Place', 'other'], ['loin de', 'far from', '3B2', 'Place', 'other'], ['en face de', 'facing|across from|opposite|in front of', '3B2', 'Place', 'other'],
-    ['devant', 'in front of', '3B2', 'Place', 'other'], ['derrière', 'behind', '3B2', 'Place', 'other'], ['sur', 'on|on top of', '3B2', 'Place', 'other'], ['entre', 'between', '3B2', 'Place', 'other'],
-    ['par', 'through|by', '3B2', 'Place', 'other'], ['chez', "at the house of|at someone's house|at's house", '3B2', 'Place', 'other'], ['pour', 'for', '3B2', 'Place', 'other'],
-    ['avant', 'before', '3B2', 'Place', 'other'],
+    ['à côté de', 'next to', '3B2', 'Place', 'other'], ['à gauche de', 'to the left of', '3B2', 'Place', 'other'], ['à droite de', 'to the right of', '3B2', 'Place', 'other'],
+    ['près de', 'close to', '3B2', 'Place', 'other'], ['loin de', 'far from', '3B2', 'Place', 'other'], ['en face de', 'in front of', '3B2', 'Place', 'other'],
+    ['devant', 'in front of', '3B2', 'Place', 'other'], ['derrière', 'behind', '3B2', 'Place', 'other'], ['sur', 'on top', '3B2', 'Place', 'other'], ['entre', 'between', '3B2', 'Place', 'other'],
+    ['par', 'through', '3B2', 'Place', 'other'], ['chez', 'at the house of', '3B2', 'Place', 'other'], ['pour', 'for', '3B2', 'Place', 'other'],
+    ['avant', 'before', '3B2', 'Place', 'other'], ['après', 'after', '3B2', 'Place', 'other'],
     ['méchant', 'mean', '3B', 'Personality', 'adj'], ['pénible', 'annoying|tiresome', '3B', 'Personality', 'adj'], ['triste', 'sad', '3B', 'Personality', 'adj'],
     // Set phrases the user asked to have as "just memorize" reminders; these were in the textbook lists but not the notes.
     ['Moi aussi', 'me too', '1A', 'Introductions', 'phrase'],
@@ -979,7 +979,7 @@
   };
   // Leçon 3B2 (class handout + worksheet + textbook 3B.2): on the mid-year too. The user's worksheet mistakes are in `mistakes` and the `place` area.
   SECTIONS.push({ id: '3B2', unit: 3, title: 'Prepositions of place and moi / toi / lui',
-    points: ['**Place words**: à côté de (next to), à gauche de / à droite de, près de / loin de, en face de (facing, across from), devant / derrière (in front of / behind), sur / sous, entre (between). Also avec, sans, pour, par (through).',
+    points: ['**The prepositions sheet**: avec, sans, pour, à côté de (next to), à gauche de (to the left of), à droite de (to the right of), sous (under), sur (on top), près de (close to), loin de (far from), derrière (behind), avant, après, en face de (in front of), par (through). The shneaky one: **devant** = in front of.',
       '**The ones ending in de contract**: de + le = **du**, de + les = **des** (près du bureau, à côté des fenêtres). de la and de l\' stay.',
       '**devant** has no -e. **devant / derrière** are for place; **avant / après** are for time.',
       '**chez** + a person = at their house: chez John, chez moi, chez lui.',
