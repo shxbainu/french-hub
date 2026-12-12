@@ -895,6 +895,11 @@
   const MINOR = new Set(['crucial', 'vulgaire', 'dépendant', 'le Sénégal', 'le Québec', 'les États-Unis', "l'Angleterre", "l'Allemagne", "l'Italie", 'la Suisse', 'le Mexique', 'le Japon', 'le Canada', 'être reçu',
     'la justice', 'les criminels', 'les structures', 'les bâtiments', 'les investissements', 'les infos', 'la guitare', 'le sport', 'la chanson']);
   // From the textbook (D'accord! 1 vText, Unité préliminaire → 3B.1): words the notes missed, as [fr, English|..., section, topic, kind].
+  // The user: only what the class covered. Textbook words found nowhere in the handouts are cut (months, the date phrases...); progress on them stays in P.
+  const BOOK_CUT = new Set(['le prénom', 'De même.', 'Moi aussi', 'Merci beaucoup', 'Pardon', 'Comment écrit-on...?', 'voici', 'voilà',
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre', 'Quelle est la date?', "C'est le premier mai",
+    'belge', 'algérien', 'tunisien', 'haïtien', 'malien', "J'aime bien...", "Je n'aime pas tellement...", 'Nous sommes lundi', "Aujourd'hui, c'est mardi",
+    'tous les jours', "J'ai 15 ans", 'un enfant unique', 'de taille moyenne']);
   const BOOK_WORDS = [
     ['le nom', 'last name|name', '1A', 'Introductions', 'noun'], ['le prénom', 'first name', '1A', 'Introductions', 'noun'], ['De même.', 'likewise', '1A', 'Introductions', 'phrase'],
     ['voici', 'here is|here are', '1A.2', 'Identifying', 'other'], ['voilà', 'there is|there are|here is', '1A.2', 'Identifying', 'other'],
@@ -929,7 +934,7 @@
     ['Quelle est la date?', "what is the date?|what's the date?|what's today's date?", '1A.2', 'Dates', 'phrase'], ["C'est le premier mai", "it's may first|it's the first of may|it's may 1st|it is may first", '1A.2', 'Dates', 'phrase'],
     ['Quel jour sommes-nous?', 'what day is it?|what day is it today?', '2B', 'Days', 'phrase'], ['Nous sommes lundi', "it's monday|today is monday|it is monday", '2B', 'Days', 'phrase'],
     ["Aujourd'hui, c'est mardi", "today is tuesday|today it's tuesday", '2B', 'Days', 'phrase'], ["J'ai 15 ans", "i'm 15|i am 15|i'm 15 years old|i am 15 years old", '2B.1', 'Avoir expressions', 'phrase'],
-  ].map(([fr, en, sec, topic, kind]) => ({ id: 'v:' + fr, fr, en: en.split('|'), sec, topic, kind }));
+  ].filter(([fr]) => !BOOK_CUT.has(fr)).map(([fr, en, sec, topic, kind]) => ({ id: 'v:' + fr, fr, en: en.split('|'), sec, topic, kind }));
   const notesFr = new Set(WORDS_RAW.map((w) => w.fr.toLowerCase()));
   const WORDS = WORDS_RAW.concat(BOOK_WORDS.filter((b) => !notesFr.has(b.fr.toLowerCase()))).filter((w) => !MINOR.has(w.fr) && !adjFr.has(w.fr) && !adjFr.has(w.fr.replace(/^(un|une|le|la|les) |^l'/, '')));
   // The user asked for preposition traps to count as an important mistake; the textbook flags chercher (2A.1) and lists the à verbs (2B).
@@ -1090,14 +1095,14 @@
 
   // "Just memorize these": set phrases grouped by situation, each with the trap that's easy to miss. Every phrase is a WORDS entry (by fr).
   const PHRASES = [
-    ['Meeting someone', 'tu for a friend, vous for an adult or a teacher.', ['Bonjour', 'Bonsoir', 'Salut', 'Comment t\'appelles-tu?', 'Comment vous appelez-vous?', 'Je m\'appelle', 'enchanté', 'De même.', 'Je te présente', 'Je vous présente', 'Et toi?', 'Et vous?', 'Moi aussi']],
+    ['Meeting someone', 'tu for a friend, vous for an adult or a teacher.', ['Bonjour', 'Bonsoir', 'Salut', 'Comment t\'appelles-tu?', 'Comment vous appelez-vous?', 'Je m\'appelle', 'enchanté', 'Je te présente', 'Je vous présente', 'Et toi?', 'Et vous?']],
     ['How are you?', 'Comment vas-tu ? (tu) vs Comment allez-vous ? (vous). Answer Je vais bien, not Je suis bien.', ['Ça va?', 'Comment ça va?', 'Comment vas-tu?', 'Comment allez-vous?', 'Ça va bien', 'Ça va mal', 'Je vais bien', 'Je vais mal', 'Pas mal', 'Comme ci, comme ça']],
     ['Goodbye', 'À demain = see you tomorrow, À tout à l\'heure = see you later today, À bientôt = see you soon.', ['Au revoir', 'À plus tard', 'À bientôt', 'À demain', 'À tout à l\'heure', 'Bonne journée']],
-    ['Please, thank you, sorry', 'te / tu forms for a friend, vous forms for an adult: S\'il te plaît / S\'il vous plaît, Excuse-moi / Excusez-moi.', ['S\'il te plaît', 'S\'il vous plaît', 'Merci', 'Merci beaucoup', 'De rien', 'Il n\'y a pas de quoi', 'Je t\'en prie', 'Je vous en prie', 'Excuse-moi', 'Excusez-moi', 'Pardon']],
-    ['In class', 'Qu\'est-ce que c\'est ? asks about a thing, Qui est-ce ? about a person.', ['Je ne sais pas', 'Je ne comprends pas', 'Comment dis-tu ... en français?', 'Comment écrit-on...?', 'Puis-je...?', 'Qu\'est-ce que c\'est?', 'Qui est-ce?', 'Il y a combien de...?', 'voici', 'voilà']],
-    ['Age, day, date, time', 'Age takes avoir: J\'ai 15 ans, never Je suis 15. Days and months are lowercase. Only the 1st is le premier; then le deux, le trois. Time is always Il est … heure(s).', ['Quel âge as-tu?', 'J\'ai 15 ans', 'Quel jour sommes-nous?', 'Nous sommes lundi', 'Aujourd\'hui, c\'est mardi', 'Quelle est la date?', 'C\'est le premier mai', 'Quelle heure est-il?', 'À quelle heure?']],
+    ['Please, thank you, sorry', 'te / tu forms for a friend, vous forms for an adult: S\'il te plaît / S\'il vous plaît, Excuse-moi / Excusez-moi.', ['S\'il te plaît', 'S\'il vous plaît', 'Merci', 'De rien', 'Il n\'y a pas de quoi', 'Je t\'en prie', 'Je vous en prie', 'Excuse-moi', 'Excusez-moi']],
+    ['In class', 'Qu\'est-ce que c\'est ? asks about a thing, Qui est-ce ? about a person.', ['Je ne sais pas', 'Je ne comprends pas', 'Comment dis-tu ... en français?', 'Puis-je...?', 'Qu\'est-ce que c\'est?', 'Qui est-ce?', 'Il y a combien de...?']],
+    ['Age, day, time', 'Age takes avoir: Quel âge as-tu?, never Quel âge es-tu. Days are lowercase (lundi). Time is always Il est … heure(s).', ['Quel âge as-tu?', 'Quel jour sommes-nous?', 'Quelle heure est-il?', 'À quelle heure?']],
     ['Yes, no, of course', 'Answer yes to a negative question with Si, not Oui: Tu n\'aimes pas les maths ? Si !', ['bien sûr', 'si', 'peut-être', 'pas du tout', 'mais non', 'moi non plus', 'toi non plus', 'n\'est-ce pas?', 'd\'accord?']],
-    ['Likes and reasons', 'aimer bien = to like, aimer mieux = to prefer; parce que becomes parce qu\' before a vowel.', ['J\'aime bien...', 'Je n\'aime pas tellement...', 'aimer mieux', 'parce que', 'beaucoup de']],
+    ['Likes and reasons', 'aimer bien = to like, aimer mieux = to prefer; parce que becomes parce qu\' before a vowel.', ['aimer mieux', 'parce que', 'beaucoup de']],
     ['Feelings with avoir', 'These use avoir, never être: J\'ai faim (not Je suis faim), J\'ai froid, J\'ai raison.', ['avoir faim', 'avoir soif', 'avoir chaud', 'avoir froid', 'avoir sommeil', 'avoir raison', 'avoir tort', 'avoir de la chance', 'avoir besoin de', 'avoir envie de', 'avoir peur de', 'avoir honte de']],
   ].map(([title, tip, frs]) => ({ title, tip, words: frs.map((f) => WORDS.find((w) => w.fr === f)).filter(Boolean), want: frs }));
   const api = { SECTIONS, WORDS, PHRASES, AREAS, FIXED, SCORES, numq, anyNumber, DEVOIR, SYN, ANT, frNum, whyNum, numNoun, mergeP, sameP, FEM, PLURAL, endingOf, LNOUNS, genderTip, SHEET, ADJ, LESSONS, GROUPS, SLOT, BEFORE, NOUNS, TOPICS, VOCAB, GRAMMAR, RULE_OF, Q, review, retrievability, DAY, MIN, question, check, phrase, formFor, byId };
