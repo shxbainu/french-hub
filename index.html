@@ -824,10 +824,10 @@ function QCard(q, onDone) {
       // Each form with the right answer under it; the ones you missed are highlighted where they differ.
       parts.push(h('div.formgrid.result-grid', null, cells.map((c, i) => h('div.cell.' + (res.per[i].ok ? 'ok' : res.per[i].accent ? 'acc' : 'no'), null,
         h('small', null, SHORT[c.label] || c.label, res.per[i].accent ? ' · accent' : ''), res.per[i].ok ? h('div.gold.small', { lang: 'fr' }, c.answers[0]) : diff(c.answers[0], res.given[i], false)))));
-    } else if (!ok) parts.push(diff(closest(q.answers, res.given[0]), res.given[0], q.lang === 'en'));
+    } else if (!ok) parts.push(h('div', { style: 'display:flex;align-items:baseline;flex-wrap:wrap' }, diff(closest(q.answers, res.given[0]), res.given[0], q.lang === 'en'), q.lang === 'fr' ? gEl(q.g) : null));
     if (res.accent) parts.push(h('div.note-box', null, h('b', null, 'Accents count. '), 'é, è, ê, ç, ï… are part of the spelling: the highlighted letter needs its accent. Use the buttons under the box, or hold the letter on a Mac keyboard.'));
     if (q.full) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.full), h('span.muted', null, q.en)));
-    else if (q.showLang === 'en' && q.lang === 'fr' && ok && !multi) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.answers[0]), h('span.muted', null, q.show)));
+    else if (q.showLang === 'en' && q.lang === 'fr' && ok && !multi) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.answers[0], gEl(q.g)), h('span.muted', null, q.show)));
     if (!ok || q.full || q.topic === 'forms') parts.push(h('div.note-box', null, h('b', null, ok ? 'Why. ' : 'Rule. '), q.why));
     const wrong = q.choices ? [] : cells.map((c, i) => i).filter((i) => !res.per[i].ok);
     const sure = !ok ? h('button.btn.ghost', { type: 'button', onclick: () => { override = true; unrecord(q); finish(); } }, 'I was correct', kbd('⇧ Enter')) : null;
@@ -993,7 +993,7 @@ function Run({ title, total, next, onAnswer, summary, again, aside, back, onRemo
       log.length ? h('div.score-row', null, nums.map(([v, suf, label]) => { const b = h('b'); countUp(b, v, suf); return h('div', null, b, h('span.muted', null, label)); })) : null,
       summary ? summary(log) : null,
       missed.length ? h('div', null, h('h2', null, 'To look at again'), h('ul.missed', null, missed.map((q) => h('li', null,
-        h('span' + (q.showLang === 'fr' ? '.fr' : ''), null, q.show), ' → ', h('b' + (q.lang === 'en' ? '' : '.fr'), null, q.full || q.answers[0]))))) : null,
+        h('span' + (q.showLang === 'fr' ? '.fr' : ''), null, q.show, q.showLang === 'fr' ? gEl(q.g) : null), ' → ', h('b' + (q.lang === 'en' ? '' : '.fr'), null, q.full || q.answers[0], q.lang === 'fr' ? gEl(q.g) : null))))) : null,
       h('div.row', null, h('button.btn.primary', { type: 'button', onclick: back || (() => go(current)) }, 'Done'), h('button.btn', { type: 'button', onclick: () => go('home') }, 'Dashboard')));
     wrap.replaceChildren(box);
     setTimeout(() => box.querySelector('.btn.primary')?.focus({ preventScroll: true }), 80); // Enter = Continue
