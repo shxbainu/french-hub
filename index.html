@@ -379,15 +379,35 @@ td.fr { font-size: 1.25rem; }
 .gl-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
 .gl-body .ask { margin-bottom: 0.3rem; }
 .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; }
-/* rules: one row each, term on the left, read top to bottom (the user: no wall of text, and vertical) */
-.rule-list { display: grid; margin: 0 0 1rem; border-top: 1px solid rgb(var(--line)); }
-.rule { display: flex; gap: 1.2rem; padding: 0.5rem 0; border-bottom: 1px solid rgb(var(--line)); font-size: 0.95rem; line-height: 1.45; }
-.rule-term { flex: 0 0 14rem; font-weight: 800; color: rgb(var(--accent)); }
-.rule > span:last-child { flex: 1; min-width: 0; }
-.gl-body .rule { flex-direction: column; gap: 0.1rem; } .gl-body .rule-term { flex-basis: auto; }
-.gl-stack > * + * { margin-top: 1.1rem; }
-.ph-more summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: rgb(var(--muted)); margin-top: 0.8rem; }
-.ph-more[open] summary { margin-bottom: 0.3rem; }
+/* Study guide page per lesson, laid out like a textbook study guide: key idea, numbered rules with an example,
+   forms, examples, a "watch out" box of your own mistakes, phrases, then a self-test (answers at the end of the unit). */
+.sg-h { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--muted)); margin: 1.4rem 0 0.55rem; }
+.key-idea { margin: 0.2rem 0 0; padding: 0.75rem 1rem; border-radius: 0.6rem; background: rgb(var(--accent-soft) / 0.45); font-size: 1.05rem; line-height: 1.5; }
+.key-idea b { color: rgb(var(--accent)); margin-right: 0.35rem; }
+.sg-rules { list-style: none; counter-reset: r; padding: 0; margin: 0; display: grid; gap: 0.85rem; }
+.sg-rules > li { counter-increment: r; position: relative; padding-left: 2.1rem; break-inside: avoid; }
+.sg-rules > li::before { content: counter(r); position: absolute; left: 0; top: 0.05rem; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: rgb(var(--accent-soft)); color: rgb(var(--accent)); font-weight: 800; font-size: 0.75rem; display: grid; place-items: center; }
+.sg-rules h4 { margin: 0; font-size: 1rem; font-weight: 800; }
+.sg-rules p { margin: 0.15rem 0 0; line-height: 1.55; max-width: 85ch; }
+.sg-eg { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+.sg-eg .fr { font-size: 1.12rem; font-weight: 600; }
+.sg-eg .gloss { color: rgb(var(--muted)); }
+.sg-watch { margin-top: 1.4rem; padding: 0.9rem 1.1rem; border-radius: 0.7rem; background: rgb(var(--warm-soft) / 0.6); break-inside: avoid; }
+.sg-watch .forget-title { margin-bottom: 0.4rem; }
+.sg-watch p { margin: 0.25rem 0; line-height: 1.5; }
+.sg-watch ul { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.3rem; }
+.sg-watch .x { color: rgb(var(--bad)); text-decoration: line-through; text-decoration-thickness: 1px; }
+.sg-watch .ok { font-weight: 700; }
+.sg-watch .seen { color: rgb(var(--muted)); font-size: 0.85rem; }
+.sg-ph { columns: 3 16rem; column-gap: 2rem; list-style: none; padding: 0; margin: 0; }
+.sg-ph li { break-inside: avoid; padding: 0.15rem 0; }
+.sg-ph .fr { font-weight: 600; }
+.sg-test { margin-top: 1.4rem; padding: 0.9rem 1.1rem; border: 1.5px dashed rgb(var(--line)); border-radius: 0.7rem; break-inside: avoid; }
+.sg-test ol { margin: 0.3rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.35rem; }
+.sg-test details { margin-top: 0.6rem; } .sg-test summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: rgb(var(--accent)); }
+.sg-key { columns: 2 22rem; column-gap: 2rem; }
+.sg-key > div { break-inside: avoid; margin-bottom: 0.8rem; }
+.sg-key ol { margin: 0.2rem 0 0; padding-left: 1.4rem; }
 .cost-item .seen { color: rgb(var(--muted)); font-size: 0.85rem; }
 .print-guide h2.pg-unit { font-size: 1.6rem; margin: 0 0 0.8rem; }
 .print-guide section + section { margin-top: 2rem; }
@@ -403,9 +423,12 @@ body.printing .side { display: none; }
   .ex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } .ex .en-ex { margin-top: 0 !important; }
   .gl { box-shadow: none; }
   .cost-item, tr, .forget.cost { break-inside: avoid; }
+  .sg-h { break-after: avoid; }
+  .sg-test details { display: none; } /* answers are in the unit's answer key */
+  .sg-test li::after { content: ''; display: block; height: 1.1rem; border-bottom: 1px solid rgb(var(--line)); }
+  .sg-ph { columns: 3; }
   .gl-head, .guide-key, .ask { break-after: avoid; }
   .print-guide section + section { break-before: page; margin-top: 0; }
-  .ph-more summary { color: rgb(var(--ink)); }
 }
 .guide-key { margin: 0 0 0.9rem; padding: 0.5rem 0.8rem; border-left: 3px solid rgb(var(--accent)); background: rgb(var(--accent-soft) / 0.4); border-radius: 0 0.4rem 0.4rem 0; font-size: 0.95rem; }
 .points.tight li { margin: 0.15rem 0; line-height: 1.4; font-size: 0.95rem; }
@@ -1489,22 +1512,36 @@ function Study(print) {
   const more = (label, run) => run ? h('button.linkbtn', { type: 'button', onclick: run }, label, icon('arrow')) : null;
   const pts = (list) => h('ul.points.tight', null, list.map((p) => h('li', null, rich(p))));
   const fixes = (pairs) => h('table.fixes.tight', null, h('tbody', null, pairs.map(([w, r]) => h('tr', null, h('td.wrong.fr', { lang: 'fr' }, w), h('td.fr', { lang: 'fr' }, h('span.arrow', { 'aria-hidden': 'true' }, '→ '), r)))));
-  // Every point starts with **Term**: so each becomes a card with the term as its heading.
-  const rules = (list) => h('div.rule-list', null, list.map((p) => { const m = p.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/); return h('div.rule', null, m ? [h('span.rule-term', null, m[1]), h('span', null, rich(m[2].replace(/^[.,;]\s*/, '')))] : h('span', null, rich(p))); }));
+  // Every point starts with **Term**: the term is the rule's heading, the rest is the explanation under it.
+  const rules = (list) => h('ol.sg-rules', null, list.map((p) => { const m = p.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/); return h('li', null, m ? [h('h4', null, m[1]), h('p', null, rich(m[2].replace(/^[.,;]\s*/, '')))] : h('p', null, rich(p))); }));
+  const egList = (pairs) => h('ul.sg-eg', null, pairs.map(([en, fr]) => h('li', null, h('span.fr', { lang: 'fr' }, fr), h('span.gloss', null, ' — ' + en))));
+  // Self-test: the lesson's words (not printed anywhere else in the guide) and sentences to correct from your mistake drills.
+  const PH_IDS = new Set(PH_ALL.map((w) => w.id));
+  const answerOf = (w) => { const n = w.kind === 'noun' ? nounForms(w.fr) : null; return n && n.elide ? n.forms[0] : w.fr; };
+  const testOf = (x, as) => {
+    const sw = allw().filter((w) => w.sec === x.id && !PH_IDS.has(w.id)), step = Math.max(1, Math.floor(sw.length / 5));
+    const words = sw.filter((_, i) => i % step === 0).slice(0, 5).map((w) => ({ q: 'In French' + (w.kind === 'noun' ? ', with the article' : '') + ': ' + w.en[0], a: answerOf(w) }));
+    const fix = as.flatMap((a) => (a.items || []).slice(a.items.length > 9 ? 8 : 0).slice(0, 2)).slice(0, 3).map((it) => ({ q: 'Correct it: ' + it[0], a: it[1].split('|')[0] }));
+    return words.concat(fix);
+  };
   const costItem = (a) => h('div.cost-item', null, h('b', null, a.title), h('p', null, h('b', null, 'Fix: '), a.rule), h('p.seen', null, a.seen));
   const lessonBlock = ({ x, steps, ph }) => {
-    const as = (x.areas || []).map((id) => AREA[id]).filter(Boolean);
-    return h('article.gl', { id: 'g-' + x.id },
+    const as = (x.areas || []).map((id) => AREA[id]).filter(Boolean), test = testOf(x, as);
+    const tbl = x.table ? h('div.scroll', null, h('table.ltable.tight', { style: 'margin:0' }, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null;
+    return h('article.gl.sg', { id: 'g-' + x.id },
       h('header.gl-head', null, h('span.code', null, x.id), h('h3', null, x.title), steps.length ? more('Practise this lesson', go1(steps)) : null),
-      x.remember ? h('p.guide-key', null, h('b', null, 'Remember: '), x.remember) : null,
-      h('div.gl-stack', null,
-        h('div', null, h('div.ask', null, 'The rules'), rules(x.points.concat(x.book || []))),
-        x.table ? h('div.scroll', null, h('table.ltable.tight', { style: 'margin:0' }, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null,
-        x.examples.length ? h('div', null, h('div.ask', null, 'Examples'), ex(x.examples)) : null,
-        as.length || x.mistakes.length ? h('div.forget.cost', { style: 'margin-top:1.1rem' }, h('div.forget-title', null, icon('alert'), 'What you got wrong'),
-          as.map(costItem), x.mistakes.length ? h('div.cost-item', null, h('b', null, 'You wrote → it should be'), fixes(x.mistakes)) : null) : null,
-        ph.length ? h('details.ph-more', null, h('summary', null, ph.length + ' set phrases from this lesson'), phRows(ph)) : null,
-        WS.some((w) => w.unit === x.id) ? more('Class handouts for ' + x.id, () => openPapers(x.id)) : null));
+      x.remember ? h('p.key-idea', null, h('b', null, 'Key idea'), x.remember) : null,
+      h('div.sg-h', null, 'The rules'), rules(x.points.concat(x.book || [])),
+      tbl ? [h('div.sg-h', null, 'Forms'), tbl] : null,
+      x.examples.length ? [h('div.sg-h', null, 'Examples'), egList(x.examples)] : null,
+      as.length || x.mistakes.length ? h('div.sg-watch', null, h('div.forget-title', null, icon('alert'), 'Watch out: your mistakes'),
+        as.map((a) => h('p', null, h('b', null, a.title + '. '), a.rule, h('span.seen', null, ' (' + a.seen + ')'))),
+        x.mistakes.length ? h('ul', null, x.mistakes.map(([w, r]) => h('li', { lang: 'fr' }, '✗ ', h('span.x', null, w), '  →  ✓ ', h('span.ok', null, r)))) : null) : null,
+      ph.length ? [h('div.sg-h', null, 'Phrases to know'), h('ul.sg-ph', null, ph.map((w) => h('li', null, h('span.fr', { lang: 'fr' }, w.fr), h('span.gloss', null, ' — ' + w.en[0]))))] : null,
+      test.length ? h('div.sg-test', null, h('div.forget-title', { style: 'color:rgb(var(--ink))' }, icon('pen'), 'Test yourself'), h('p.note', { style: 'margin:0.2rem 0 0' }, 'Cover the page and write the answers.'),
+        h('ol', null, test.map((t) => h('li', { lang: 'fr' }, t.q))),
+        h('details', null, h('summary', null, 'Show answers'), h('ol', null, test.map((t) => h('li', { lang: 'fr' }, t.a))))) : null,
+      WS.some((w) => w.unit === x.id) ? h('div', { style: 'margin-top:0.9rem' }, more('Class handouts for ' + x.id, () => openPapers(x.id))) : null);
   };
   const TABS = [['today', todayDone ? 'Today ✓' : 'Today'], ['mistakes', 'Your mistakes'], ['u1', 'Unité 1'], ['u2', 'Unité 2'], ['u3', 'Unité 3'], ['phrases', 'Phrases']];
   const views = {
@@ -1531,8 +1568,10 @@ function Study(print) {
   // ?print: the lessons in class order (the user: in lesson order, not by what to work on), each with its phrases open.
   if (print) {
     const el = h('div.print-guide', null, h('h1', null, 'French mid-year study guide'), h('p.lede', null, 'Unité 1 to 3B2 in class order: the rules, examples, what you got wrong, and the set phrases.'),
-      [1, 2, 3].map((u) => h('section', null, h('h2.pg-unit', null, 'Unité ' + u), views['u' + u]())));
-    el.querySelectorAll('details').forEach((d) => { d.open = true; });
+      [1, 2, 3].map((u) => { const ls = lessons.filter((l) => l.x.unit === u); return h('section', null, h('h2.pg-unit', null, 'Unité ' + u), views['u' + u](),
+        h('div.gl', { style: 'margin-top:1rem' }, h('h3', { style: 'margin:0 0 0.6rem' }, 'Answer key: Unité ' + u), h('div.sg-key', null, ls.map(({ x }) => {
+          const t = testOf(x, (x.areas || []).map((id) => AREA[id]).filter(Boolean));
+          return t.length ? h('div', null, h('b', null, x.id + ' ' + x.title), h('ol', { lang: 'fr' }, t.map((q) => h('li', null, q.a)))) : null; })))); }));
     return el;
   }
   let tab = store.get('mtab', 'today'); if (!views[tab]) tab = 'today';
