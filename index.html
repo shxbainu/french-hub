@@ -1395,6 +1395,18 @@ function Study() {
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
+  // The user found the page confusing: one ordered list of what to do today. A step counts as done once started today (shortcut: ticks on click, not on finishing).
+  const todayK = 'today:' + dayKey(), doneT = store.get(todayK, []);
+  const tick = (k, run) => () => { if (!doneT.includes(k)) store.set(todayK, doneT.concat(k)); run(); };
+  const missedAll = allw().filter((w) => wstate(w) === 'missed');
+  const todaySteps = [
+    ['Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. Type 25 of them; the ones you get right drop off.' : 'None left. Nice.', null, !missedAll.length || doneT.includes('v'),
+      tick('v', () => go('vocab', VocabRun(shuffle(missedAll).slice(0, 25), 'Practise what you missed', true, back)))],
+    ...weakOnes.slice(0, 2).map((a, i) => ['Fix a mistake: ' + a.title, '10 questions. It’s fixed after 12 answers at 90% right; do it again if not.', acc('m-' + a.id), doneT.includes('w' + i), tick('w' + i, drillIt(['m-' + a.id], a.title))]),
+    ['Phrases: drill 25', 'English → French, spelled right.', null, doneT.includes('p'), tick('p', phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases'))],
+    ['Mixed drill', '20 questions from everything, like the real test.', null, doneT.includes('m'), tick('m', drillIt(AREAS.map((a) => 'm-' + a.id).concat(['sent', 'cest', 'num', 'syn', 'ant', 'bel', 'de']), 'Mixed mid-year drill', 20))],
+  ];
+  const todayDone = todaySteps.every((x) => x[3]);
   let readySum = 0, readyN = 0;
   const lessons = SECTIONS.map((x, k) => {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
@@ -1428,6 +1440,10 @@ function Study() {
   return h('div', null,
     h('h1', null, 'Mid-year exam'),
     h('p.lede', null, 'It’s cumulative: everything from Unité 1 to 3B2. Start with what costs you the most points, find out which words you don’t know, then go through the lessons in class order. Each lesson has the rules, what you got wrong on your papers, and what to practise.'),
+    h('section.panel', { style: 'margin-bottom:1.5rem' },
+      h('h2', null, todayDone ? 'Done for today' : 'Do this today'),
+      h('p.note', { style: 'margin:-0.3rem 0 0.4rem' }, todayDone ? 'That’s everything. Come back tomorrow for a new list, or keep drilling below.' : 'Just these, top to bottom. Click the highlighted one; it ticks off and the next one lights up. Everything below this box is extra.'),
+      stepList(todaySteps)),
     h('section.panel.test-band', null,
       h('div', null, h('h2', null, 'How ready you are'), h('p.note', { style: 'margin:0' }, allT.known + ' of ' + allT.all + ' words known (' + allT.new + ' not checked yet) · ' + fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed.')),
       h('div.test-ready', null, h('b', null, ready + '%'), meter(ready, 'good')),
