@@ -617,7 +617,8 @@ const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() +
 function record(q, ok) {
   const w = P.words[q.word] ||= { n: 0, r: 0, s: 0 };
   w.n++; if (ok) { w.r++; w.s++; } else w.s = 0;
-  if (q.wrote) w.e = ok ? 1 : 0;
+  // A right answer on the ↻ Again card (seconds after seeing it) doesn't make a word known; only a fresh ask in a later round does.
+  if (q.wrote && !(ok && q.again)) w.e = ok ? 1 : 0;
   const t = P.topics[q.topic] ||= { n: 0, r: 0 };
   t.n++; if (ok) t.r++;
   P.days[dayKey()] = (P.days[dayKey()] || 0) + 1;
@@ -1301,11 +1302,11 @@ function wordQ(w, dir) {
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
-// A check only asks English → French, once each (you write the word: article, spelling, accents). Practice mixes both directions and brings misses back.
+// A check only asks English → French, once each (you write the word: article, spelling, accents). Practice is English → French too (the user: the exam makes you write French) and brings misses back.
 // pool: the set a check came from, so the summary can offer the next batch.
 // dir 'en' = always English → French (set phrases you have to produce).
 function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, flip) {
-  const queue = words.map((w) => [w, dir || (practice && Math.random() < 0.5 ? 'en' : 'fr')]);
+  const queue = words.map((w) => [w, dir || (practice ? 'en' : 'fr')]);
   return Run({ title, total: queue.length, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
     next: () => { const x = queue.shift(); return x ? (flip ? { ...wordQ(x[0], x[1]), flip: true } : wordQ(x[0], x[1])) : null; },
     summary: (log) => {
@@ -1412,7 +1413,7 @@ function Study() {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
-    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'Both directions; nouns with le / la', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French; nouns with le / la', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
     if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
