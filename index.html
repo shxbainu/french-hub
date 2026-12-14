@@ -643,14 +643,76 @@ body.printing .side { display: none; }
 .exam-fixes strong, .sg-blue { color: rgb(var(--gm)); }
 .sg .gl-head .code { font-size: 1.2em; color: var(--fr); border-right: 1px solid rgb(var(--line)); padding-right: .85em; border-radius: 0; }
 .sg .gl-head h3 { font-size: 1.35em; }
-/* Use the same visible rule summaries on unit pages and in the reading view. */
-.sg-glance { font-size: clamp(16px, 1.08rem, 23px); line-height: 1.56; margin: .55em 0 0; padding: 0 0 0 1.1em; }
-.sg-glance li { padding-left: .12em; max-width: 78ch; overflow-wrap: anywhere; text-wrap: pretty; }
-.sg-glance li + li { margin-top: .42em; }
-.sg-glance li::marker { color: rgb(var(--good)); font-size: .88em; }
-.sg-glance strong { font-weight: 800; margin-right: .13em; }
-.sg-glance .sg-blue { font-weight: 650; }
-.sg-glance .sg-takeaway { list-style: none; padding: .32em .8em; margin: .75em 0 0 -1.1em; background: rgb(var(--good-soft)); border-left: .2em solid rgb(var(--good)); }
+/* One continuous lesson. The margin holds the worked example, never a second list of rules. */
+.sg-glance { margin-top: 1.1em; font: 500 clamp(16px, 1.07rem, 23px)/1.5 Manrope, system-ui, sans-serif; overflow-wrap: anywhere; }
+.ink-spread { display: flex; align-items: flex-start; gap: clamp(1.5em, 3.5cqi, 4em); }
+.ink-body { flex: 1; min-width: 0; }
+.ink-body p, .ink-notes p { margin: .34em 0 0; max-width: 64ch; text-wrap: pretty; }
+.ink-topic + .ink-topic { margin-top: 1.2em; }
+.ink-topic h4 { margin: 0; font-size: 1.08em; line-height: 1.32; font-weight: 800; color: rgb(var(--ink)); }
+.ink-fr { color: rgb(var(--gm)); font-weight: 700; }
+.ink-fr mark { color: inherit; background: linear-gradient(transparent 58%,rgb(var(--hl)) 58% 96%,transparent 96%); font-weight: 800; }
+.ink-body .ink-eg { margin-top: .38em; border-left: .15em solid rgb(var(--gm) / .28); padding-left: .65em; }
+.ink-eg .ink-fr { font-size: 1.03em; }
+.ink-gloss, .ink-model small { display: block; color: rgb(var(--muted)); font-size: .9em; line-height: 1.4; }
+.ink-demo { margin: 0; flex: none; width: 41%; background: rgb(var(--gm) / .047); padding: 1.18em 1.3em; border-top: .2em solid rgb(var(--gm)); border-radius: .22em .22em .55em .55em; }
+.ink-demo figcaption { font-weight: 800; font-size: 1.08em; line-height: 1.34; margin-bottom: .9em; color: rgb(var(--navy)); }
+.ink-model { display: flex; gap: .85em; align-items: center; }
+.ink-model svg { flex: none; width: 21%; max-width: 5.4em; }
+.ink-model + .ink-model, .ink-forms + .ink-model { margin-top: .85em; padding-top: .8em; border-top: 1px solid rgb(var(--gm) / .16); }
+.ink-model small { font-size: .85em; font-weight: 700; margin-bottom: .28em; }
+.ink-model .ink-fr { display: block; font: bold 1.26em/1.3 Georgia, serif; text-wrap: balance; }
+.ink-model .ink-gloss { margin-top: .19em; }
+.ink-model .ink-gloss[lang="fr"] { font: 1.12em/1.35 Georgia,serif; color: rgb(var(--gm)); }
+.ink-forms { font-size: 1em; }
+.ink-forms :is(th,td) { padding: .3em .4em .3em 0; border-color: rgb(var(--gm) / .16); }
+.ink-forms th { text-transform: none; letter-spacing: 0; font-size: .85em; }
+.ink-forms td { font-family: Georgia, serif; font-size: 1.06em; }
+.ink-forms tbody tr:last-child > * { border-bottom: 0; }
+.ink-notes { margin-top: 1.15em; padding: .05em 0 .12em .85em; border-left: .2em solid rgb(var(--bad) / .7); }
+.ink-notes p { max-width: 83ch; margin-top: 0; font-size: .96em; }
+.ink-notes p + p { margin-top: .36em; }
+.ink-notes b { color: rgb(var(--bad)); font-weight: 800; margin-right: .38em; }
+.ink-notes .ink-tip b { color: rgb(var(--good)); }
+@media screen {
+  .reader .exam-line { margin-bottom: 1.5rem; }
+  .reader .reader-unit { border-top: 0; border-radius: .72rem; }
+  .reader .reader-unit h2 { margin: 0 -0.01rem; border-bottom: 2px solid rgb(var(--navy)); font-size: 1.95rem; }
+  .reader .reader-lesson { padding: 1.55rem 0 1.75rem; }
+  .reader .reader-lesson h3 { font-size: 1.6rem; gap: .75em; }
+  .reader .reader-lesson h3 span { border-right: 1px solid rgb(var(--line)); padding-right: .75em; }
+  @container exam (max-width: 54rem) {
+    .ink-spread { flex-direction: column; gap: 1.1em; }
+    .ink-demo, .ink-body { width: 100%; }
+    .ink-demo { padding: .95em; }
+    .reader .reader-lesson h3 { font-size: 1.29rem; gap: .5em; }
+    .reader .reader-lesson h3 span { padding-right: .5em; }
+    .reader .reader-tools { justify-content: flex-start; gap: .7em 1em; }
+    .reader .reader-tools .exam-jump { width: 100%; }
+    .reader .reader-unit h2 { font-size: 1.65rem; }
+    .ink-model .ink-fr { font-size: 1.17em; }
+  }
+  @container exam (max-width: 26rem) {
+    .ink-forms { font-size: .92em; }
+    .ink-forms td { font-weight: normal; }
+    .ink-forms td .ink-fr { font-weight: 500; }
+    .ink-forms :is(th,td) { padding-right: .26em; }
+    .ink-model { gap: .65em; }
+    .ink-model svg { width: 19%; }
+    .ink-demo { padding: .85em .75em; }
+    .ink-model .ink-fr { font-size: 1.1em; }
+  }
+}
+@media print {
+  .sg-glance { print-color-adjust: exact; -webkit-print-color-adjust: exact; font: 11pt/1.27 Arial,sans-serif; margin-top: 5pt; }
+  .ink-demo { padding: 7pt; width: 40%; }
+  .ink-spread { gap: 13pt; }
+  .ink-model .ink-fr { font-size: 1.08em; }
+  .ink-model + .ink-model, .ink-forms + .ink-model { margin-top: 5pt; padding-top: 5pt; }
+  .ink-topic + .ink-topic, .ink-notes { margin-top: 6pt; }
+  .ink-topic, .ink-model, .ink-notes, .ink-forms { break-inside: avoid; }
+  .ink-forms :is(th,td) { padding: 2pt 3pt 2pt 0; }
+}
 .sg.gl .sg-extra { margin-top: 1.1em; }
 .sg-extra > summary { color: rgb(var(--muted)); font-size: .9em; padding-bottom: 0; }
 .sg-extra[open] > summary { margin-bottom: .9em; }
@@ -675,10 +737,6 @@ body.printing .side { display: none; }
   .reader-unit h2 span { font-size: 11pt; }
   .reader-lesson { padding: 6pt 0; break-inside: avoid; }
   .reader-lesson h3 { font-size: 13pt; break-after: avoid; }
-  .reader-unit .sg-glance { margin: 3pt 0 0; font: 11pt/1.22 Arial, sans-serif; }
-  .reader-unit .sg-glance li { max-width: none; margin-top: 2.8pt; }
-  .reader-unit .sg-glance .sg-blue { font-weight: 400; }
-  .reader-unit .sg-glance .sg-takeaway { margin-left: -1em; }
   .reader { --ink: 25 39 59; --navy: 21 47 81; --gm: 25 74 147; --good: 17 104 94; --good-soft: 235 244 241; --surface: 255 255 255; --line: 184 201 211; color: rgb(var(--ink)); }
 }
 .sg-try { container: sheet / inline-size; border-radius: .6em; padding: 1.2em 1.35em; background: rgb(var(--gm) / .055); }
@@ -839,7 +897,6 @@ body.printing .side { display: none; }
   .reader-unit h2 { display: block; font-size: 1.7rem; }
   .reader-unit h2 span { display: block; margin-bottom: .65rem; }
   .reader-lesson h3 { font-size: 1.17rem; gap: .6em; }
-  .sg-glance li + li { margin-top: .7em; }
   .sg .sg-actions { gap: .25em .65em; }
   .exam-jump { width: 100%; font-size: 16px; }
   .exam-cover > svg { width: 39%; }
@@ -848,6 +905,35 @@ body.printing .side { display: none; }
   .exam-print { margin-left: auto; }
   .exam-cover > svg { display: none; }
   .exam-line h1 { font-size: 1.8rem; }
+}
+.card-page { container: cards / inline-size; }
+.card-setup { margin: 1.6rem 0 2.2rem; border: 1px solid rgb(var(--line)); border-top: .25rem solid rgb(var(--navy)); background: rgb(var(--surface)); padding: clamp(1rem, 3cqi, 2.1rem); border-radius: .7rem; }
+.card-menus { display: flex; flex-wrap: wrap; gap: 1rem; }
+.card-menus label { flex: 1 1 12rem; min-width: 0; font-weight: 800; font-size: .94rem; }
+.card-menus label:first-child { flex-grow: 2; }
+.card-menus select,.card-page input { background: rgb(var(--surface)); color: rgb(var(--navy)); font: 600 max(16px,1rem)/1.4 Manrope, sans-serif; width: 100%; margin-top: .4rem; text-overflow: ellipsis; padding: .6em; border: 1px solid rgb(var(--line)); border-radius: .45rem; }
+.card-page input { max-width: 24rem; }
+.card-counts { margin: 1.6rem 0; display: flex; gap: 1rem 1.6rem; align-items: center; flex-wrap: wrap; color: rgb(var(--muted)); }
+.card-counts b { font-size: 1.5rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink)); }
+.card-counts :nth-child(3) b,.card-state.missed { color: rgb(var(--bad)); }
+.card-counts :nth-child(4) b,.card-state.known { color: rgb(var(--good)); }
+.card-counts .sbar { flex: 1 1 10rem; }
+.card-info { color: rgb(var(--muted)); font-size: .94rem; margin-top: .9rem; }
+.card-list article { display: flex; gap: .5rem 1.4rem; align-items: baseline; padding: 1rem 0; border-bottom: 1px solid rgb(var(--line)); overflow-wrap: anywhere; }
+.card-list b { color: rgb(var(--gm)); font: bold 1.28rem Georgia,serif; }
+.card-list small { font-size: .93rem; color: rgb(var(--muted)); }
+.card-code,.card-state { font-weight: 750; font-size: .93rem; color: rgb(var(--muted)); }
+.card-code { min-width: 3rem; }
+.card-state { margin-left: auto; }
+.card-list .linkbtn { margin-top: 1rem; }
+@container cards (max-width: 38rem) {
+  .card-page .exam-line h1 { font-size: 2.2rem; }
+  .card-list article { gap: .65rem; }
+  .card-menus { gap: .75rem; }
+  .card-menus label { flex-basis: 100%; }
+  .card-counts { gap: .6rem; }
+  .card-counts span { width: 46%; }
+  .card-setup .btn { width: 100%; justify-content: center; }
 }
 </style>
 </head>
@@ -1128,20 +1214,20 @@ function Papers() {
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
-const PAGES = { home: Home, study: Study, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, flashcards: Flashcards, study: Study, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : current === 'flashcards' ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
   if (foot.dataset.key === key) return;
   foot.dataset.key = key;
-  foot.replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' words learned'), h('div.meter', null, h('i', { style: 'width:' + (l / ADJ.length) * 100 + '%' })),
+  foot.replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' adjectives & jobs learned'), h('div.meter', null, h('i', { style: 'width:' + (l / ADJ.length) * 100 + '%' })),
     h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons() || '');
 }
 function go(page, view) {
@@ -1290,7 +1376,7 @@ function QCard(q, onDone) {
   };
   if (q.flip) {
     // Quick check: think of it, show it, say if you knew it. A few seconds a word.
-    const ans = h('div', { hidden: true }, h('div.show.fr', { lang: 'fr', style: 'margin-top:0.2rem' }, q.answers[0], gEl(q.g)), h('p.note', { style: 'margin:0' }, q.why));
+    const ans = h('div', { hidden: true }, h('div.show.' + (q.lang === 'fr' ? 'fr' : 'en'), { lang: q.lang, style: 'margin-top:0.2rem' }, q.answers[0], q.lang === 'fr' ? gEl(q.g) : null), q.why ? h('p.note', { style: 'margin:.4em 0 0' }, q.why) : null);
     const judge = (ok) => { if (res || ans.hidden) return; res = { ok, per: [] }; record(q, ok); finish(); };
     const grade = h('div.row', { hidden: true, style: 'margin-top:1rem' },
       h('button.btn.primary', { type: 'button', onclick: () => judge(true) }, 'Knew it', kbd('→')),
@@ -1335,7 +1421,7 @@ function QCard(q, onDone) {
     setTimeout(() => inputs[0].focus(), 40);
   }
   el.append(...[
-    h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, byId[q.word] ? h('span.chip', null, 'Leçon ' + byId[q.word].lesson) : null),
+    h('div.chips', null, h('span.chip.accent', null, KIND[q.topic] || q.topic), q.again ? h('span.chip.warm', null, '↻ Again') : null, q.lesson || byId[q.word] ? h('span.chip', null, 'Leçon ' + (q.lesson || byId[q.word].lesson)) : null),
     h('div.show' + (q.showLang === 'fr' ? '.fr' : '.en'), { lang: q.showLang }, q.show, q.showLang === 'fr' ? gEl(q.g) : null),
     h('p.prompt', null, q.ask, q.sub ? h('span.muted', null, ' · ' + q.sub) : null),
     remindFor(q),
@@ -1427,8 +1513,8 @@ function Vocab() {
   }
   setTab(tab);
   return h('div', null,
-    h('h1', null, 'Vocab'),
-    h('p.lede', null, l + ' of ' + ADJ.length + ' words learned · ' + due.length + ' due now' + (due.length ? '' : ' · next review ' + when(nextDue())) + '. Learn new words in groups of 5, then review them when they’re due: the gaps grow as you remember them.'),
+    h('div.exam-line', null, h('h1', null, 'Vocab'), h('a.reader-open', {href:'#flashcards'}, icon('book'), 'Class flashcards · 1A–3B2',icon('arrow'))),
+    h('p.lede', null, l + ' of ' + ADJ.length + ' adjectives and jobs learned · ' + due.length + ' due now' + (due.length ? '' : ' · next review ' + when(nextDue())) + '. Learn new words in groups of 5, then review them when they’re due: the gaps grow as you remember them.'),
     tabs, body);
 }
 function LearnTab() {
@@ -1657,19 +1743,20 @@ const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/,
 // Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
 const SAME_EN = {};
 ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
-const L_FEM = ['informatique', 'architecture', 'économie', 'éducation physique', 'école']; // l' hides the gender
+const L_FEM = ['Italie', 'Allemagne', 'Angleterre', 'informatique', 'architecture', 'économie', 'éducation physique', 'école']; // l' hides the gender
 function nounForms(fr) {
+  if (fr === 'le lundi') return null;
   const m = fr.match(ART); if (!m) return null;
   const a = m[0].trim().toLowerCase().replace('’', "'"), bare = fr.slice(m[0].length);
   if (a === 'les' || a === 'des') return { g: 'les', bare, forms: ['les ' + bare, 'des ' + bare] };
   const g = a === 'le' || a === 'un' ? 'le' : a === 'la' || a === 'une' ? 'la' : L_FEM.includes(bare) ? 'la' : 'le';
-  const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare);
+  const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare) || /^(homme|histoire|heure|horloge|hôpital)\b/i.test(bare);
   // The user wants the gender actually learned: l' hides it, so a noun starting with a vowel needs un / une.
   return { g, bare, elide, forms: elide ? [(g === 'le' ? 'un ' : 'une ') + bare] : [g + ' ' + bare, (g === 'le' ? 'un ' : 'une ') + bare] };
 }
 const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
 // Gender label shown next to every noun (the user asked for it on all). Article-less nouns (days, months, jobs) are masculine.
-const PL_FEM = ['mathématiques', 'sciences politiques', 'lettres', 'langues étrangères', 'études supérieures'];
+const PL_FEM = ['structures', 'infos', 'mathématiques', 'sciences politiques', 'lettres', 'langues étrangères', 'études supérieures'];
 function gTag(fr, kind) {
   const n = nounForms(fr);
   if (n) return n.g === 'les' ? (PL_FEM.includes(n.bare) ? 'f. pl.' : 'm. pl.') : n.g === 'le' ? 'm.' : 'f.';
@@ -1706,8 +1793,9 @@ function articleSlip(fr, v) {
 }
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
-  const also = dir === 'en' ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? (nounForms(w.fr).elide ? 'In French, with un / une' : 'In French, with le / la') : 'In French', show: w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
+  const focused = cardContext[w.fr] || w.kind === 'adj';
+  const also = dir === 'en' && !focused ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? (nounForms(w.fr).elide ? 'In French, with un / une' : 'In French, with le / la') : 'In French', show: focused ? cardTranslation(w) : w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
     why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
@@ -1741,6 +1829,518 @@ const practiceSet = (pool) => { const missed = shuffle(pool.filter((w) => wstate
   }
   return shuffle(picked); };
 const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, flip ? 'Quick check' : 'Vocab check', false, undefined, ws, 'en', flip)); };
+/* The complete reading deck keeps the exam sampler, hidden words and SRS sets independent. */
+function collectTerms() {
+  const jobs = {"avocat": "un avocat", "médecin": "le médecin", "ingénieur": "un ingénieur", "architecte": "un architecte", "homme d'affaires": "un homme d'affaires", "coiffeur": "le coiffeur", "musicien": "le musicien", "journaliste": "le journaliste", "artiste": "un artiste", "athlète": "un athlète", "dentiste": "le dentiste"};
+  const extra = [
+    ["1B.2", "Personality adjectives", [
+      ["dépendant", "dependent"]
+    ]],
+    ["1B.2", "Synonyms and antonyms", [
+      ["crucial", "crucial"],
+      ["vulgaire", "vulgar", "crude"]
+    ]],
+    ["1B.2", "Countries", [
+      ["les États-Unis", "united states", "usa", "us", "america"],
+      ["l'Angleterre", "england"],
+      ["l'Allemagne", "germany"],
+      ["l'Italie", "italy"],
+      ["la Suisse", "switzerland"],
+      ["le Mexique", "mexico"],
+      ["le Japon", "japan"],
+      ["le Canada", "canada"],
+      ["le Québec", "quebec"],
+      ["le Sénégal", "senegal"]
+    ]],
+    ["2A", "School subjects", [
+      ["l'espagnol", "spanish"],
+      ["le chinois", "chinese"],
+      ["l'anglais", "english"]
+    ]],
+    ["2A", "School in France", [
+      ["être reçu", "to pass", "to pass the exam"],
+      ["le baccalauréat", "baccalaureate (full name)", "baccalaureate"],
+      ["la spécialisation", "specialization", "specialisation"]
+    ]],
+    ["3B", "Profession clues", [
+      ["la justice", "justice"],
+      ["les criminels", "criminals"],
+      ["les structures", "structures"],
+      ["les bâtiments", "buildings"],
+      ["les investissements", "investments"],
+      ["la guitare", "guitar"],
+      ["les infos", "news", "the news"],
+      ["le sport", "sport", "sports"]
+    ]],
+    ["3B", "Synonyms and antonyms", [
+      ["la chanson", "song"]
+    ]],
+    ["1A", "Introductions", [
+      ["Et vous, comment allez-vous ?", "And how are you (formal)?"],
+      ["tu", "you (one friend, subject)"],
+      ["vous", "you (polite or plural)"],
+      ["toi", "you (one friend, stressed)"],
+      ["te", "you (object before a verb)"],
+      ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"]
+    ]],
+    ["1A.2", "Counting", [
+      ["Il n'y a pas de", "there is no", "there are no"],
+      ["combien de", "how many"],
+      ["C'est un livre.", "It is a book."],
+      ["Ce sont des livres.", "They are books."],
+      ["la télévision", "television", "TV"],
+      ["un objet", "object"],
+      ["un numéro", "number"]
+    ]],
+    ["1B", "Articles", [
+      ["le", "the (masculine singular)"],
+      ["la", "the (feminine singular)"],
+      ["l'", "the (before a vowel or silent h)"],
+      ["les", "the (plural)"],
+      ["une", "one (feminine)", "a (feminine)"],
+      ["des", "some (plural)"]
+    ]],
+    ["1B.1", "Être", [
+      ["je suis", "I am"],
+      ["tu es", "you are (one friend)"],
+      ["il est", "he is"],
+      ["elle est", "she is"],
+      ["on est", "we are (informal with on)"],
+      ["nous sommes", "we are (with nous)"],
+      ["vous êtes", "you are (polite or plural)"],
+      ["ils sont", "they are (masculine or mixed)"],
+      ["elles sont", "they are (feminine)"],
+      ["c'est", "it is", "this is"],
+      ["ce sont", "these are", "those are"]
+    ]],
+    ["1B.2", "Adjectives", [
+      ["sympa", "nice (short form)", "nice", "friendly"]
+    ]],
+    ["2A", "Avoir", [
+      ["j'ai", "I have"],
+      ["tu as", "you have (one friend)"],
+      ["il a", "he has"],
+      ["elle a", "she has"],
+      ["on a", "we have (informal with on)"],
+      ["nous avons", "we have (with nous)"],
+      ["vous avez", "you have (polite or plural)"],
+      ["ils ont", "they have (masculine or mixed)"],
+      ["elles ont", "they have (feminine)"],
+      ["j'aime bien", "I like"],
+      ["je n'aime pas tellement", "I don't like very much"],
+      ["parce qu'il", "because he"]
+    ]],
+    ["2A.1", "Verb patterns", [
+      ["penser que", "to think that"],
+      ["oublier de", "to forget to"],
+      ["nous mangeons", "we eat"],
+      ["nous partageons", "we share"],
+      ["nous voyageons", "we travel"],
+      ["nous commençons", "we start"],
+      ["je parle", "I speak"],
+      ["tu parles", "you speak (one friend)"],
+      ["il parle", "he speaks"],
+      ["nous parlons", "we speak"],
+      ["vous parlez", "you speak (polite or plural)"],
+      ["ils parlent", "they speak (masculine or mixed)"],
+      ["un infinitif", "infinitive"],
+      ["toujours", "always"],
+      ["aussi", "also", "too"],
+      ["seulement", "only"]
+    ]],
+    ["2A.2", "Questions", [
+      ["est-ce que", "yes or no question starter"],
+      ["qu'est-ce que", "what (before a subject and verb)"],
+      ["y a-t-il", "is there", "are there"],
+      ["ne ... pas", "not (around a verb)"],
+      ["non", "no"],
+      ["une voyelle", "vowel"],
+      ["un trait d'union", "hyphen"],
+      ["la négation", "negation"]
+    ]],
+    ["IMP", "Commands", [
+      ["parle", "speak (one friend)"],
+      ["parlons", "let's speak"],
+      ["parlez", "speak (polite or plural)"],
+      ["sois", "be (one friend)"],
+      ["soyons", "let's be"],
+      ["soyez", "be (polite or plural)"],
+      ["aie", "have (one friend)"],
+      ["ayons", "let's have"],
+      ["ayez", "have (polite or plural)"],
+      ["ne mange pas", "don't eat (one friend)"]
+    ]],
+    ["2B", "Pointing and asking", [
+      ["ce", "this (masculine, consonant)"],
+      ["cet", "this (masculine, vowel or silent h)"],
+      ["cette", "this (feminine)"],
+      ["ces", "these", "those"],
+      ["quelle", "which (feminine singular)"],
+      ["quels", "which (masculine plural)"],
+      ["quelles", "which (feminine plural)"],
+      ["au", "to the (masculine singular)", "at the (masculine singular)"],
+      ["aux", "to the (plural)", "at the (plural)"],
+      ["du", "of the (masculine singular)", "from the (masculine singular)"],
+      ["le premier jour", "the first day"],
+      ["la semaine prochaine", "next week"]
+    ]],
+    ["2B.1", "Avoir expressions", [
+      ["De quoi as-tu besoin ?", "what do you need?"],
+      ["À qui parles-tu ?", "who are you talking to?"],
+      ["J'ai froid.", "I am cold", "I'm cold"],
+      ["J'ai faim.", "I am hungry", "I'm hungry"],
+      ["Je n'ai pas de chance.", "I'm unlucky", "I am unlucky"],
+      ["J'ai besoin d'étudier.", "I need to study"]
+    ]],
+    ["2B.2", "Time", [
+      ["Il est midi.", "It is noon", "it's noon"],
+      ["Il est minuit.", "It is midnight", "it's midnight"],
+      ["deux heures et demie", "2:30", "half past two"],
+      ["six heures moins le quart", "5:45", "quarter to six"],
+      ["seize heures quarante-quatre", "16:44", "4:44 pm"],
+      ["la minute", "minute"]
+    ]],
+    ["3A", "Possessives", [
+      ["mon", "my (masculine or before a vowel sound)"],
+      ["ma", "my (feminine, consonant)"],
+      ["mes", "my (plural)"],
+      ["ton", "your (one friend, masculine or before a vowel sound)"],
+      ["ta", "your (one friend, feminine, consonant)"],
+      ["tes", "your (one friend, plural things)"],
+      ["son", "his or her (masculine or before a vowel sound)"],
+      ["sa", "his or her (feminine, consonant)"],
+      ["ses", "his or her (plural)"],
+      ["notre", "our (one thing)"],
+      ["nos", "our (plural)"],
+      ["votre", "your (polite or group, one thing)"],
+      ["vos", "your (polite or group, plural things)"],
+      ["leur", "their (one thing)"],
+      ["leurs", "their (plural)"]
+    ]],
+    ["3A.1", "Descriptions", [
+      ["bel", "beautiful (masculine before a vowel sound)"],
+      ["nouvel", "new (masculine before a vowel sound)"],
+      ["vieil", "old (masculine before a vowel sound)"],
+      ["un arbre", "tree"],
+      ["la maison", "house"],
+      ["la voiture", "car"],
+      ["le mois dernier", "last month"],
+      ["le dernier mois", "the final month"]
+    ]],
+    ["3B", "Professions", [
+      ["une travailleuse", "worker (female)", "worker"]
+    ]],
+    ["3B2", "Prepositions and pronouns", [
+      ["en", "in (time taken or a country like France)"],
+      ["moi", "me (stressed)", "me"],
+      ["lui", "him (stressed)", "him"],
+      ["elle", "her (stressed)", "her", "she"],
+      ["nous", "us (stressed)", "us", "we"],
+      ["eux", "them (masculine or mixed)", "them"],
+      ["elles", "them (feminine)", "them", "they"],
+      ["chez moi", "at my house", "at my place"],
+      ["chez lui", "at his house", "at his place"],
+      ["sans elle", "without her"],
+      ["avec eux", "with them (masculine or mixed)"],
+      ["en face d'eux", "opposite them", "facing them"],
+      ["à côté de toi", "next to you (one friend)"],
+      ["une préposition", "preposition"],
+      ["un pronom", "pronoun"]
+    ]],
+    ["1A", "Classroom French", [
+      ["le prénom", "first name"],
+      ["le mot", "word"],
+      ["une question", "question"],
+      ["la réponse", "answer", "response"],
+      ["la phrase", "sentence"],
+      ["une erreur", "error", "mistake"],
+      ["la faute", "mistake (as in correct the mistake)", "mistake", "error"],
+      ["le vocabulaire", "vocabulary"],
+      ["la leçon", "lesson"]
+    ]],
+    ["1B", "Grammar words", [
+      ["un article", "article"],
+      ["le singulier", "singular"],
+      ["le pluriel", "plural"],
+      ["le masculin", "masculine"],
+      ["le féminin", "feminine"],
+      ["une chose", "thing"]
+    ]],
+    ["1B.1", "Subject pronouns", [
+      ["je", "I"],
+      ["il", "he", "it (masculine)"],
+      ["on", "one (subject)", "we", "one"],
+      ["ils", "they (masculine or mixed)", "they"],
+      ["le verbe", "verb"],
+      ["le sujet", "subject of a verb", "subject"]
+    ]],
+    ["1B.2", "Describing words", [
+      ["un adjectif", "adjective"],
+      ["la nationalité", "nationality"],
+      ["un synonyme", "synonym"],
+      ["un antonyme", "antonym", "opposite"]
+    ]],
+    ["IMP", "Test directions", [
+      ["corrigez", "correct (command to the class)"],
+      ["utilisez", "use (command to the class)"],
+      ["écrivez", "write (command to the class)"],
+      ["traduisez", "translate (command to the class)"],
+      ["complétez", "complete (command to the class)"],
+      ["un ordre", "order", "command"]
+    ]],
+    ["3A", "Family", [
+      ["la famille", "family"],
+      ["le petit-enfant", "grandchild"]
+    ]]
+  ];
+  const cards = new Map();
+  const add = (w) => {
+    const key = w.fr.toLowerCase().replace(/[’]/g, "'").replace(/[?!. ]+$/g, '');
+    if (!cards.has(key)) cards.set(key, w);
+  };
+  WORDS.forEach(add);
+  PHRASES.forEach((group) => group.words.forEach(add));
+  for (const a of ADJ) {
+    const job = a.group === 'job';
+    const sec = ['nat', 'cog'].includes(a.group) ? '1B.2' :
+      ['bon','mauvais'].includes(a.id) ? '2B.1' : a.lesson === '3A1' ? '3A.1' : '3B';
+    add({id:a.id, sec, fr: job ? jobs[a.id] || 'un ' + a.f[0] : a.f[0], en: a.id === 'travailleur' ? ['worker'] : a.id === "homme d'affaires" ? ['businessman', 'business person'] : a.en,
+      forms:a.f, topic:GROUPS[a.group], kind:job ? 'noun' : 'adj'});
+  }
+  add({id:'v:travailleur', sec:'3B', fr:'travailleur', en:['hardworking','hard-working'], kind:'adj', topic:'Personality adjectives'});
+  for (const [sec,topic,rows] of extra) {
+    for (const [fr,...en] of rows) add({id:'v:' + fr, fr, en, sec, topic,
+      kind:['dépendant','crucial','vulgaire'].includes(fr) ? 'adj' :
+        ART.test(fr) && !["l'",'le premier jour','la semaine prochaine','le mois dernier','le dernier mois'].includes(fr) ? 'noun' : 'phrase'});
+  }
+  for (const n of [...Array.from({length:101}, (_,i) => i),101,200,201,300,303,680,1000,1300,1381,1000000]) {
+    const fr = frNum(n);
+    add({id:'count:' + n, sec:n <= 60 ? '1A.2':'3B1', fr, en:[String(n)], kind:'number', topic:'Numbers'});
+  }
+  const lessons = SECTIONS.map((x) => x.id);
+  return [...cards.values()].sort((a,b) => lessons.indexOf(a.sec) - lessons.indexOf(b.sec));
+}
+const classCards = collectTerms();
+// A prompt must distinguish identical English translations on the handouts.
+const cardContext = {
+  'Ça va?':'casual, two words', 'Comment ça va?':'casual, three words',
+  'Comment vas-tu?':'one friend', 'Comment allez-vous?':'polite or group',
+  'Et toi?':'one friend', 'Et vous?':'polite or group', 'De rien':'two words',
+  "Il n'y a pas de quoi":'six words', "Je t'en prie":'one friend', 'Je vous en prie':'polite or group',
+  "S'il te plaît":'one friend', "S'il vous plaît":'polite or group',
+  'Excuse-moi':'one friend', 'Excusez-moi':'polite or group',
+  "Comment t'appelles-tu?":'one friend', 'Comment vous appelez-vous?':'polite or group',
+  'Je te présente':'one friend', 'Je vous présente':'polite or group',
+  'le copain':'male pal', 'la copine':'female pal', 'un ami':'male, starts with a vowel', 'une amie':'female, starts with a vowel',
+  'un enseignant':'male, from the verb to teach', 'une enseignante':'female, from the verb to teach',
+  'le professeur':'the classroom title', 'le mari':'everyday word', 'un époux':'formal word',
+  'le français':'language', "l'espagnol":'language', "l'anglais":'language', 'le chinois':'language',
+  'que':'before inversion', 'quoi':'after a preposition', 'quel':'masculine singular, before a noun',
+  'oui':'answering a positive question', 'si':'contradicting a negative question',
+  'le matin':'time of day', 'la matinée':'whole morning', 'le soir':'time of day', 'la soirée':'evening event',
+  'le jour':'calendar unit', 'une journée':'whole day', 'un an':'counting years', 'une année':'duration or description',
+  'tard':'time of day', 'tôt':'time of day', 'en retard':'for an event', 'en avance':'for an event',
+  'en face de':'opposite, facing', 'devant':'directly ahead of', 'le lundi':'repeated each week',
+  'Il y a combien de...?':'full question starter', 'combien de':'two words',
+  'gros':'bulky, masculine', 'grand':'tall, masculine', 'brave':'same spelling as English',
+  'courageux':'synonym of brave, masculine', 'favori':'masculine, starts with f', 'préféré':'masculine, starts with p',
+  'ennuyant':'ends in -ant', 'ennuyeux':'ends in -eux',
+  'un':'number', 'je':'subject pronoun', "un homme d'affaires":'male', "une femme d'affaires":'female',
+  'fier':'masculine singular', 'une histoire':'school subject or story'
+};
+const cardNoun = (w) => w.kind === 'noun' ? nounForms(w.fr) : null;
+const cardGender = (w) => w.kind === 'noun' ? gTag(w.fr, w.kind) : '';
+const cardHint = (w) => cardContext[w.fr] || (w.kind === 'adj' ? 'masculine singular' : '');
+const cardTranslation = (w) => {
+  const detail = cardHint(w) || (cardNoun(w) && ['student','singer','cousin','neighbor','cat','dog','lawyer','engineer','hairdresser','musician','worker'].includes(w.en[0]) ? (cardGender(w) === 'm.' ? 'male' : 'female') : '');
+  return w.en[0] + (detail ? ' (' + detail + ')' : '');
+};
+const cardAnswers = (w) => {
+  const n = cardNoun(w);
+  // A school subject or country needs the definite article on the card.
+  if (!n || w.topic === 'Countries' || (w.topic === 'School subjects' && w.fr !== 'une histoire')) return [w.fr];
+  if (n.elide) return [...new Set([w.fr, ...n.forms, "l'" + n.bare])];
+  return [...new Set([w.fr, ...n.forms])];
+};
+const cardDefinition = (w) => {
+  const note = [cardGender(w), cardHint(w)].filter(Boolean).join(', ');
+  const meaning = w.en.join(' / ');
+  return meaning + (note ? ' (' + note + ')' : '');
+};
+const quizletRows = (words) => words.map((w) => w.fr + '\t' + cardDefinition(w)).join('\n') + '\n';
+// Recognition never clears a missed French spelling.
+const cardId = (w, reverse) => reverse ? 'read:' + w.id : w.id;
+// Keep the explanation on the answer side. The cue on the front specifies the situation.
+const cardExamples = {
+  "Comment t'appelles-tu?":'Je m’appelle Léa. Double the l and keep the final s in the question.',
+  'Comment vous appelez-vous?':'Use one l in appelez. Both occurrences of vous belong here.',
+  'Comment allez-vous?':'Je vais bien, merci. Et vous ?',
+  'Comment vas-tu?':'Je vais bien, merci. Et toi ?',
+  'Bonne journée':'Wish someone a good day. If you’ll see them tomorrow, say À demain.',
+  'À demain':'Au revoir, à demain !  ·  Goodbye, see you tomorrow!',
+  'il y a':'Il y a trois ordinateurs.  ·  There are three computers.',
+  'combien de':'Combien d’élèves ?  ·  How many students?',
+  'un ordinateur':'Il n’y a pas d’ordinateur.  ·  There isn’t a computer.',
+  'le sac à dos':'Mon sac à dos est sous la chaise.  ·  My backpack is under the chair.',
+  'la bibliothèque':'J’étudie à la bibliothèque.  ·  I study at the library.',
+  'la librairie':'J’achète un livre à la librairie.  ·  I buy a book at the bookstore.',
+  'la personne':'Même un homme est une personne.  ·  Even a man is a person.',
+  'le bureau':'un bureau → deux bureaux',
+  'un animal':'un animal → des animaux',
+  'être':'Je suis, tu es, il est, nous sommes, vous êtes, ils sont.',
+  "c'est":'C’est ma sœur. Elle est drôle.  ·  She’s my sister. She’s funny.',
+  'ce sont':'Ce sont des amis.  ·  They’re friends.',
+  'avoir':'J’ai, tu as, il a, nous avons, vous avez, ils ont.',
+  'on est':'On est au café.  ·  We’re at the café.',
+  'le français':'J’étudie le français. Je parle français.',
+  'les mathématiques':'J’aime les mathématiques. Keep the plural article.',
+  'parce que':'Je l’aime parce qu’il est drôle.  ·  I like him because he’s funny.',
+  'aimer':'J’aime le dessin. J’aime dessiner.',
+  'chercher':'Je cherche mon livre.  ·  I’m looking for my book.',
+  'écouter':'J’écoute le professeur.  ·  I listen to the teacher.',
+  'regarder':'Je regarde le tableau.  ·  I look at the board.',
+  'retrouver':'Je retrouve mes amis.  ·  I meet up with my friends.',
+  'oublier':'J’oublie de travailler.  ·  I forget to work.',
+  'commencer':'Je commence. → Nous commençons.',
+  'manger':'Je mange. → Nous mangeons.',
+  'voyager':'Je voyage. → Nous voyageons.',
+  'partager':'Je partage. → Nous partageons.',
+  'si':'Tu ne manges pas ?  →  Si, je mange !',
+  'oui':'Tu manges ?  →  Oui, je mange.',
+  'que':'Que manges-tu ?  ·  What are you eating?',
+  'quoi':'De quoi as-tu peur ?  ·  What are you afraid of?',
+  'quel':'Quel jour sommes-nous ?  ·  What day is it?',
+  'moi non plus':'Je n’aime pas ça. → Moi non plus.  ·  Me neither.',
+  'ce':'ce livre  ·  this book', 'cet':'cet ami  ·  this friend',
+  'cette':'cette année  ·  this year', 'ces':'ces livres  ·  these books',
+  'lundi':'J’ai un examen lundi.  ·  I have an exam on Monday.',
+  'le lundi':'Je travaille le lundi.  ·  I work on Mondays.',
+  'avoir besoin de':'J’ai besoin d’étudier.  ·  I need to study.',
+  'avoir envie de':'J’ai envie de manger.  ·  I feel like eating.',
+  'avoir peur de':'J’ai peur des chiens.  ·  I’m afraid of dogs.',
+  'avoir de la chance':'Je n’ai pas de chance.  ·  I’m unlucky.',
+  'bon':'C’est un bon élève.  ·  He’s a good student.',
+  'bien':'Je travaille bien.  ·  I work well.',
+  'en retard':'Je suis en retard pour le cours.  ·  I’m late for class.',
+  'tard':'Il est tard.  ·  It’s late.',
+  'en avance':'Tu es en avance.  ·  You’re early.',
+  'tôt':'Il est tôt.  ·  It’s early.',
+  'moins le quart':'Il est six heures moins le quart.  ·  It’s 5:45.',
+  'mon':'mon amie → ma vieille amie', 'sa':'sa mère  ·  his or her mother',
+  'leur':'leur chien → leurs chiens  ·  their dog → their dogs',
+  'le demi-frère':'un demi-frère → des demi-frères',
+  'le beau-frère':'un beau-frère → des beaux-frères',
+  'beau':'un beau livre → un bel homme',
+  'vieux':'un vieux sac → un vieil oiseau',
+  'nouveau':'un nouvel ami → de nouveaux amis',
+  'marron':'des chaises marron  ·  brown chairs',
+  'châtain':'les cheveux châtains  ·  brown hair',
+  'un avocat':'Il est avocat. → C’est un avocat patient.',
+  'le médecin':'Your class handout uses un médecin. With a bare job, say Elle est médecin.',
+  'près de':'près du lycée  ·  near the high school',
+  'à côté de':'à côté des fenêtres  ·  next to the windows',
+  'devant':'devant la classe  ·  in front of the class',
+  'avant':'avant le cours  ·  before class',
+  'derrière':'derrière la maison  ·  behind the house',
+  'après':'après le cours  ·  after class',
+  'chez':'chez moi  ·  at my house',
+  'lui':'Lui et moi, nous sommes amis.  ·  He and I are friends.',
+  'eux':'en face d’eux  ·  facing them', 'elles':'loin d’elles  ·  far from them'
+};
+function cardQuestion(w, reverse, flip) {
+  const noun = cardNoun(w), g = cardGender(w);
+  const fr = cardAnswers(w);
+  const en = [...new Set(w.en.flatMap((s) => [s, s.replace(/\s*\(.+?\)\??$/, '')]).filter(Boolean))];
+  if (w.kind === 'number') en.push(Number(w.en[0]).toLocaleString('en-US'));
+  const forms = w.forms ? 'Singular ' + w.forms.slice(0,2).join(' / ') + '  ·  Plural ' + w.forms.slice(2).join(' / ') : '';
+  const related = w.en.slice(1).filter((s) => !w.en[0].startsWith(s + ' ('));
+  const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
+  const example = cardExamples[w.fr] || (w.kind === 'number' && +w.en[0] >= 20 ? window.FR.whyNum(+w.en[0]) : '');
+  const ask = reverse ? 'What does it mean?' : noun ? (fr.length === 1 && /^(le |la |les |l')/.test(w.fr) ? 'Give the French with its definite article' : 'Give the French with its article') : 'Give the French';
+  const answers = reverse ? en : fr;
+  return {
+    word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
+    show:reverse ? w.fr : cardTranslation(w), showLang:reverse ? 'fr' : 'en', lang:reverse ? 'en' : 'fr',
+    answers, hint:'Starts with “' + answers[0].slice(0,2) + '…”',
+    why:[flip ? example || extraMeaning : example || w.fr + '  ·  ' + cardDefinition(w), forms].filter(Boolean).join('  —  '),
+    slip:!reverse && noun && fr.length > 1 ? (v) => articleSlip(w.fr, v) : null
+  };
+}
+function Flashcards() {
+  const reviewIn = {'3B2':['toi','vous','avec','sans','dans','sous'], '2B.1':['qui','quoi','avoir'], '2B':['que','quoi',"qu'est-ce que"], '3B1':['soixante']};
+  const words = classCards.filter((w) => !isHidden(w.id));
+  const menu = (label, options, key) => {
+    const el = h('select', { 'aria-label':label }, options.map(([value,title]) => h('option', {value},title)));
+    const saved = store.get(key,'');
+    if (options.some(([id]) => saved === id)) el.value = saved;
+    el.onchange = () => { store.set(key, el.value); paint(); };
+    return el;
+  };
+  const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
+    ...SECTIONS.map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
+  const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
+  const selection = menu('Focus', [['mix','Missed + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
+  const search = h('input', {type:'search', placeholder:'Find a term in either language', 'aria-label':'Find a term', oninput:paint});
+  const tallyBox = h('div.card-counts', {'aria-live':'polite'}), actions = h('div.row');
+  const catalogue = h('div.card-list'), info = h('div.card-info');
+  const exportAll = h('a.reader-pdf', {download:'French-1A-3B2.txt', href:'data:text/plain;charset=utf-8,' + encodeURIComponent(quizletRows(classCards))}, icon('book'), 'Quizlet import · ' + classCards.length);
+  function paint() {
+    const reverse = direction.value === 'fr', query = flat(search.value.trim()).replace(/œ/g,'oe');
+    const pool = words.filter((w) => (scope.value === 'all' || scope.value === w.sec || scope.value === 'u' + SEC[w.sec].unit ||
+      Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope.value) && terms.includes(w.fr)))
+      && (!query || flat([w.fr,...w.en,...(w.forms || [])].join(' ')).replace(/œ/g,'oe').includes(query)));
+    const state = (w) => wstate({id:cardId(w,reverse)});
+    const byState = (name) => pool.filter((w) => state(w) === name);
+    const missed = byState('missed'), fresh = byState('new'), known = byState('known');
+    const target = selection.value;
+    const selected = ['mix','all'].includes(target) ? pool : byState(target);
+    const stats = {known:known.length,missed:missed.length,new:fresh.length,all:pool.length};
+    const counts = [[pool.length,'in set'], [fresh.length,'unseen'],[missed.length,'missed'],[known.length,'known']];
+    tallyBox.replaceChildren(...counts.map(([n,label]) => h('span', null, h('b', null,String(n)), ' ' + label)), ...(pool.length ? [sbar(stats)] : []));
+    const round = (flip, items) => {
+      const queue = items.slice();
+      go('flashcards', Run({ title:flip ? 'Flashcards' : 'Written review', total:queue.length, again:true,
+        next:() => queue.length ? cardQuestion(queue.shift(),reverse,flip) : null,
+        summary:(log) => {
+          const misses = new Set(log.filter((r) => !r.ok).map((r) => r.q.word));
+          const retry = items.filter((w) => misses.has(cardId(w,reverse)));
+          return retry.length ? h('div.row',null,h('button.btn', { type:'button', onclick:() => round(false, shuffle(retry)) },
+            'Type the ' + retry.length + ' missed')) : null;
+        }
+      }));
+    };
+    const n = Math.min(20, selected.length);
+    const batch = () => {
+      if (target !== 'mix') return shuffle(selected).slice(0,n);
+      const m = shuffle(missed), f = shuffle(fresh);
+      return shuffle([...m.slice(0,10),...f,...m.slice(10),...shuffle(known)].slice(0,n));
+    };
+    actions.replaceChildren(...(n ? [
+      h('button.btn.primary',{type:'button',onclick:() => round(true,batch())}, 'Flip ' + n + (n===1?' card':' cards'), icon('arrow')),
+      h('button.btn',{type:'button',onclick:() => round(false,batch())},reverse?'Type the English':'Type the French')
+    ] : [h('p',null,pool.length ? 'No ' + (target === 'new' ? 'unseen' : 'missed') + ' terms here. Change Focus to shuffle all.' : 'No matches in this lesson.')]));
+    info.textContent = n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
+      'Misses come back after a few cards. Get them right in a fresh round to mark them known.') : '';
+    let limit = 20;
+    const list = () => {
+      catalogue.replaceChildren(...selected.slice(0,limit).map((w) =>
+        h('article',null, h('span.card-code', {title:SEC[w.sec].title}, w.sec), h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),
+          h('div',null,cardDefinition(w)), w.forms ? h('small',{lang:'fr'},[...new Set(w.forms)].join(' · ')) : null),
+          h('span.card-state.' + state(w),null,state(w) === 'new' ? 'unseen' : state(w)))));
+      if (selected.length>limit) catalogue.append(h('button.linkbtn',{type:'button',onclick:()=>{limit+=20;list();}},'Show more terms ↓'));
+    };
+    list();
+  }
+  paint();
+  return h('div.card-page',null,
+    h('header.exam-line', null, h('div', null,h('a.reader-back',{href:'#vocab'},'← Vocab'),h('h1',null,'Class flashcards')), exportAll),
+    h('section.card-setup',null,h('div.card-menus', null, [scope,direction,selection].map((el)=>h('label',null,el.getAttribute('aria-label'),el))),
+      tallyBox, actions, info),
+    h('div.exam-line',null,h('h2',null,'Browse terms'),search),
+    words.length < classCards.length ? h('p.note',null,'Removed words stay out of practice. The export includes the full class list.') : null,
+    catalogue);
+}
+
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   if (scope !== 'all' && !SEC[scope]) scope = 'all';
@@ -1757,7 +2357,7 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Every word from your notes, Unité 1 to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender; un / une before a vowel, since l’ hides it), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Core vocabulary, 1A to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender; un / une before a vowel, since l’ hides it), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('p.note', { style: 'margin:0.4rem 0 0' }, h('b', null, 'Quick check: '), 'see the English, say the French in your head, Space to see it, then → knew it or ← didn’t. A few seconds a word: use it to find what you don’t know. Then type the missed ones in “Practise”, that’s where you learn them.'),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
@@ -1786,123 +2386,222 @@ function CheckTab() {
 const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'place', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
 function Study(print, reading = false) {
-  // Short rules for review. All original notes stay in the lesson reference.
+  // Each lesson has one worked example (or forms table) and short, named topics.
+  // Tildes mark inline French. Brackets mark just the letters that change.
   const highlights = {
-    '1A': { title: "Greetings and polite phrases", rows: [
-      "*Choose tu or vous.* Use ~tu~ for one friend or family member. Use ~vous~ for a teacher or a group.",
-      "*“What’s your name?”* Friend → ~Comment t’appelles-tu ?~  Teacher → ~Comment vous appelez-vous ?~",
-      "*“My name is…”* ~Je m’appelle…~  Two l’s in ~m’appelle~ and ~t’appelles~. One in ~appelez~.",
-      "*“How are you?”* ~Comment vas-tu ?~ or ~Comment allez-vous ?~  Reply → ~Je vais bien.~",
-      "*Polite requests.* ~Puis-je~ + infinitive → ~Puis-je aller aux toilettes ?~  Reply to ~Merci~ with ~De rien~.",
-      "!~À demain~ = see you tomorrow.  ~Bonne journée~ = have a good day."
-    ] },
-    '1A.2': { title: "Numbers 0–60 and counting objects", rows: [
-      "*21, 31, 41, 51* take ~et un~ (m.) or ~et une~ (f.) → ~trente et une étudiantes~. Compare ~trente-quatre~.",
-      "*There is / are.* ~Il y a~ + number + noun. The number replaces the article → ~Il y a onze étudiants ici.~",
-      "*How many?* ~Il y a combien de~ + plural noun. Before a vowel → ~Il y a combien d’ordinateurs ?~",
-      "*Negative.* After ~pas~, ~un / une / des~ become ~de / d’~ → ~Il n’y a pas d’objets.~"
-    ] },
-    '1B': { title: "Articles, gender and plurals", rows: [
-      "*The* → ~le~ (m.), ~la~ (f.), ~l’~ before a vowel or silent h, ~les~ (plural).",
-      "*A / some* → ~un~ (m.), ~une~ (f.), ~des~ (plural). A number replaces ~des~ → ~des amis → trois amis~.",
-      "*Learn the article with the noun.* ~le sac à dos~, ~la bibliothèque~, ~l’horloge~ (f.), ~le problème~.",
-      "*People.* Usually add ~e~ for feminine, ~s~ for plural → ~étudiantes~. Mixed groups use masculine plural.",
-      "*Exceptions.* ~acteur → actrice~ · ~chanteur → chanteuse~ · ~bureau → bureaux~ · ~animal → animaux~"
-    ] },
-    '1B.1': { title: "Être, c’est, il est and il y a", rows: [
-      "*Être* → ~je suis · tu es · il / elle / on est · nous sommes · vous êtes · ils / elles sont~",
-      "*Identify.* ~C’est / Ce sont~ + article or possessive + noun → ~C’est ma sœur. Ce sont des amis.~",
-      "*Describe.* ~Il / Elle est~ + adjective, location or job alone → ~Elle est petite. Il est chanteur.~",
-      "*Existence.* ~Il y a~ means “there is” or “there are” → ~Il y a trois livres sur le bureau.~",
-      "!No article in ~Je suis professeur.~ Add a description → ~C’est un professeur patient.~"
-    ] },
-    '1B.2': { title: "Adjective agreement and nationalities", rows: [
-      "*Feminine.* Final ~-e~ stays. After a consonant or ~-é~, usually add ~e~. Double the n in ~-ien → -ienne~.",
-      "*Plural.* Add ~-s~ → ~canadien → canadienne → canadiennes~. Masculine final ~-s~ stays. ~amical → amicaux~.",
-      "*Position.* Usually after the noun → ~un étudiant intéressant~. Nationality adjectives are lowercase."
-    ] },
-    '2A': { title: "School subjects, avoir and opinions", rows: [
-      "*Avoir* → ~j’ai · tu as · il / elle / on a · nous avons · vous avez · ils / elles ont~",
-      "*Study* with an article → ~J’étudie le français.~  *Speak* without one → ~Je parle anglais.~",
-      "*Opinion.* After ~c’est~, use masculine singular → ~c’est amusant~.  ~parce que + il → parce qu’il~."
-    ] },
-    '2A.1': { title: "Present tense of -er verbs", rows: [
-      "*Drop -er.* ~parler → parl-~. Add ~je -e · tu -es · il / elle / on -e · nous -ons · vous -ez · ils / elles -ent~.",
-      "*Sound.* ~je parle, tu parles, il parle, ils parlent~ sound alike. Before a vowel or silent h → ~j’habite~.",
-      "*Nous spelling.* Keep the e in ~manger → mangeons~. Change c to ç in ~commencer → commençons~.",
-      "*Two verbs.* After ~aimer, adorer, détester~ keep the next verb in the infinitive → ~Il déteste travailler.~",
-      "*No extra preposition* after ~chercher, écouter, regarder, retrouver~ → ~Je retrouve des amis.~"
-    ] },
-    '2A.2': { title: "Negation and questions", rows: [
-      "*Negative.* ~ne / n’~ + conjugated verb + ~pas~.  ~un / une / des → de / d’~ → ~Je n’ai pas d’amis.~",
-      "*Three ways to ask.* ~Tu manges ?~  /  ~Est-ce que tu manges ?~  /  ~Manges-tu ?~  Use one method.",
-      "*Inversion.* Keep the noun. Use verb–pronoun. Link vowels with ~-t-~ → ~Le professeur parle-t-il ?~",
-      "!Contradict a negative with ~Si !~  To agree (“me neither”), use ~Moi non plus~."
-    ] },
-    'IMP': { title: "The imperative", rows: [
-      "*Commands.* Drop the subject. For ~-er~, only ~tu~ loses ~-s~ → ~Donne ! Donnons ! Donnez !~",
-      "*Compare* ~Téléphone !~ (command) and ~Téléphones-tu ?~ (question). Negative → ~Ne mange pas !~",
-      "*Irregular forms.* ~être → sois, soyons, soyez~  ·  ~avoir → aie, ayons, ayez~"
-    ] },
-    '2B': { title: "Days, demonstratives and contractions", rows: [
-      "*Once* → ~lundi~.  *Every Monday* → ~le lundi~.  ~le dernier cours~  ·  ~la semaine prochaine~",
-      "*This / these.* ~ce~ (m.), ~cet~ (m. before a vowel or silent h), ~cette~ (f.), ~ces~ (plural) → ~cet après-midi~.",
-      "*Which?* Match gender and number → ~quel / quelle / quels / quelles~.  ~Quelles notes ?~",
-      "*Contract.* ~à + le → au~ · ~à + les → aux~ · ~de + le → du~ · ~de + les → des~. Keep ~à la, à l’, de la, de l’~."
-    ] },
-    '2B.1': { title: "Expressions with avoir", rows: [
-      "*Age and feelings.* ~J’ai 14 ans.~  ~J’ai froid.~  ~Ils ont soif.~  *Need* → ~avoir besoin de~ + noun or infinitive.",
-      "*Before a vowel* → ~J’ai besoin d’étudier.~  Keep the preposition in questions → ~De quoi as-tu besoin ?~",
-      "*Adjective or adverb?* ~un bon étudiant~ describes a noun. ~Je travaille bien~ describes the action."
-    ] },
-    '2B.2': { title: "Telling time", rows: [
-      "*Start with* ~Il est~ + hour + ~heure(s)~.  2:15 → ~deux heures et quart~.  2:30 → ~deux heures et demie~.",
-      "*Count back from the next hour.* 5:45 → ~six heures moins le quart~.  2:40 → ~trois heures moins vingt~.",
-      "*24-hour time.* 16 h 44 → ~seize heures quarante-quatre~. Skip ~quart, demie, moins~ and time of day.",
-      "!~Il est tard.~ = It’s late.  ~Je suis en retard.~ = I’m late.  ~Je suis en avance.~ = I’m early."
-    ] },
-    '3A': { title: "Family and possessive adjectives", rows: [
-      "*Match the noun.* ~son frère~ = his or her brother. ~sa sœur~ = his or her sister. Plural → ~ses cousins~.",
-      "*Before a vowel or silent h,* use ~mon, ton, son~ even for feminine nouns → ~mon amie, ton école~.",
-      "*Plural possessions.* ~notre → nos~ · ~votre → vos~ · ~leur → leurs~.  ~Ce sont nos grands-parents.~",
-      "*Ownership.* Put the thing first, then ~de~ + owner → ~le livre de Paul~ or ~le chien du voisin~.",
-      "!~beau-père~ = stepfather or father-in-law. ~demi-frère~ = half-brother. ~aîné~ and ~cadet~ follow the noun."
-    ] },
-    '3A.1': { title: "Adjective placement and appearance", rows: [
-      "*Before the noun* → ~beau, bon, grand, gros, jeune, joli, long, mauvais, nouveau, petit, vieux, premier, dernier~. Most others go after it.",
-      "*Masculine singular + vowel or silent h* → ~un bel homme · un nouvel ami · un vieil oiseau~.",
-      "*Adjective before a plural noun.* ~des → de~ in ~de nouveaux amis~. Compare ~des amis sympathiques~.",
-      "*Two adjectives on the same side* take ~et~ → ~un jeune et beau chien~. Position can change meaning → ~le dernier mois~ (the final month) or ~le mois dernier~ (last month).",
-      "!Brown hair → ~les cheveux châtains~. Brown chairs → ~les chaises marron~. Keep ~marron~ unchanged."
-    ] },
-    '3B': { title: "Professions and personality", rows: [
-      "*Job alone* → ~Il est avocat.~  *Job with a description* → ~C’est un avocat intellectuel.~",
-      "*Feminine.* ~-eux → -euse~ · ~-if → -ive~ · ~fou → folle~ · ~doux → douce~ · ~fier → fière~.",
-      "*Same job title, different ending.* ~Le dentiste est courageux. → La dentiste est courageuse.~",
-      "*Synonym* → ~brave = courageux~.  *Antonym* → ~fort ≠ faible~. Match gender and number."
-    ] },
-    '3B1': { title: "Numbers 60 to 1,000,000", rows: [
-      "*Tens.* 70 = ~soixante-dix~ · 80 = ~quatre-vingts~ · 90 = ~quatre-vingt-dix~",
-      "*Use et* in 21, 31, 41, 51, 61, 71 → ~soixante et onze~. Skip it in 81, 91, 101 and 201 → ~quatre-vingt-un~.",
-      "*Add -s if multiplied and final.* ~quatre-vingts → quatre-vingt-deux~ · ~trois cents → trois cent trois~.",
-      "*Large numbers.* ~mille~ stays the same. Whole millions take ~de~ → ~deux millions de journalistes~.",
-      "!680 → ~six cent quatre-vingts~. Another number follows ~cent~, but ~vingt~ ends the number."
-    ] },
-    '3B2': { title: "Place and pronouns after prepositions", rows: [
-      "*Place* → ~devant / derrière~ (in front of / behind).  *Time* → ~avant / après~ (before / after).",
-      "*Left / right.* ~à gauche de~ = left of. ~à droite de~ = right of.  ~de + le → du · de + les → des~.",
-      "*After a preposition* → ~moi, toi, lui, elle, nous, vous, eux, elles~.  ~avec Paul et Anne → avec eux~.",
-      "*Location.* ~chez moi~ = at my house. ~dans la classe~ = physically inside the classroom."
-    ] }
+    "1A": {
+      title: "Greetings & introductions",
+      caption: "What’s your name?",
+      models: [["One friend or relative", "Comment [t’]appelle[s]-[tu] ?", "Salut ! Je m’appelle Léa.", "friend"], ["A teacher or a group", "Comment [vous] appelez-[vous] ?", "Je m’appelle Mme Roy.", "teacher"]],
+      forms: [],
+      topics: [["Who are you talking to?", "Use ~tu~ with friends and family. Switch ~te / toi~ to ~vous~ for a teacher, an unfamiliar adult or several people.", ["Et [toi] ? → Et [vous] ?  ·  S’il [te] plaît → S’il [vous] plaît"]], ["How are you?", ["Comment vas-tu ? → Comment allez-vous ?"], "~Salut~ and ~Ça va ?~ are casual. Reply ~Je vais bien~ (I’m fine) or ~Comme ci, comme ça~ (so-so)."], ["Ask politely", "~Puis-je~ + infinitive asks permission. Answer ~Merci~ with ~De rien~.", ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"]]],
+      notes: [["warn", "Spelling", "Two l’s in ~je m’appe[ll]e~ and ~tu t’appe[ll]es~, one in ~vous vous appe[l]ez~."], ["tip", "Goodbyes", "~À demain~ means see you tomorrow. ~Bonne journée~ means have a good day."]]
+    },
+    "1A.2": {
+      title: "Counting objects from 0 to 60",
+      caption: "How many computers?",
+      models: [["Ask", "Il y a combien [d’]ordinateurs ?"], ["Count", "Il y a [trois] ordinateurs.", "Three computers."], ["None", "Il n’y a [pas d’]ordinateurs.", "There aren’t any computers."]],
+      forms: [],
+      topics: [["There is or there are", "Use ~il y a~ with ~un / une / des~ or replace the article with a number.", ["Il y a [des] livres. → Il y a [deux] livres."], "~Combien de~ takes a plural count noun. After ~pas~, use ~de~ too. Both become ~d’~ before a vowel or silent h."], ["When does one change?", "Use ~et~ in 21, 31, 41 and 51. Match ~un / une~ to the noun. Hyphenate other compounds like ~trente-quatre~.", ["vingt et [un] étudiants → vingt et [une] étudiantes"]]],
+      notes: [["warn", "Who or what?", "~Qui est-ce ?~ → ~C’est Léa.~  ·  ~Qu’est-ce que c’est ?~ → ~C’est un stylo.~"], ["tip", "Remember", "Write ~zéro~ with an accent. ~Il y a~ works for one object or many."]]
+    },
+    "1B": {
+      title: "Articles, gender & plurals",
+      caption: "Which article belongs here?",
+      models: [["Before a vowel or silent h", "une horloge → [l’]horloge", "The clock is still feminine."], ["With a number", "des amis → [trois] amis"]],
+      forms: [["Forms", "Masculine", "Feminine", "Plural"], ["a / some", "un", "une", "des"], ["the", "le", "la", "les"]],
+      topics: [["Learn the noun with its article", "Keep the article for a general statement, even if English drops it.", ["J’aime [les] livres.", "I like books."], "~Le sac à dos~ and ~le problème~ are masculine. ~La bibliothèque~ (library) and ~la librairie~ (bookstore) are feminine."], ["Change the ending", "Usually add ~-e~ for feminine, ~-s~ for plural. Mixed groups take masculine plural.", ["étudiant → étudiant[e] → étudiant[es]"], ["acteur → act[rice]  ·  chanteur → chant[euse]"], ["un bureau → des bureau[x]  ·  un animal → des anim[aux]"]]],
+      notes: [["warn", "Fixed gender", "~Une personne~ stays feminine even for a man. Your sheet uses ~un professeur~ and ~une professeur~."]]
+    },
+    "1B.1": {
+      title: "Être, c’est or il y a ?",
+      caption: "Être  ·  to be",
+      models: [["One person, two ways", "Il est chanteur.", "He’s a singer."], ["With an article", "C’est [un] chanteur."], ["With a description", "C’est [un] chanteur célèbre.", "He’s a famous singer."]],
+      forms: [["Singular", "Plural"], ["je [suis]", "nous [sommes]"], ["tu [es]", "vous [êtes]"], ["il / elle / on [est]", "ils / elles [sont]"]],
+      topics: [["Identify someone", "Use ~c’est~ for one and ~ce sont~ for several before an article or possessive. A name stands alone.", ["C’est Léa.  ·  C’est [ma] sœur.  ·  Ce sont [des] amis."]], ["Describe or locate", "~Il / elle est~ takes an adjective, a place or a bare job. Use ~il~ or ~elle~ for “it” to match the noun.", ["La classe ? [Elle] est grande.  ·  Il est au café."], "~On~ takes ~est~ even when it means “we”. A mixed group takes ~ils~.", ["On [est] au lycée. → Nous [sommes] au lycée.", "We’re at school."]], ["Name a job", "For a plain job after ~je / tu / nous / vous~, skip the article. In the third person you can also identify the person with ~c’est~ or ~ce sont~.", ["Je suis professeur.  ·  Elles sont actrices. → Ce sont des actrices."]]],
+      notes: [["warn", "With an adjective", "For a third-person job plus a description, use ~c’est un / une~ or ~ce sont des~."], ["tip", "Existence", "~Il y a trois livres sur le bureau.~ There are three books on the desk."]]
+    },
+    "1B.2": {
+      title: "Adjective agreement & nationality",
+      caption: "One adjective, four endings",
+      models: [["One student", "Elle est canadienne."], ["Two students", "Elles sont canadiennes."], ["A mixed group", "Ils sont canadiens."]],
+      forms: [["Forms", "Masculine", "Feminine"], ["Sing.", "canadien", "canadi[enne]"], ["Pl.", "canadien[s]", "canadi[ennes]"]],
+      topics: [["Make it feminine first", "Keep a final ~-e~. Add ~e~ after most consonants or accented ~-é~. Double the n in ~-ien~.", ["russe → russe  ·  occupé → occupé[e]  ·  italien → itali[enne]"]], ["Then check the number", "Add ~-s~ unless it’s already there. Use masculine plural for a mixed group.", ["anglais → anglais  ·  anglaise → anglaise[s]"], ["amical → amic[aux]  ·  amicale → amicale[s]"]], ["Place it after the noun", "Nationality adjectives stay lowercase. Match the noun you’re describing.", ["un étudiant [français]  ·  des étudiantes [françaises]"]]],
+      notes: [["warn", "Whose gender?", "~Je suis de nationalité canadienne.~ The word ~nationalité~ is feminine whoever is speaking."], ["tip", "Word pairs", "Same meaning  ~honnête = sincère~. Opposites  ~généreux ≠ égoïste~."]]
+    },
+    "2A": {
+      title: "School subjects & opinions",
+      caption: "Avoir  ·  to have",
+      models: [["Studying a language", "J’étudie [le] français.", "I study French."], ["Speaking it", "Je parle français.", "I speak French."]],
+      forms: [["Singular", "Plural"], ["j’[ai]", "nous [avons]"], ["tu [as]", "vous [avez]"], ["il / elle / on [a]", "ils / elles [ont]"]],
+      topics: [["Which article?", "Most subjects on the sheet are feminine, like ~la chimie~. Languages, ~l’art~ and ~le droit~ are masculine. ~Les mathématiques~ is plural.", ["J’aime [les] maths.  ·  J’étudie [la] physique."]], ["Give a reason", "Write language names in lowercase. ~J’aime bien~ means “I like”. ~Je n’aime pas tellement~ means “I don’t like very much”. Use ~parce que~ to explain why.", ["J’aime bien la chimie parce que c’est [amusant].", "I like chemistry because it’s fun."], ["J’aime ce cours parce [qu’il] est utile.", "I like this class because it’s useful."]], ["When the article disappears", "Use ~de / d’~ alone after ~beaucoup~ or to name the subject of ~un cours~.", ["J’ai un cours [d’]art et beaucoup [de] devoirs."]]],
+      notes: [["warn", "Agreement", "~La chimie est amusant[e].~ When commenting on the activity with ~c’est~, use masculine singular."]]
+    },
+    "2A.1": {
+      title: "Regular -er verbs in the present",
+      caption: "Parler → parl- + ending",
+      models: [["Same sound, different spelling", "parle · parles · parlent", "The endings are silent here."], ["The two nous patterns", "Nous mang[e]ons.", "We eat."], [" ", "Nous commen[ç]ons.", "We start."]],
+      forms: [["Singular", "Plural"], ["je parl[e]", "nous parl[ons]"], ["tu parl[es]", "vous parl[ez]"], ["il / elle / on parl[e]", "ils / elles parl[ent]"]],
+      topics: [["Drop -er and add the ending", "Before a vowel or silent h, ~je~ becomes ~j’~. A time word can give the present a future meaning.", ["[J’]habite ici.  ·  Je retrouve mes amis demain."]], ["A noun or another verb?", "After ~aimer, aimer mieux, adorer~ or ~détester~, use an article with a general noun. Leave a second verb in the infinitive.", ["J’aime [le dessin]. → J’aime [dessiner].", "I like drawing. → I like to draw."]], ["Which verbs need a link?", "~Chercher, écouter, regarder, retrouver~ take objects directly. ~Oublier de~ takes an infinitive and ~penser que~ introduces a clause.", ["J’écoute la radio.  ·  Elle cherche un livre."], ["J’oublie [de] parler.  ·  Je pense [qu’]il travaille."]]],
+      notes: [["warn", "Soft sounds", "Keep ~e~ in ~mangeons, partageons, voyageons~. Write ~ç~ in ~commençons~."], ["tip", "Exam phrases", "~Passer un examen~ means take a test. ~Poser une question~ means ask a question. ~Demander~ means ask for. Use ~visiter~ for a place."]]
+    },
+    "2A.2": {
+      title: "Negatives & questions",
+      caption: "Are you eating?",
+      models: [["Raise your voice", "Tu manges ?"], ["Keep the statement in order", "[Est-ce que] tu manges ?"], ["Invert with a hyphen", "[Manges-tu] ?"], ["Ask the negative", "[Ne] manges-tu [pas] ?", "Aren’t you eating?"], ["Contradict it", "[Si], je mange !", "Yes, I am!"]],
+      forms: [],
+      topics: [["Wrap the conjugated verb", "Put ~ne~ (or ~n’~ before a vowel or silent h) and ~pas~ around the conjugated verb. Leave any infinitive outside.", ["Il aime étudier. → Il [n’]aime [pas] étudier."], "~Un / une / des~ usually become ~de / d’~. Keep definite articles and keep the article after ~être~.", ["Je n’ai pas [d’]amis.  ·  Ce n’est pas [un] problème."], ["Je n’aime pas [les] maths."]], ["Pick one question pattern", "Keep statement order after ~est-ce que~. Use ~est-ce qu’~ before a vowel. With ~je~, use this pattern in class except for ~Puis-je… ?~", ["Est-ce [qu’]elle arrive ?  ·  Tu viens, n’est-ce pas ?"]], ["Invert the pronoun", "Keep a noun subject and repeat it as a pronoun. Add ~-t-~ between a vowel ending and ~il / elle / on~.", ["Le professeur parle[-t-il] ?  ·  Les élèves parlent[-ils] ?"], ["Il y a → [Y a-t-il]… ?  ·  C’est → [Est-ce]… ?"]]],
+      notes: [["warn", "Negative inversion", "Wrap the entire verb and pronoun. ~Ne parles-tu pas ?~ means “Don’t you speak?”"], ["tip", "Agreeing", "~Je n’aime pas ça.~ → ~Moi non plus.~ I don’t like that. → Me neither."]]
+    },
+    "IMP": {
+      title: "Giving commands",
+      caption: "From a question to an order",
+      models: [["Ask one friend", "Téléphone[s]-tu ?", "Are you calling?"], ["Tell them to call", "Téléphone !", "Call!"], ["Tell them to stop", "[Ne] téléphone [pas] !", "Don’t call!"]],
+      forms: [["Verb", "Friend", "Let’s", "Group"], ["parler", "parle", "parlons", "parlez"], ["être", "sois", "soyons", "soyez"], ["avoir", "aie", "ayons", "ayez"]],
+      topics: [["Choose the person, drop the subject", "Use the ~tu~ form for one friend, ~nous~ to include yourself and ~vous~ for a group or a polite request.", ["Mange ! → Mange[ons] ! → Mange[ez] !", "Eat! → Let’s eat! → Eat, everyone!"]], ["Check the ending", "For a regular ~-er~ command to one friend, drop the final ~-s~. Questions and ordinary statements still need it.", ["Tu regarde[s]. → Regarde !", "You’re watching. → Look!"]], ["Make it negative", "Surround the command with ~ne … pas~. Use ~pas de / d’~ with an indefinite object.", ["Ne [soyons] pas en retard !", "Let’s not be late!"], ["N’[ayez] pas de livres sur le bureau !", "Don’t have any books on the desk!"]]],
+      notes: [["warn", "Irregular forms", "~Sois patient !~ means “Be patient!”  ·  ~Aie confiance !~ means “Have confidence!”"]]
+    },
+    "2B": {
+      title: "Days, demonstratives & questions",
+      caption: "Four ways to ask “what”",
+      models: [["Inversion", "[Que] lis-tu ?", "What are you reading?"], ["Statement order", "[Qu’est-ce que] tu lis ?"], ["Before a noun", "[Quelles] notes as-tu ?", "What grades do you have?"], ["After a preposition", "De [quoi] parles-tu ?", "What are you talking about?"]],
+      forms: [],
+      topics: [["One day or every week?", "The week starts on Monday. ~Lundi~ means on Monday, ~le lundi~ means every Monday. Count ~trois ans~, but say ~cette année~. Compare ~ce matin / ce soir~ with a whole ~matinée~ or an evening event, ~une soirée~.", ["Je travaille lundi. → Je travaille [le] lundi.", "I work this Monday. → I work every Monday."], ["le [premier] jour  ·  le [dernier] cours  ·  la semaine [prochaine]"]], ["Look at the noun", "Use ~ce~ for masculine, ~cet~ before a masculine vowel or silent h, ~cette~ for feminine and ~ces~ for all plurals. Match ~quel~ to gender and number too.", ["ce livre  ·  cet ami  ·  cette amie  ·  ces amis"], ["[quel] jour  ·  [quelle] heure  ·  [quels] cours  ·  [quelles] notes"]], ["Contract à and de", ["à + le → [au]  ·  à + les → [aux]"], ["de + le → [du]  ·  de + les → [des]"]]],
+      notes: [["warn", "Keep la and l’", "~Je parle au professeur, à la classe et à l’élève.~ Also keep ~de la~ and ~de l’~."]]
+    },
+    "2B.1": {
+      title: "Expressions with avoir",
+      caption: "Keep the preposition",
+      models: [["Start with a need", "J’ai besoin [de] mon livre.", "I need my book."], ["Ask about a thing", "[De quoi] as-tu besoin ?", "What do you need?"], ["Ask about a person", "[À qui] parles-tu ?", "Who are you talking to?"], ["Keep statement order", "À qui [est-ce que] tu parles ?"]],
+      forms: [],
+      topics: [["Use avoir for age and feelings", ["Quel âge as-tu ? → J’ai quinze [ans]."], "~J’ai~ + ~faim, soif, chaud, froid, sommeil~ expresses a feeling. Use ~avoir raison / tort~ for being right or wrong."], ["Add de before a noun or infinitive", "Use ~de / d’~ after ~avoir besoin~ (need), ~envie~ (feel like), ~peur~ (fear) or ~honte~ (shame).", ["J’ai envie [de] sortir.  ·  J’ai besoin [d’]étudier.", "I feel like going out. · I need to study."]], ["Describe the person or the action", "~Bon / mauvais~ describe nouns. ~Bien / mal~ describe how you do something.", ["Un [bon] élève travaille [bien].  ·  J’ai [de] bonnes notes."]]],
+      notes: [["warn", "In the negative", "~Je n’ai pas [de] chance.~ Compare ~Je n’ai pas raison.~ Hear the z in ~ils ont~ and the s in ~ils sont~."]]
+    },
+    "2B.2": {
+      title: "Telling time",
+      caption: "Three ways to say 5:45",
+      models: [["Minutes past five", "Il est cinq heures [quarante-cinq].", "", "clock"], ["Count back from six", "Il est six heures [moins quinze]."], ["Use a quarter", "Il est six heures [moins le quart]."]],
+      forms: [],
+      topics: [["What time is it?", "~Quelle heure est-il ?~ → ~Il est~ + hour + ~heure(s)~ + minutes. Use ~midi~ at noon, ~minuit~ at midnight. Add ~du matin, de l’après-midi~ or ~du soir~ if needed.", ["une heure [et quart]  ·  deux heures [et demie]"], ["deux heures quarante = trois heures [moins vingt]"]], ["Read a 24-hour schedule", "Use numbers only with ~heure(s)~. Skip ~quart, demie, moins~ and time of day.", ["16 h 44 → seize heures quarante-quatre  ·  21 h → vingt et [une] heures"]], ["At what time?", "~À quelle heure arrives-tu ?~ → ~J’arrive à huit heures pile.~ (At eight sharp.) ~Vers~ means around and ~presque~ means almost."]],
+      notes: [["warn", "Late for class?", "~Il est tard.~ It’s late.  ·  ~Je suis en retard.~ I’m late. For early use ~tôt~ or ~en avance~."], ["tip", "Pronunciation", "~Il est onze heures.~ Keep the t in ~est~ silent before the number."]]
+    },
+    "3A": {
+      title: "Family & possession",
+      caption: "Match the thing owned",
+      models: [["One owner, two relatives", "[Son] frère et [sa] sœur.", "His or her brother and sister."], ["One or more possessions", "[leur] chat → [leurs] chats", "Their cat → their cats."]],
+      forms: [["Owner", "Masc.", "Fem.", "Plural"], ["my", "mon", "ma", "mes"], ["your (tu)", "ton", "ta", "tes"], ["his / her", "son", "sa", "ses"], ["our", "notre", "notre", "nos"], ["your (vous)", "votre", "votre", "vos"], ["their", "leur", "leur", "leurs"]],
+      topics: [["Check the very next sound", "Use ~mon, ton, son~ even with a feminine noun before a vowel or silent h. An adjective in between can change the choice.", ["[ton] amie → [ta] vieille amie  ·  [son] histoire"]], ["Put the owner second", "Replace English ’s with ~de~. Identify family using ~c’est~ or ~ce sont~. Switch perspective when you answer.", ["la sœur [de] Léa  ·  le chien [du] voisin"], ["Ce sont [tes] cousins ? → Oui, ce sont [mes] cousins."]], ["Check both halves of a family word", "~Beau-père~ can mean stepfather or father-in-law. ~Demi-~ means half and stays unchanged in the plural.", ["beau[x]-frère[s]  ·  belle[s]-sœur[s]  ·  demi-frère[s]"], ["grand[s]-parents  ·  petit[s]-enfants  ·  demi-sœur[s]"]]],
+      notes: [["warn", "Class spelling", "Your handout uses ~grand-mères~. Keep the hyphen in ~petits-enfants~ (grandchildren)."], ["tip", "Older or younger", "~mon frère aîné~ → ~ma sœur aînée~  ·  ~cadet~ → ~cadette~. Both follow the noun."]]
+    },
+    "3A.1": {
+      title: "Where adjectives go",
+      caption: "Before a vowel or silent h",
+      models: [["Masculine singular", "un [bel] homme · un [nouvel] ami · un [vieil] oiseau"], ["Hair and appearance", "Elle est [rousse].", "She’s a redhead."], ["Same meaning", "Elle a les cheveux [roux].", "She has red hair."]],
+      forms: [["Usual", "Masc. + vowel", "Feminine"], ["beau", "bel", "belle"], ["nouveau", "nouvel", "nouvelle"], ["vieux", "vieil", "vieille"]],
+      topics: [["Learn the 11 that usually go first", "~Beau, bon, grand, gros, jeune, joli, long, mauvais, nouveau, petit, vieux.~ Also watch ~premier~ and ~dernier~. Most others follow the noun.", ["une [nouvelle] histoire [française]", "a new French story"]], ["Join two on the same side with et", ["un jeune [et] beau chien  ·  un oiseau laid [et] vert"], "Before a plural adjective, the indefinite article ~des~ usually becomes ~de~. Keep ~des~ if the noun comes first.", ["[de] nouveaux amis ↔ [des] amis sympathiques"]], ["Check what you’re describing", "~Petit~ describes a short person, ~court~ a short object. For hair, match plural ~cheveux~. Brown ~marron~ stays unchanged.", ["les cheveux châtain[s]  ·  des chaises [marron]"]]],
+      notes: [["warn", "Position changes meaning", "~le dernier mois~ means the final month. ~Le mois dernier~ means last month."], ["tip", "Other forms", "~beau → beaux~  ·  ~bon → bonne~  ·  ~gros → grosse~  ·  ~long → longue~  ·  ~vieux → vieilles~ (f. pl.)"]]
+    },
+    "3B": {
+      title: "Professions & personality",
+      caption: "Change gender and use a synonym",
+      models: [["Start with the sentence", "Le dentiste est brave."], ["Keep the same meaning", "[La] dentiste est courage[use].", "The dentist is brave."], ["Make it plural", "[Les] dentistes sont courage[uses]."]],
+      forms: [],
+      topics: [["Name the profession", "~Elle est avocate.~ Add a description → ~C’est une avocate brillante.~ The title ~dentiste~ stays the same. Your sheet uses ~un médecin~.", ["musici[enne]  ·  coiff[euse]  ·  ingénieur[e]  ·  femme d’affaires"]], ["Match the adjective", ["Il est sportif. → Elle est sport[ive]."], ["-eux → -euse  ·  -if → -ive  ·  veuf → veuve  ·  génial → géniaux"], ["gentil → gentille  ·  cruel → cruelle  ·  secret → secrète"], ["fou → folle  ·  doux → douce  ·  fier → fière"], ["inquiet → inquiète  ·  paresseux → paresseuse"]], ["Read the clue", "~Les bâtiments~ point to ~un architecte~, ~les cheveux~ to ~un coiffeur~ and ~la justice~ to ~un avocat~."]],
+      notes: [["warn", "Synonym or opposite?", "~Brave = courageux.~ For an opposite, change the meaning too. ~Elles sont fortes~ → ~Elles sont faibles.~"], ["tip", "Other endings", "~favori → favorite~. Keep ~drôle, triste, rapide~ unchanged in the feminine."]]
+    },
+    "3B1": {
+      title: "Numbers to one million",
+      caption: "Where does the s go?",
+      models: [["300 → 303", "trois cent[s] → trois cent trois"], ["80 → 82", "quatre-vingt[s] → quatre-vingt-deux"], ["680 = 600 + 80", "six cent quatre-vingt[s]", "Only vingt ends the number."], ["1,300 → 1,381", "mille trois cent[s] → mille trois cent quatre-vingt-un"]],
+      forms: [],
+      topics: [["Build tens from parts", "70 = ~soixante-dix~, 80 = ~quatre-vingts~, 90 = ~quatre-vingt-dix~. Use ~et~ in 21, 31, 41, 51, 61, 71. Skip it in 81, 91, 101, 201.", ["soixante [et] onze  ·  quatre-vingt-[une] filles  ·  deux cent un"]], ["Check the last number", "~Cent~ and ~vingt~ take ~s~ when multiplied and final. Write 100 and 1,000 as ~cent~ and ~mille~ alone. ~Mille~ never changes."], ["Is it a whole million?", ["deux millions [d’]étudiants → deux millions [six] étudiants"], "~Million~ takes a plural. Use ~de / d’~ for exactly 2,000,000 students. Drop it for 2,000,006."]],
+      notes: [["warn", "Class hyphens", "Link parts under 100 except around ~et~. Compare ~vingt-deux~, ~cent deux~ and ~quarante et un~."], ["tip", "Arithmetic", "~Deux fois trois font six.~ Two times three equals six. Also use ~plus~, ~moins~ and ~divisé par~."]]
+    },
+    "3B2": {
+      title: "Place & stressed pronouns",
+      caption: "Where is the book?",
+      models: [["On the desk", "Le livre est [sur] le bureau.", "", "desk"], ["Next to the bag", "Il est à côté [du] sac.", "de + le → du"], ["Near the windows", "Il est près [des] fenêtres.", "de + les → des"]],
+      forms: [],
+      topics: [["Place or time?", "Spell ~devant~ without a final e. ~Devant / derrière~ mean in front of / behind. ~Avant / après~ mean before / after. Use ~dans~ for inside and ~en~ for a country like France or time taken.", ["devant la classe  ·  avant le cours  ·  dans la classe  ·  en dix minutes"]], ["After a preposition", "~Moi, toi, lui, elle, nous, vous, eux, elles.~ Use ~eux~ for masculine or mixed groups and ~elles~ for all female. ~Chez~ + person means at their place.", ["chez [moi]  ·  sans [lui]  ·  en face [d’eux]  ·  loin [d’elles]"], ["Le sac est [sous] la table.", "The bag is under the table."]], ["Two subjects or emphasis", ["[Lui et moi], nous sommes amis.", "He and I are friends."], ["[Moi], j’ai raison.", "As for me, I’m right."]]],
+      notes: [["warn", "Directions", "~à gauche de~ (left of) and ~à droite de~ (right of) keep ~de la / de l’~.  ~À droite de l’école.~"]]
+    }
+  };
+  const vignette = (name) => {
+    const node = (tag, attrs) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
+      return el;
+    };
+    const svg = node('svg', { viewBox: '0 0 100 100', 'aria-hidden': true, fill: 'none',
+      stroke: '#172c59', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const circle = (cx, cy, r, fill, stroke = '#172c59') => svg.append(node('circle', { cx, cy, r, fill, stroke }));
+    const path = (d, fill = 'none', width = 2.2, stroke = '#172c59') =>
+      svg.append(node('path', { d, fill, stroke, 'stroke-width': width }));
+    const navy = '#1e3563', paper = '#fffaf0', gold = '#ffd06b', teal = '#61c2ab', red = '#f78470';
+    if (name === 'clock') {
+      circle(50, 50, 46, teal);
+      circle(50, 50, 40, paper);
+      path('M50 50H12A38 38 0 0 1 50 12Z', '#ffe08c', 0);
+      for (let k = 0; k < 12; k++) {
+        const a = Math.PI * k / 6, c = Math.cos(a), s = Math.sin(a);
+        path('M' + (50+36*c) + ' ' + (50+36*s) + 'l' + (-4*c) + ' ' + (-4*s), 'none', k % 3 ? 1.5 : 3);
+      }
+      path('M50 50L53 73', 'none', 5);
+      path('M50 50H21', 'none', 3.5, '#af3345');
+      circle(50, 50, 3, red);
+    } else if (name === 'desk') {
+      circle(50, 51, 45, '#ffebbb', 'none');
+      path('M10 52H90V60H10ZM16 60V89H21L24 60M76 60L79 89H84V60', gold);
+      path('M58 32V24Q66 13 73 24V32M49 52V38Q49 26 63 26H73Q85 26 85 40V52Z', teal);
+      path('M57 51V44Q57 41 60 41H73Q77 41 77 45V51M63 33h7');
+      path('M42 52H18Q11 47 18 42H42V52Z', red);
+      path('M42 45H19Q16 47 19 49H42', paper, 1.5);
+    } else {
+      const teacher = name === 'teacher', skin = teacher ? '#f6c89f' : '#de9a69';
+      circle(50, 50, 46, teacher ? '#ffe3a1' : '#bce4d7', 'none');
+      if (teacher) circle(61, 18, 12, navy);
+      path('M17 83Q20 65 43 63H58Q80 65 83 83Q49 109 17 83Z', teacher ? teal : red);
+      if (teacher) path('M37 64L49 88L64 64L54 61H44Z', paper);
+      else path('M25 72L36 90M75 72L64 90M33 68Q49 88 67 68', 'none', 3, paper);
+      path('M43 55V66Q50 75 57 66V55', skin);
+      path('M29 40Q21 36 24 46L31 50Q35 64 50 64T69 50Q79 49 76 40L71 39Q73 16 51 17T29 40Z', skin);
+      path(teacher ? 'M29 40Q23 13 49 14Q74 11 72 40Q64 38 58 24Q48 37 29 40Z' :
+        'M29 41Q16 35 23 25Q18 15 33 15Q38 3 52 13Q69 6 69 20Q83 23 72 40L62 29Q52 36 41 29Q39 36 30 33Z', navy);
+      if (teacher) {
+        circle(40, 44, 8, '#fffaf086'); circle(60, 44, 8, '#fffaf086');
+        path('M48 43Q50 41 52 43M28 40L32 42M68 42L73 39');
+      }
+      circle(40, 44, 1.8, navy, 'none'); circle(60, 44, 1.8, navy, 'none');
+      path('M45 54Q50 59 55 54M49 46L48 49H51', 'none', 1.7);
+    }
+    return svg;
   };
   const noteList = (x) => {
-    const chunks = (s) => s.split(/(\*[^*]+\*|~[^~]+~)/g).map((t) =>
-      t.startsWith('*') ? h('strong', null, t.slice(1, -1)) :
-      t.startsWith('~') ? h('span.sg-blue', { lang: 'fr' }, t.slice(1, -1)) : t);
-    const notes = highlights[x.id]?.rows;
-    if (!notes) return h('p.key-idea', null, x.remember);
-    return h('ul.sg-glance', null, notes.map((s) =>
-      h(s.startsWith('!') ? 'li.sg-takeaway' : 'li', null, chunks(s.replace(/^!/, '')))));
+    const sheet = highlights[x.id];
+    if (!sheet) return null;
+    const french = (s) => h('span.ink-fr', { lang: 'fr' }, s.replace(/ (?=[?!])/g, '\u00a0').split(/\[([^\]]+)\]/g).map((part, i) =>
+      i % 2 ? h('mark', null, part) : part));
+    const text = (s) => s.split(/~([^~]+)~/g).map((part, i) => i % 2 ? french(part) : part);
+    const { caption, models, forms, topics, notes } = sheet;
+    const figure = h('figure.ink-demo', null, h('figcaption', null, caption),
+      forms.length ? h('table.ink-forms', { 'aria-label': caption },
+        h('thead', null, h('tr', null, forms[0].map((label) => h('th', {scope:'col'}, label)))),
+        h('tbody', null, forms.slice(1).map((row) => h('tr', null, row.map((s,i) =>
+          i === 0 && forms[0].length > 2 ? h('th', {scope:'row'}, s) : h('td', null, french(s))))))) : null,
+      models.map(([label, fr, gloss, art]) => h('div.ink-model' + (art ? '.ink-' + art : ''), null,
+        art ? vignette(art) : null,
+        h('div', null, label.trim() ? h('small', null, label) : null, french(fr),
+          gloss ? h('span.ink-gloss', { lang: art && art !== 'clock' && art !== 'desk' ? 'fr' : 'en' }, gloss) : null))));
+    const body = h('div.ink-body', null, topics.map(([title, ...lines]) =>
+      h('section.ink-topic', null, h('h4', null, title), lines.map((line) => {
+        if (!Array.isArray(line)) return h('p', null, text(line));
+        const [fr, gloss] = line;
+        return h('p.ink-eg', null, french(fr), gloss ? h('span.ink-gloss', null, gloss) : null);
+      }))));
+    return h('div.sg-glance', null,
+      h('div.ink-spread', null, figure, body),
+      h('div.ink-notes', null, notes.map(([type, cue, s]) =>
+        h('p.ink-' + type, null, h('b', null, cue), ' ', text(s)))));
   };
   const unitTitles = ['Introductions, numbers & agreement', 'Verbs, questions & time', 'Family, descriptions, numbers & place'];
   const jumpTo = (list) => h('select.exam-jump', { 'aria-label': 'Jump to lesson', onchange: (e) => {
@@ -1916,7 +2615,8 @@ function Study(print, reading = false) {
     h('header.exam-line', null, h('div', null,
       h('a.reader-back', { href: '#study' }, '← Mid-year exam'), h('h1', null, 'French I study guide')),
       h('div.reader-tools', null, jumpTo(SECTIONS),
-        h('a.reader-pdf', { href: 'guides/Quick-review.pdf?v=rules', target: '_blank', rel: 'noopener' }, icon('book'), 'PDF · 3 pages'))),
+        h('a.reader-open', {href:'#flashcards'}, icon('open'), 'Vocab'),
+        h('a.reader-pdf', { href: 'guides/Lesson-guide.pdf?v=atlas', target: '_blank', rel: 'noopener' }, icon('book'), 'PDF · 8 pages'))),
     unitTitles.map((title, k) => h('section.reader-unit', null,
       h('h2', null, h('span', null, 'Unité ' + (k + 1)), title),
       SECTIONS.filter((x) => x.unit === k + 1).map((x) =>
@@ -2327,7 +3027,8 @@ function Study(print, reading = false) {
       }))),
   };
   const pdfs = [
-    ['Study guide · key rules', '3 pages', 'guides/Quick-review.pdf?v=rules'],
+    ['Illustrated study guide', '8 pages', 'guides/Lesson-guide.pdf?v=atlas'],
+    ['Quick review', '3 pages', 'guides/Quick-review.pdf?v=rules'],
     ['Fillable practice sheet', '4 pages', 'guides/French-I-study-guide.pdf'],
     ['Full workbook & keys', '20 pages', 'guides/Study-guide.pdf']
   ];
@@ -2357,7 +3058,7 @@ function Study(print, reading = false) {
             h('span.step-text', null, h('b', null, s.title), h('span', null, s.hint)),
             h('span.step-val', null, s.got + ' / ' + s.need),
             s === next ? h('span.exam-go', null, s.got ? 'Resume' : 'Start', icon('arrow')) : icon('arrow'))))),
-        h('div.exam-extras', null, more('Check your vocab', () => { store.set('vtab', 'check'); store.set('vscope', 'all'); go('vocab'); }),
+        h('div.exam-extras', null, more('Class flashcards', () => go('flashcards')),
           more('Extra mixed drill', drillIt(MIXED, 'Mixed mid-year drill', 20)))),
       h('aside.exam-library', null,
         h('div.exam-cover', null, skyline(),
@@ -2365,7 +3066,7 @@ function Study(print, reading = false) {
           h('p', null, 'Key rules and examples', h('br'), 'All 17 lessons in order'),
           h('button', { type: 'button', onclick: () => go('study-guide') }, 'Read the guide', icon('arrow'))),
         h('h2', null, 'Print or save'), downloads(),
-        h('div.exam-stats', null, h('b', null, ready + '% of lesson goals reached'), allT.known + ' of ' + allT.all + ' words known',
+        h('div.exam-stats', null, h('b', null, ready + '% of lesson goals reached'), allT.known + ' of ' + allT.all + ' core words known',
           h('br'), fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed')));
   };
   [1, 2, 3].forEach((u) => {
