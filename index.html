@@ -651,7 +651,7 @@ body.printing .side { display: none; }
 .ink-topic + .ink-topic { margin-top: 1.2em; }
 .ink-topic h4 { margin: 0; font-size: 1.08em; line-height: 1.32; font-weight: 800; color: rgb(var(--ink)); }
 .ink-fr { color: rgb(var(--gm)); font-weight: 700; }
-.ink-fr mark { color: inherit; background: linear-gradient(transparent 58%,rgb(var(--hl)) 58% 96%,transparent 96%); font-weight: 800; }
+
 .ink-body .ink-eg { margin-top: .38em; border-left: .15em solid rgb(var(--gm) / .28); padding-left: .65em; }
 .ink-eg .ink-fr { font-size: 1.03em; }
 .ink-gloss, .ink-model small { display: block; color: rgb(var(--muted)); font-size: .9em; line-height: 1.4; }
@@ -712,6 +712,79 @@ body.printing .side { display: none; }
   .ink-topic + .ink-topic, .ink-notes { margin-top: 6pt; }
   .ink-topic, .ink-model, .ink-notes, .ink-forms { break-inside: avoid; }
   .ink-forms :is(th,td) { padding: 2pt 3pt 2pt 0; }
+}
+/* Highlight the whole changed letter, including accents. Corrections use
+   different line styles so a colour or a background is never required. */
+.ink-fr mark {
+  color: #172448; background: #ffe08a; border-radius: .09em; font-weight: 800;
+  box-shadow: inset 0 -.1em #d39829; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.sg-glance ::selection { background: #304f91; color: #fff; }
+.ink-side { width: 41%; flex: none; }
+.ink-side .ink-demo { width: auto; }
+.ink-words { margin-top: 1em; padding: 0 .15em; }
+.ink-words-head, .proof-bar, .proof-controls, .proof-options { display: flex; align-items: center; flex-wrap: wrap; gap: .25em .8em; }
+.ink-words-head, .proof-bar { justify-content: space-between; }
+.ink-words h4, .proof-bar h4 { margin: 0; font-size: 1em; font-weight: 800; line-height: 1.35; }
+.ink-words ul { margin: .23em 0 0; padding: 0; list-style: none; font-size: .96em; line-height: 1.52; }
+.ink-words li { margin: .12em 0; }
+.ink-action { border: none; display: inline-flex; align-items: center; gap: .3em; font-size: .93em; color: rgb(var(--navy)); font-weight: 800; background: transparent; padding: .3em 0; }
+.ink-action:hover, .ink-action:focus-visible { text-decoration: underline; text-underline-offset: .18em; }
+.ink-action .ico { width: 1em; height: 1em; }
+.ink-words .ink-action { color: rgb(var(--gm)); }
+.ink-notes { border-left-color: rgb(var(--line)); }
+.ink-proof { margin-top: 1.05em; padding: 1em 1.22em .75em; background: rgb(var(--good) / .047); border-left: .22em solid rgb(var(--good)); border-radius: 0 .45em .45em 0; }
+.proof-stage { scroll-margin-block: 5rem 1.5rem; outline-offset: .32em; }
+.proof-stage:focus:not(:focus-visible) { outline: none; }
+.proof-gap { display:inline-block; background:rgb(var(--bad-soft)); width:.55em; height:.82em; border-bottom: .115em solid rgb(var(--bad)); }
+.proof-bar h4 { color: rgb(var(--good)); display: flex; align-items: center; gap: .42em; }
+.proof-count { color: rgb(var(--muted)); font-weight: 700; font-size: .88em; font-variant-numeric: tabular-nums; }
+.proof-context { margin: .55em 0 .25em; font-size: .96em; font-weight: 700; }
+.proof-pair { display: flex; align-items: center; flex-wrap: wrap; gap: .3em 1em; }
+.proof-pair > .ico { color: rgb(var(--muted)); }
+.proof-pair > span { font: 600 1.28em/1.48 Georgia, serif; color: rgb(var(--ink)); }
+.proof-symbol { display: inline-block; margin-right: .42em; font: 800 .85em/1 Manrope, sans-serif; }
+.proof-wrong .proof-symbol, .proof-wrong del { color: rgb(var(--bad)); }
+.proof-wrong del { text-decoration: line-through .095em; background: rgb(var(--bad-soft)); }
+.proof-right .proof-symbol, .proof-right ins { color: rgb(var(--good)); }
+.proof-right ins { text-decoration: underline .095em; text-underline-offset: .14em; background: rgb(var(--good-soft)); }
+.proof-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.proof-why { max-width: 70ch; margin: .4em 0 0; text-wrap: pretty; }
+.proof-phrase { font: 600 1.3em/1.65 Georgia, serif; }
+.proof-word { border: 0; padding: .13em .06em; min-width: 1.18em; background: transparent; text-decoration: underline dotted 1.5px rgb(var(--muted)); text-underline-offset: .21em; }
+.proof-word:hover, .proof-word:focus-visible { background: rgb(var(--hl)); }
+.proof-options { gap: .25em; }
+.proof-options .ink-action { font-size: 1em; text-decoration: underline; text-underline-offset: .19em; }
+.proof-controls { justify-content: space-between; margin-top: .3em; }
+.proof-controls .ink-action:last-child { margin-left: auto; }
+.proof-prev { display: inline-flex; transform: rotate(180deg); }
+.proof-print { display: none; }
+@media screen {
+@container exam (max-width: 54rem) {
+  .ink-side { width: 100%; }
+  .ink-words { margin-top: .68em; padding: 0; }
+  .ink-proof { padding: .9em .9em .65em; }
+  .proof-pair { flex-direction: column; align-items: flex-start; }
+  .proof-pair > .ico { display: none; }
+  .proof-pair > span { font-size: 1.15em; }
+  .proof-controls .ink-action { min-height: 2.65em; }
+}
+}
+@media (forced-colors: active) {
+  .ink-fr mark { text-decoration: underline double; }
+}
+@media print {
+  .proof-stage, .ink-words button { display: none; }
+  .proof-print { display: block; }
+  .ink-proof { padding: 3pt 0 0; margin-top: 5pt; border: 0; border-top: .6pt solid #99ada3; background: none; break-inside: avoid; }
+  .ink-words ul, .ink-words h4, .ink-words-head, .ink-words li { display: inline; }
+  .ink-words li + li::before { content: ' · '; }
+  .ink-words h4 { margin-right: 4pt; }
+  .ink-words { margin-top: 4pt; }
+  .ink-side { width: 40%; }
+  .proof-print .proof-pair > span { font-size: 1.04em; }
+  .ink-fr mark { text-decoration: underline; }
+  .proof-why { margin-top: 2pt; max-width: none; }
 }
 .sg.gl .sg-extra { margin-top: 1.1em; }
 .sg-extra > summary { color: rgb(var(--muted)); font-size: .9em; padding-bottom: 0; }
@@ -1218,6 +1291,7 @@ const PAGES = { home: Home, flashcards: Flashcards, study: Study, 'study-guide':
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
+let lessonDeck = null; // Return from lesson vocabulary to the same example and scroll position.
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
@@ -1236,6 +1310,14 @@ function go(page, view) {
   current = page; keyHandler = null; onPage = !view;
   if (location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page);
   renderNav();
+  const fromLesson = lessonDeck && !view && page === lessonDeck.page ? lessonDeck : null;
+  if (page !== 'flashcards') lessonDeck = null;
+  if (fromLesson) {
+    $main.replaceChildren(fromLesson.view);
+    fromLesson.trigger.focus({preventScroll:true});
+    window.scrollTo(0,fromLesson.top);
+    return;
+  }
   const el = view || PAGES[page]();
   $main.replaceChildren(el);
   fadeUp(el);
@@ -2271,9 +2353,13 @@ function Flashcards() {
   const words = classCards.filter((w) => !isHidden(w.id));
   const menu = (label, options, key) => {
     const el = h('select', { 'aria-label':label }, options.map(([value,title]) => h('option', {value},title)));
-    const saved = store.get(key,'');
+    const saved = lessonDeck?.filters[key] ?? store.get(key,'');
     if (options.some(([id]) => saved === id)) el.value = saved;
-    el.onchange = () => { store.set(key, el.value); paint(); };
+    el.onchange = () => {
+      if (lessonDeck) lessonDeck.filters[key] = el.value;
+      else store.set(key, el.value);
+      paint();
+    };
     return el;
   };
   const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
@@ -2333,7 +2419,9 @@ function Flashcards() {
   }
   paint();
   return h('div.card-page',null,
-    h('header.exam-line', null, h('div', null,h('a.reader-back',{href:'#vocab'},'← Vocab'),h('h1',null,'Class flashcards')), exportAll),
+    h('header.exam-line', null, h('div', null,
+      lessonDeck ? h('a.reader-back', {href:'#'+lessonDeck.page}, '← Back to ' + lessonDeck.id) : h('a.reader-back',{href:'#vocab'},'← Vocab'),
+      h('h1',null,'Class flashcards')), exportAll),
     h('section.card-setup',null,h('div.card-menus', null, [scope,direction,selection].map((el)=>h('label',null,el.getAttribute('aria-label'),el))),
       tallyBox, actions, info),
     h('div.exam-line',null,h('h2',null,'Browse terms'),search),
@@ -2576,6 +2664,186 @@ function Study(print, reading = false) {
     }
     return svg;
   };
+  // The first item models a correction. The others ask for a diagnosis.
+  // Each row has a situation, a draft, an optional fix and a clue. Brackets
+  // identify the exact changed letters. An empty fix means the draft is right.
+  const checks = {
+    "1A": { terms: ["À demain", "À bientôt", "Bonne journée"], rows: [
+      ["Ask a friend’s name", "Comment t’appelle[]-tu ?", "Comment t’appelle[s]-tu ?", "Look for ~-tu~ after the verb. It still needs the ~s~ from ~tu t’appelles~."],
+      ["Say your name", "Je m’appe[l]e Zoé.", "Je m’appe[ll]e Zoé.", "Look for the double l in ~je m’appelle~. The ~vous~ form keeps just one l."],
+      ["Ask your teacher politely", "S’il vous plaît.", "", "~Vous~ fits a teacher or a group. With one friend, use ~s’il te plaît~."],
+      ["See you tomorrow", "[Bonne journée] !", "[À demain] !", "~Demain~ means tomorrow. ~Bonne journée~ wishes someone a good day."]
+    ] },
+    "1A.2": { terms: ["un objet", "la télévision", "combien de"], rows: [
+      ["Ask how many", "Il y a combien de télévision[] ?", "Il y a combien de télévision[s] ?", "After ~combien de~, put a countable noun in the plural. The final ~s~ is silent."],
+      ["Write 34", "trente [et] quatre", "[trente-quatre]", "Below 60, only 21, 31, 41 and 51 use ~et~. Link the other compound numbers with a hyphen."],
+      ["Count 21 girls", "vingt et [un] filles", "vingt et [une] filles", "~Filles~ is feminine, so the last part of 21 becomes ~une~."],
+      ["Count computers", "Il y a trois ordinateurs.", "", "~Trois~ does the counting. It replaces ~des~."]
+    ] },
+    "1B": { terms: ["le sac à dos", "la bibliothèque", "la librairie"], rows: [
+      ["Name the object", "[la] sac à dos", "[le] sac à dos", "Check the main noun. ~Sac~ is masculine, and ~à dos~ doesn’t change its gender."],
+      ["Name the place", "[le] bibliothèque", "[la] bibliothèque", "Learn the article with the place. ~La bibliothèque~ is a library and ~la librairie~ is a bookstore."],
+      ["Count three singers", "Il y a trois [des] chanteurs.", "Il y a [trois chanteurs].", "A number replaces ~des~ when you give a simple count. Put the noun right after ~trois~."],
+      ["Describe a man", "C’est une personne gentille.", "", "~Personne~ is feminine even when it refers to a man. Both ~une~ and ~gentille~ agree with it."]
+    ] },
+    "1B.1": { terms: ["je suis", "on est", "ce sont"], rows: [
+      ["Introduce your sister", "[Elle est] ma sœur.", "[C’est] ma sœur.", "Spot the possessive ~ma~ before a noun. Use ~c’est~ to identify her, then ~elle est~ to describe her."],
+      ["Say what she does", "Elle est actrice.", "", "A job alone can follow ~elle est~. With an article, say ~C’est une actrice.~"],
+      ["Identify two friends", "[C’est] mes amis.", "[Ce sont] mes amis.", "~Mes amis~ is plural. For the written form in class, match it with ~ce sont~."],
+      ["There are two books", "[Ce sont] deux livres sur la table.", "[Il y a] deux livres sur la table.", "Look for “there are”. ~Il y a~ tells us something is there. ~Ce sont~ identifies it."]
+    ] },
+    "1B.2": { terms: ["amical", "occupé", "sincère"], rows: [
+      ["Describe her nationality", "Elle est [italiene].", "Elle est italie[nn]e.", "The ending ~-ien~ doubles its n before the feminine ~e~. Say the pair ~italien, italienne~."],
+      ["Match the noun", "des problèmes important[es]", "des problèmes important[s]", "~Problème~ is masculine despite the final e. Keep the plural s and drop the feminine e."],
+      ["Describe the group", "Elles sont amicales.", "", "The ~-aux~ change is masculine plural. Feminine plural keeps ~-ales~."],
+      ["Use a nationality adjective", "C’est une élève [Française].", "C’est une élève [f]rançaise.", "It describes ~élève~, so use a lowercase letter. A nationality used as a noun takes a capital, as in ~une Française~."]
+    ] },
+    "2A": { terms: ["le cours", "la note", "le devoir"], rows: [
+      ["Talk about a school subject", "J’étudie []français.", "J’étudie [le] français.", "Look at the verb before the language. Use an article after ~étudier~. Compare ~Je parle français.~"],
+      ["Give an opinion", "La chimie, c’est amusan[te].", "La chimie, c’est [amusant].", "~C’est~ introduces a general opinion. Use masculine singular here. With ~la chimie est~, use ~amusante~."],
+      ["Explain why", "J’aime ce cours parce [que] il est utile.", "J’aime ce cours parce [qu’]il est utile.", "The vowel in ~il~ makes ~que~ lose its e. Join the words with an apostrophe."],
+      ["Express a quantity", "J’ai beaucoup de livres.", "", "~Beaucoup de~ goes straight before the noun. It already gives the quantity."]
+    ] },
+    "2A.1": { terms: ["chercher", "écouter", "retrouver"], rows: [
+      ["Two verbs", "Nous aimons mieux regard[ons] la télé.", "Nous aimons mieux regard[er] la télé.", "~Aimons~ already matches ~nous~. After ~aimer mieux~, leave the next verb in the infinitive."],
+      ["Meet up with friends", "Je retrouve [avec] mes amis.", "Je retrouve [mes amis].", "~Retrouver~ already means “meet up with”. Put the people directly after the verb."],
+      ["Keep the soft g sound", "Nous mangeons à midi.", "", "The extra ~e~ keeps the g soft before ~-ons~. The same thing happens in ~voyageons~."],
+      ["Say you love French", "[Je] adore le français.", "[J’]adore le français.", "~Adore~ starts with a vowel. Drop the e in ~je~ and join it to the verb."]
+    ] },
+    "2A.2": { terms: ["pourquoi", "où", "moi non plus"], rows: [
+      ["Ask with inversion", "Donne[-]il un livre ?", "Donne[-t-]il un livre ?", "~Donne~ ends in a vowel and ~il~ begins with one. Insert ~-t-~ between them."],
+      ["Contradict “Tu ne parles pas ?”", "[Oui], je parle.", "[Si], je parle.", "The question contains ~ne … pas~. Use ~si~ to contradict it."],
+      ["Ask a negative question", "Ne parles-tu pas français ?", "", "The hyphen holds ~parles-tu~ together. Put ~ne~ and ~pas~ around the whole pair."],
+      ["Choose one question pattern", "Avec qui est-ce que [travailles-tu] ?", "Avec qui est-ce que [tu travailles] ?", "~Est-ce que~ already signals a question. Keep normal subject–verb order after it."]
+    ] },
+    "IMP": { terms: ["corrigez", "écrivez", "traduisez"], rows: [
+      ["Give one friend an order", "Donne[s] les devoirs !", "[Donne] les devoirs !", "Look for a command addressed to one friend. For this ~-er~ verb, remove the subject and the final s."],
+      ["Ask a question", "Téléphones-tu au professeur ?", "", "The hyphen and ~tu~ signal a question. Keep the s. The command would be ~Téléphone au professeur !~"],
+      ["Tell a friend to stay", "[Tu] ne rentre pas !", "[Ne rentre] pas !", "A command starts without a subject. The negative still wraps the verb."],
+      ["Give a group a negative order", "N’apportez pas [des] livres !", "N’apportez pas [de] livres !", "The command is negative. Change the indefinite article ~des~ to ~de~ after ~pas~."]
+    ] },
+    "2B": { terms: ["hier", "demain", "le lendemain"], rows: [
+      ["Talk about this afternoon", "[ce] après-midi", "ce[t] après-midi", "The class uses masculine ~un après-midi~. Before its opening vowel, ~ce~ becomes ~cet~."],
+      ["Ask about grades", "[Quels] notes as-tu ?", "Quel[les] notes as-tu ?", "Start from ~une note~. The noun is feminine and plural here, so you need both the feminine ending and the s."],
+      ["Give a weekly schedule", "Je travaille le lundi.", "", "The article ~le~ makes Monday a repeated event. Without it, ~lundi~ refers to one Monday."],
+      ["Point out several things", "[Cettes] choses sont utiles.", "[Ces] choses sont utiles.", "The plural demonstrative is ~ces~ for both genders. Use ~cette~ for one feminine thing."]
+    ] },
+    "2B.1": { terms: ["avoir faim", "avoir soif", "avoir besoin de"], rows: [
+      ["Say you feel cold", "[Je suis] froid.", "[J’ai] froid.", "For a physical feeling, start with ~avoir~. Think of the pair ~j’ai froid~ and ~j’ai chaud~."],
+      ["Ask what someone needs", "[Qu’]as-tu besoin ?", "[De quoi] as-tu besoin ?", "Rebuild the statement first. ~Tu as besoin de…~ keeps its ~de~ when you ask a question."],
+      ["Give your age", "J’ai quatorze [années].", "J’ai quatorze [ans].", "Age follows the pattern ~avoir~ + number + ~ans~."],
+      ["Describe how he works", "Il travaille bien.", "", "~Bien~ describes an action. Use ~bon~ with a noun, as in ~un bon élève~."]
+    ] },
+    "2B.2": { terms: ["pile", "vers", "presque"], rows: [
+      ["Read 16 h 14", "Il est seize []quatorze.", "Il est seize [heures] quatorze.", "Find the gap between the hour and the minutes. Say ~heures~ there, even on a 24-hour clock."],
+      ["Say 10 h 45", "Il est dix heures [et] quarante-cinq.", "Il est dix heures [quarante-cinq].", "Use ~et~ in ~et quart~ and ~et demie~. A plain number of minutes follows ~heures~ directly."],
+      ["Say 5 h 45", "Il est six heures moins quinze.", "", "Counting back fifteen minutes from six gives 5:45. ~Moins le quart~ works too."],
+      ["Arrive before class starts", "Je suis [tôt] aujourd’hui.", "Je suis [en avance] aujourd’hui.", "Compare your arrival with the start time. Use ~en avance~ for being early and ~il est tôt~ for the time of day."]
+    ] },
+    "3A": { terms: ["le beau-père", "la demi-sœur", "la petite-fille"], rows: [
+      ["Introduce a friend", "C’est [ma] amie.", "C’est [mon] amie.", "Look at the sound right after the possessive. ~Amie~ starts with a vowel, so use ~mon~ even though the noun is feminine."],
+      ["Name your stepfather", "mon [demi]-père", "mon [beau]-père", "Use ~beau-~ for step or in-law. ~Demi-~ means half, as in ~demi-frère~."],
+      ["Describe an old friend", "C’est ma vieille amie.", "", "The word immediately after ~ma~ is ~vieille~. It starts with a consonant, so ~ma~ stays."],
+      ["Name several half-brothers", "mes demi[s]-frères", "mes [demi]-frères", "In this compound, ~demi-~ stays fixed. Only ~frères~ gets an s."]
+    ] },
+    "3A.1": { terms: ["les cheveux", "châtain", "marron"], rows: [
+      ["Describe a bird", "mon [beau] oiseau", "mon [bel] oiseau", "~Oiseau~ is masculine singular and starts with a vowel. Use ~bel~ directly before it."],
+      ["Describe several chairs", "Les chaises sont [châtains].", "Les chaises sont [marron].", "Use ~châtain~ for hair. For brown chairs, use ~marron~ and leave it unchanged in the plural."],
+      ["Describe new friends", "[des] nouveaux amis", "[de] nouveaux amis", "A plural adjective comes before the noun. In the class writing pattern, change ~des~ to ~de~."],
+      ["Put the adjective after the noun", "J’ai des amis sympathiques.", "", "The noun comes first, so the indefinite article stays ~des~."]
+    ] },
+    "3B": { terms: ["courageux", "gentil", "doux"], rows: [
+      ["Match the adjective", "La dentiste est courag[eux].", "La dentiste est courag[euse].", "The job title looks the same for both genders. ~La~ tells you to change ~-eux~ to ~-euse~."],
+      ["Describe two girls", "Elles sont forte[].", "Elles sont forte[s].", "The e gives you feminine. You still need the s because ~elles~ is plural."],
+      ["Name her profession", "Elle est avocate.", "", "A bare job follows ~elle est~. With a description, try ~C’est une avocate brillante.~"],
+      ["Use a synonym of brave", "La dentiste est [cruelle].", "La dentiste est [courageuse].", "~Cruelle~ agrees but means cruel. Check the meaning first, then give ~courageux~ its feminine ending."]
+    ] },
+    "3B1": { terms: ["fois", "moins", "divisé par"], rows: [
+      ["Write 81", "quatre-vingt-[et-]un", "quatre-vingt-[un]", "The ~et~ pattern stops at 71. Link ~vingt~ directly to ~un~ in 81."],
+      ["Write 680", "six cent[s] quatre-vingts", "six [cent] quatre-vingts", "More digits follow ~cent~, so it loses the s. The multiplied ~vingt~ is last and keeps its s."],
+      ["Write 1,300", "mille trois cents", "", "~Cent~ is multiplied by three and ends the number. Both conditions for s are met."],
+      ["Write 2,000,006 students", "deux millions [de] six étudiants", "deux millions [six] étudiants", "The next word is another number. Use ~de~ only when the noun follows ~million(s)~ directly."]
+    ] },
+    "3B2": { terms: ["devant", "derrière", "à côté de"], rows: [
+      ["Locate the school", "près [de le] lycée", "près [du] lycée", "Take the last word of ~près de~ and the article ~le~. They contract to ~du~."],
+      ["Locate the statue", "La statue est devant[e] l’école.", "La statue est [devant] l’école.", "~Devant~ tells you where. It stays unchanged even though ~statue~ is feminine."],
+      ["Say “with them” for a mixed group", "Je travaille avec [ils].", "Je travaille avec [eux].", "~Avec~ is a preposition. Use the stressed form ~eux~ after it. Save ~ils~ for a subject."],
+      ["Emphasize the subject", "Moi, j’ai raison.", "", "The first pronoun adds emphasis. ~Je~ is still the subject of ~ai~ and becomes ~j’~."]
+    ] }
+  };
+  const termIndex = new Map(classCards.map(w => [w.fr, w]));
+  function wordBank(id, terms) {
+    const gloss = w => {
+      if (w.fr === 'le beau-père') return 'stepfather or father-in-law';
+      if (w.fr === 'on est') return 'we are (informal)';
+      return w.en[0].replace(' (command to the class)', '');
+    };
+    return h('section.ink-words', null,
+      h('div.ink-words-head', null, h('h4', null, 'Key vocab'),
+        h('button.ink-action', {type:'button', onclick:(e) => {
+          // Use a temporary scope so the regular deck retains its saved filters.
+          lessonDeck = {page:current, id, view:$main.firstElementChild, trigger:e.currentTarget,
+            top:window.scrollY, filters:{cardScope:id, cardFocus:'mix'}};
+          location.hash = 'flashcards';
+        }}, 'All ' + id + ' cards', icon('arrow'))),
+      h('ul', null, terms.map(fr => {
+        const w = termIndex.get(fr);
+        return h('li', null, h('span.ink-fr', {lang:'fr'},fr), ' — ', gloss(w));
+      })));
+  }
+  function proofLesson(id, rows, text) {
+    let index = 0;
+    const answers = [true];
+    const stage = h('div.proof-stage', {tabindex:-1, 'aria-live':'polite', 'aria-atomic':'true', 'aria-label': 'Correction examples for ' + id, role:'group'});
+    const action = (label, run, arrow) => h('button.ink-action', {type:'button', onclick:run},
+      arrow === 'back' && h('span.proof-prev', null, icon('arrow')), label, arrow === 'next' && icon('arrow'));
+    const sample = (s, error) => h('span.' + (error ? 'proof-wrong' : 'proof-right'), {lang:'fr'},
+      h('span.proof-label', {lang:'en'}, error ? 'Mistake' : 'Correct'),
+      h('span.proof-symbol', {'aria-hidden':true},error ? '×' : '✓'),
+      s.replace(/ (?=[?!])/g, '\u00a0').split(/\[([^\]]*)\]/g).map((v,i) => {
+        if (i % 2 === 0) return v;
+        if (!v) return h('span.proof-gap', null, h('span.proof-label', {lang:'en'}, 'missing'));
+        return h(error ? 'del' : 'ins', null,v);
+      }));
+    const solution = ([,draft,fix,why]) => h('div.proof-solution', null,
+      h('div.proof-pair', null, fix && [sample(draft,true),icon('arrow')], sample(fix || draft,false)),
+      h('p.proof-why', null, text(why)));
+    function show(i, focus = true) {
+      index = i;
+      const row = rows[i], [context,draft,fix] = row, seen = answers[i] !== undefined;
+      function answer(ok) { answers[i] = ok; show(i); }
+      function prompt() {
+        // All words look alike. Accept any word that overlaps the marked span.
+        const start = draft.indexOf('['), end = draft.indexOf(']') - 1;
+        const words = [...draft.replace(/[\[\]]/g,'').matchAll(/\S+/g)];
+        return h('div.proof-question', null,
+          h('div.proof-phrase', {lang:'fr'},words.map(({0:word,index:offset},n) => {
+            const target = offset < end && offset + word.length > start;
+            if (/^[?!]$/.test(word)) return '\u00a0'+word;
+            return [n ? ' ' : '', h('button.proof-word', {type:'button', onclick:()=>answer(target)},word)];
+          })),
+          h('div.proof-options', null,h('span',null,'Pick the word to fix or choose'),action('Looks right',()=>answer(!fix))));
+      }
+      const status = !i ? 'Worked correction' : !seen ? 'Spot the mistake' : answers[i]
+        ? (fix ? 'You found it' : 'Right as written') : (fix ? 'Here’s the fix' : 'Already correct');
+      stage.replaceChildren(
+        h('div.proof-bar',null, h('h4',null,icon('pen'),status),
+          h('span.proof-count',null,(i+1) + ' of ' + rows.length)),
+        h('p.proof-context',null,context), seen ? solution(row) : prompt(),
+        h('div.proof-controls',null,
+          i > 0 && action('Previous',()=>show(index-1),'back'),
+          !seen ? action('Show answer',()=>answer(null)) :
+            i < rows.length-1 ? action(i === 0 ? 'Try spotting one' : 'Next example',()=>show(index+1),'next') :
+              action('Start over',()=>{answers.length=1; show(0);})));
+      if (focus) {
+        stage.focus({preventScroll:true});
+        stage.scrollIntoView({block:'nearest'});
+      }
+    }
+    show(0,false);
+    return h('section.ink-proof',null,stage,
+      h('div.proof-print',null, h('b',null,rows[0][0]),solution(rows[0])));
+  }
   const noteList = (x) => {
     const sheet = highlights[x.id];
     if (!sheet) return null;
@@ -2598,10 +2866,13 @@ function Study(print, reading = false) {
         const [fr, gloss] = line;
         return h('p.ink-eg', null, french(fr), gloss ? h('span.ink-gloss', null, gloss) : null);
       }))));
+    const check = checks[x.id];
+    const side = h('div.ink-side', null, figure, check && wordBank(x.id, check.terms));
     return h('div.sg-glance', null,
-      h('div.ink-spread', null, figure, body),
+      h('div.ink-spread', null, side, body),
       h('div.ink-notes', null, notes.map(([type, cue, s]) =>
-        h('p.ink-' + type, null, h('b', null, cue), ' ', text(s)))));
+        h('p.ink-' + type, null, h('b', null, cue), ' ', text(s)))),
+      check && proofLesson(x.id, check.rows, text));
   };
   const unitTitles = ['Introductions, numbers & agreement', 'Verbs, questions & time', 'Family, descriptions, numbers & place'];
   const jumpTo = (list) => h('select.exam-jump', { 'aria-label': 'Jump to lesson', onchange: (e) => {
@@ -2616,7 +2887,7 @@ function Study(print, reading = false) {
       h('a.reader-back', { href: '#study' }, '← Mid-year exam'), h('h1', null, 'French I study guide')),
       h('div.reader-tools', null, jumpTo(SECTIONS),
         h('a.reader-open', {href:'#flashcards'}, icon('open'), 'Vocab'),
-        h('a.reader-pdf', { href: 'guides/Lesson-guide.pdf?v=atlas', target: '_blank', rel: 'noopener' }, icon('book'), 'PDF · 8 pages'))),
+        h('a.reader-pdf', { href: 'guides/Lesson-guide.pdf?v=corrections', target: '_blank', rel: 'noopener' }, icon('book'), 'PDF · 8 pages'))),
     unitTitles.map((title, k) => h('section.reader-unit', null,
       h('h2', null, h('span', null, 'Unité ' + (k + 1)), title),
       SECTIONS.filter((x) => x.unit === k + 1).map((x) =>
@@ -3027,7 +3298,7 @@ function Study(print, reading = false) {
       }))),
   };
   const pdfs = [
-    ['Illustrated study guide', '8 pages', 'guides/Lesson-guide.pdf?v=atlas'],
+    ['Illustrated study guide', '8 pages', 'guides/Lesson-guide.pdf?v=corrections'],
     ['Quick review', '3 pages', 'guides/Quick-review.pdf?v=rules'],
     ['Fillable practice sheet', '4 pages', 'guides/French-I-study-guide.pdf'],
     ['Full workbook & keys', '20 pages', 'guides/Study-guide.pdf']
