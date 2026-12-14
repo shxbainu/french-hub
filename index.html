@@ -627,6 +627,16 @@ body.printing .side { display: none; }
 .exam-library > h2 { border-bottom: 1px solid rgb(var(--line)); margin: 1.8rem 0 0; padding-bottom: .65rem; font-size: 1.8rem; }
 .exam-stats { margin-top: 1.55rem; font-size: .95rem; color: rgb(var(--muted)); }
 .exam-stats b { display: block; color: rgb(var(--ink)); font-size: 1.05rem; margin-bottom: .15rem; }
+.exam .ph-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+.exam-more, .exam-error { overflow-wrap: anywhere; min-width: 0; }
+.exam-more summary { color: rgb(var(--navy)); font-weight: 750; cursor: pointer; }
+.exam-more summary span { float: right; margin-left: .5rem; font-weight: 600; }
+.exam-more .guide-key { margin: 1rem 0; max-width: 66ch; }
+.exam .ph-grid .guide-key { background: rgb(var(--good-soft)); border-color: rgb(var(--good)); }
+.exam-more .sg-ph { padding: 0; list-style: none; }
+.exam-more .sg-ph li { padding: .5rem 0; border-bottom: 1px solid rgb(var(--line)); }
+.exam-error .exam-more { margin-top: .8rem; }
+.exam-error .code { font: 750 1rem Manrope, sans-serif; }
 .exam-fixes { list-style: none; padding: 0; margin: 0; }
 .exam-fixes li { margin: .4em 0; }
 .exam-fixes s { color: rgb(var(--bad)); }
@@ -1764,7 +1774,6 @@ function Study(print) {
   const PH_ALL = PHRASES.flatMap((g) => g.words).filter((w) => !isHidden(w.id));
   const phDrill = (ws, label) => () => go('vocab', VocabRun(shuffle(ws), label, true, back, undefined, 'en'));
   const phKnown = (ws) => ws.filter((w) => wstate(w) === 'known').length;
-  const phRows = (ws) => ex(ws.map((w) => [w.en[0], w.fr]));
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
@@ -2205,17 +2214,32 @@ function Study(print) {
   const views = {
     today: () => plan(),
     mistakes: () => h('div.gl-list', null,
-      h('p.note', null, 'From your graded papers, worst first: where it cost you points, the rule, and the mistakes it covers.'),
-      weakOnes.concat(AREAS.filter((a) => statusOf(a) === 'fixed')).map((a, i) => h('article.gl', null,
-        h('header.gl-head', null, h('span.code', null, String(i + 1)), h('h3', null, a.title, statusOf(a) === 'fixed' ? h('span.status.fixed', { style: 'margin-left:0.6rem' }, 'fixed') : null), more('Drill it', drillIt(['m-' + a.id], a.title))),
-        h('p.guide-key', null, h('b', null, 'Where: '), a.seen),
-        h('div.gl-body', null, h('div', null, h('div.ask', null, 'The rule'), (a.points ? rules(a.points) : pts([a.rule]))),
-          h('div', null, h('div.ask', null, 'The mistake → the fix'), fixes((a.items || []).slice(0, 8).map((it) => [it[0], it[1].split('|')[0]]))))))),
+      h('p.note', null, 'From your graded papers. Open a topic for the rule, or start a drill.'),
+      weakOnes.concat(AREAS.filter((a) => statusOf(a) === 'fixed')).map((a, i) => {
+        const pairs = (a.items || []).map(([w, r]) => [w, r.split('|')[0]]);
+        return h('article.gl.exam-error', null,
+          h('header.gl-head', null, h('span.code', null, String(i + 1)),
+            h('h3', null, a.title, statusOf(a) === 'fixed' ? h('span.status.fixed', { style: 'margin-left:0.6rem' }, 'fixed') : null),
+            more('Drill it', drillIt(['m-' + a.id], a.title))),
+          fixes(pairs.slice(0, 1)),
+          h('details.exam-more', null, h('summary', null, 'Rule & corrections'),
+            h('p.guide-key', null, a.seen),
+            h('div.gl-body', null, h('div', null, h('div.ask', null, 'The rule'), a.points ? rules(a.points) : pts([a.rule])),
+              pairs.length > 1 ? h('div', null, h('div.ask', null, 'More corrections'), fixes(pairs.slice(1))) : null)));
+      })),
     phrases: () => h('div.gl-list', null,
-      h('div.row', { style: 'justify-content:space-between;align-items:center' }, h('p.note', { style: 'margin:0' }, 'Set phrases you just have to know. ' + phKnown(PH_ALL) + ' of ' + PH_ALL.length + ' known.'),
-        more('Drill 25 phrases', phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases'))),
-      h('div.ph-grid', null, PHRASES.map((g) => { const ws = g.words.filter((w) => !isHidden(w.id)); return ws.length ? h('article.gl', null,
-        h('header.gl-head', null, h('h3', null, g.title), h('span.note', null, phKnown(ws) + ' / ' + ws.length)), h('p.guide-key', null, h('b', null, 'Trap: '), g.tip), phRows(ws)) : null; }))),
+      h('div.exam-line', null, h('span.muted', null, phKnown(PH_ALL) + ' of ' + PH_ALL.length + ' phrases known'),
+        PH_ALL.length ? more('Drill ' + Math.min(25, PH_ALL.length) + ' phrases', phDrill(
+          PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases')) : null),
+      h('div.ph-grid', null, PHRASES.map((g) => {
+        const ws = g.words.filter((w) => !isHidden(w.id));
+        if (!ws.length) return null;
+        return h('details.gl.exam-more', null,
+          h('summary', null, g.title, h('span.muted', null, phKnown(ws) + ' / ' + ws.length)),
+          h('p.guide-key', null, g.tip),
+          h('ul.sg-ph', null, ws.map((w) => h('li', null, w.en[0], ' → ', h('b.sg-blue', { lang: 'fr' }, w.fr)))),
+          more('Practise this set', phDrill(ws, g.title)));
+      }))),
   };
   const pdfs = [
     ['Fillable study guide', '4 pages', 'guides/French-I-study-guide.pdf'],
