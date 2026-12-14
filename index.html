@@ -381,30 +381,56 @@ td.fr { font-size: 1.25rem; }
 .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; }
 /* Study guide page per lesson, laid out like a textbook study guide: key idea, numbered rules with an example,
    forms, examples, a "watch out" box of your own mistakes, phrases, then a self-test (answers at the end of the unit). */
-.sg-h { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--muted)); margin: 1.4rem 0 0.55rem; }
-.key-idea { margin: 0.2rem 0 0; padding: 0.75rem 1rem; border-radius: 0.6rem; background: rgb(var(--accent-soft) / 0.45); font-size: 1.05rem; line-height: 1.5; }
-.key-idea b { color: rgb(var(--accent)); margin-right: 0.35rem; }
 .sg-rules { list-style: none; counter-reset: r; padding: 0; margin: 0; display: grid; gap: 0.85rem; }
 .sg-rules > li { counter-increment: r; position: relative; padding-left: 2.1rem; break-inside: avoid; }
 .sg-rules > li::before { content: counter(r); position: absolute; left: 0; top: 0.05rem; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: rgb(var(--accent-soft)); color: rgb(var(--accent)); font-weight: 800; font-size: 0.75rem; display: grid; place-items: center; }
 .sg-rules h4 { margin: 0; font-size: 1rem; font-weight: 800; }
 .sg-rules p { margin: 0.15rem 0 0; line-height: 1.55; max-width: 85ch; }
-.sg-eg { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
-.sg-eg .fr { font-size: 1.12rem; font-weight: 600; }
-.sg-eg .gloss { color: rgb(var(--muted)); }
-.sg-watch { margin-top: 1.4rem; padding: 0.9rem 1.1rem; border-radius: 0.7rem; background: rgb(var(--warm-soft) / 0.6); break-inside: avoid; }
-.sg-watch .forget-title { margin-bottom: 0.4rem; }
-.sg-watch p { margin: 0.25rem 0; line-height: 1.5; }
-.sg-watch ul { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.3rem; }
-.sg-watch .x { color: rgb(var(--bad)); text-decoration: line-through; text-decoration-thickness: 1px; }
-.sg-watch .ok { font-weight: 700; }
-.sg-watch .seen { color: rgb(var(--muted)); font-size: 0.85rem; }
-.sg-ph { columns: 3 16rem; column-gap: 2rem; list-style: none; padding: 0; margin: 0; }
-.sg-ph li { break-inside: avoid; padding: 0.15rem 0; }
-.sg-ph .fr { font-weight: 600; }
-.sg-test { margin-top: 1.4rem; padding: 0.9rem 1.1rem; border: 1.5px dashed rgb(var(--line)); border-radius: 0.7rem; break-inside: avoid; }
-.sg-test ol { margin: 0.3rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.35rem; }
-.sg-test details { margin-top: 0.6rem; } .sg-test summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: rgb(var(--accent)); }
+/* Unit lessons only. The mistakes tab still uses the original .sg-rules. */
+.gl.sg {
+  --fr: rgb(var(--gm)); --tip: rgb(var(--good)); --error: rgb(var(--bad));
+  min-width: 0; padding: clamp(1rem, 2.1vw, 2.2rem);
+  font-size: clamp(16px, 1.06rem, 21px); line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.sg .gl-head { flex-wrap: wrap; gap: .6em 1em; margin-bottom: 1em; }
+.sg .gl-head h3 { flex: 1 1 16em; font-size: 1.55em; line-height: 1.2; }
+.sg .code { background: none; padding: 0; color: rgb(var(--navy)); font-family: inherit; font-weight: 800; font-size: 1.15em; }
+.sg .linkbtn { white-space: normal; text-align: left; font-size: .95em; }
+.sg :is(.key-idea, .sg-rules, .sg-watch, .sg-test, .sg-eg, .scroll, .sg-h) { max-width: 66ch; }
+.sg .key-idea, .sg .sg-watch { border-left: .22em solid var(--tip); background: rgb(var(--good-soft)); padding: .7em 1em; margin: 0; border-radius: 0 .4em .4em 0; font-size: 1em; }
+.sg .key-idea b { display: block; color: var(--tip); }
+.sg .sg-h { font-size: 1.2em; line-height: 1.3; font-weight: 800; margin: 1.6em 0 .65em; padding-bottom: .3em; border-bottom: 1px solid rgb(var(--line)); }
+.sg .sg-rules { display: block; padding: 0 0 0 1.9em; margin: 0; list-style: decimal; }
+.sg .sg-rules > li { counter-increment: list-item; padding-left: .25em; margin: 0 0 1em; }
+.sg .sg-rules > li::before { content: none; }
+.sg .sg-rules > li::marker { color: rgb(var(--muted)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sg .sg-rules h5 { font-size: 1.04em; font-weight: 800; line-height: 1.35; margin: 0; }
+.sg .sg-rules p { line-height: inherit; margin: .18em 0 0; }
+.sg .sg-pattern { display: block; margin-top: .16em; }
+.sg .fr, .sg .sg-pattern, .sg .ok, .sg .sg-test details ol, .sg-key ol { color: var(--fr, rgb(var(--gm))); font-family: Georgia, serif; font-weight: 600; }
+.sg .sg-eg, .sg .sg-ph { list-style: none; margin: 0; padding: 0; }
+.sg .sg-eg li, .sg .sg-ph li { margin-bottom: .4em; break-inside: avoid; }
+.sg .sg-ph { columns: 2 27em; column-gap: 2em; max-width: 110ch; }
+.sg .gloss, .sg .seen { color: rgb(var(--muted)); }
+.sg .ltable.tight :is(th,td) { padding: .4em .6em .4em 0; font-size: 1em; text-transform: none; letter-spacing: normal; }
+.sg .sg-watch { margin-top: 1.7em; border-color: var(--error); background: rgb(var(--bad-soft)); }
+.sg .forget-title { color: var(--error); margin: 0 0 .35em; font-size: 1.1em; line-height: 1.3; }
+.sg-watch p { margin: .5em 0; }
+.sg-watch ul { margin: .6em 0 0; padding: 0; list-style: none; }
+.sg-watch .x { color: var(--error); text-decoration: line-through; }
+.sg-watch .seen { display: block; font-size: .94em; }
+.sg-watch p > b { display: block; }
+.sg-watch li + li { margin-top: .3em; }
+.sg .sg-test { margin-top: 1.7em; border: 1px solid rgb(var(--line)); padding: 1em; border-radius: .4em; }
+.sg-test ol { margin: .5em 0 0; padding-left: 1.5em; }
+.sg-test li + li { margin-top: .35em; }
+.sg-test summary { cursor: pointer; margin-top: .8em; font-weight: 800; color: rgb(var(--navy)); }
+@media screen and (max-width: 600px) {
+  .sg .gl-head h3 { flex-basis: 70%; font-size: 1.3em; }
+  .sg .sg-rules { padding-left: 1.5em; }
+  .sg .sg-eg .gloss, .sg .sg-ph .gloss { display: block; }
+}
 .sg-key { columns: 2 22rem; column-gap: 2rem; }
 .sg-key > div { break-inside: avoid; margin-bottom: 0.8rem; }
 .sg-key ol { margin: 0.2rem 0 0; padding-left: 1.4rem; }
@@ -413,23 +439,251 @@ td.fr { font-size: 1.25rem; }
 .print-guide section + section { margin-top: 2rem; }
 body.printing .side { display: none; }
 @media print {
+  @page { size: letter; margin: 12mm;
+    @bottom-right { content: counter(page); font: 10pt Arial, sans-serif; color: #485268; }
+  }
   html { font-size: 10.5px; }
-  @page { margin: 12mm; }
-  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .side, .linkbtn, .tabs, button { display: none !important; }
-  main { padding: 0; }
+  body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .side, .linkbtn, .tabs, button, .sg-test details { display: none !important; }
+  .shell, .print-guide .gl-list { display: block; min-height: 0; }
+  main { padding: 0 !important; }
   .gl-body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important; gap: 1.2rem; }
-  /* a printed page is ~720px wide, so the phone layout kicks in: keep English | French pairs side by side */
-  .ex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; } .ex .en-ex { margin-top: 0 !important; }
+  .ex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .ex .en-ex { margin-top: 0 !important; }
   .gl { box-shadow: none; }
   .cost-item, tr, .forget.cost { break-inside: avoid; }
-  .sg-h { break-after: avoid; }
-  .sg-test details { display: none; } /* answers are in the unit's answer key */
-  .sg-test li::after { content: ''; display: block; height: 1.1rem; border-bottom: 1px solid rgb(var(--line)); }
-  .sg-ph { columns: 3; }
-  .gl-head, .guide-key, .ask { break-after: avoid; }
-  .print-guide section + section { break-before: page; margin-top: 0; }
+  .print-guide, .gl.sg {
+    --ink: 24 31 50; --muted: 65 72 85; --navy: 28 45 102; --gm: 27 65 136;
+    --line: 181 187 197; --good: 21 92 63; --bad: 147 34 46;
+    --good-soft: 242 248 244; --bad-soft: 252 245 244; --surface: 255 255 255;
+    color-scheme: light; color: #181f32; font: 12pt/1.34 Arial, sans-serif;
+  }
+  .print-guide .gl, .gl.sg { border: 0; border-radius: 0; padding: 0; background: white; }
+  .print-guide h1 { font: bold 21pt/1.15 Georgia, serif; color: #181f32; margin: 0 0 5pt; }
+  .print-guide .lede { font-size: 12pt; margin: 0 0 9pt; padding-bottom: 6pt; }
+  .print-guide h2.pg-unit { font-size: 17pt; margin: 0 0 8pt; }
+  .sg .gl-head { display: block; border-top: 1.5pt solid #1c2d66; padding-top: 6pt; margin: 12pt 0 6pt; }
+  .sg .gl-head h3 { display: inline; font-size: 16pt; }
+  .sg .code { margin-right: 9pt; }
+  .sg .sg-h { font-size: 13pt; margin: 10pt 0 5pt; padding-bottom: 2pt; }
+  .sg .sg-rules > li { margin-bottom: 6pt; }
+  .sg .sg-watch li + li { margin-top: 1pt; }
+  .sg .sg-rules h5, .sg .note, .sg .seen, .sg .ltable.tight td.fr { font-size: 12pt; }
+  .sg .sg-rules p { margin-top: 1pt; }
+  .sg .sg-test, .sg .sg-watch, .sg .key-idea { padding: 6pt 9pt; margin-top: 8pt; }
+  .sg .sg-ph, .sg-key { columns: 2; column-gap: 18pt; }
+  .sg .scroll { overflow: visible; }
+  .sg .ltable.tight :is(th,td) { padding: 2pt 6pt 2pt 0; }
+  .sg-test [data-lesson]::after { content: " · " attr(data-lesson); }
+  .sg .sg-test > ol > li::after { content: ''; display: block; height: 18pt; border-bottom: .6pt solid #77808a; }
+  .print-guide :is(h1,h2,h3,h4,h5,.lede), .gl-head, .guide-key, .ask, .sg .note, .sg .key-idea, .sg thead { break-after: avoid; }
+  .sg li, .sg p, .sg .gl-head, .sg .sg-test, .sg .sg-watch, .sg .scroll, .sg-key > div { break-inside: avoid; }
+  .print-guide section + section, .print-guide .gl-list + .gl { break-before: page; margin-top: 0 !important; }
+  .print-guide .gl-list + .gl h3 { font-size: 16pt; }
 }
+.wb { color-scheme: light; color: #18273d; font: 11pt/1.22 Arial, sans-serif; }
+.wb-page { background: white; break-before: page; }
+.wb-page:first-child { break-before: auto; }
+.wb-top { border-top: 2.5pt solid #183768; font: bold 9.5pt/1.2 Arial,sans-serif; color: #176358; text-transform: uppercase; letter-spacing: 1.1pt; padding: 5pt 0 4pt; }
+.wb-top span { float: right; color:#354767; }
+.wb h2 { font: bold 17pt/1.14 Georgia,serif; margin:0 0 6pt; color:#152e58; text-wrap: wrap; }
+.wb h2 span { color: #16665b; margin-right: 10pt; font: bold 16pt Arial,sans-serif; }
+.wb h3, .wb h4 { font: bold 12pt/1.12 Arial,sans-serif; color: #153461; margin: 8pt 0 4pt; break-after: avoid; }
+.wb h3:first-child { margin-top:0; }
+.wb p, .wb li { margin:0 0 3.2pt; break-inside: avoid; }
+.wb p.wb-tip { padding: 5pt 8pt; border-left: 2pt solid #19705f; background:#eaf5ef; color:#114c41; margin-bottom: 9pt; }
+.wb-cols { display:flex; align-items:flex-start; justify-content:space-between; }
+.wb-left, .wb-right { width:48.3%; min-width:0; }
+.wb-main .wb-left { width:51%; }
+.wb-main .wb-right { width:46%; }
+.wb-group + .wb-group { margin-top: 8pt; }
+.wb ul { margin:0; padding:0 0 0 11pt; }
+.wb li::marker { color:#21776d; }
+.wb li b { color:#1c3254; }
+.wb-fr { color:#144b95; font-weight:500; }
+.wb-en { color:#394b62; }
+.wb table { margin:0 0 9pt; width:100%; border-collapse:collapse; }
+.wb table th, .wb table td { font-size:1em; padding:1.6pt 2.5pt; text-transform:none; letter-spacing:0; border-bottom:.55pt solid #c1ced8; }
+.wb table th { background:#e8eff7; color:#153461; font-weight:bold; }
+.wb td strong { text-decoration:underline; font-weight:bold; }
+.wb-fix { border-top:1pt solid #b0443d; margin-top:9pt; padding-top:5pt; }
+.wb .wb-fix h3, .wb s { color:#942f29; }
+.wb s { text-decoration-thickness:.65pt; }
+.wb .wb-see { color:#196258; margin-top:8pt; font-weight:bold; }
+.wb-quiz { border-top:1.5pt solid #17345f; margin-top:9pt; padding-top:6pt; break-inside:avoid; }
+.wb-quiz h3 span { font:normal 10.5pt Arial,sans-serif; margin-left:10pt; color:#455977; }
+.wb-question { margin-top:4pt; break-inside:avoid; }
+.wb-line { height:18pt; border-bottom:.6pt solid #8b9aab; }
+.wb-answer, .wb-history { break-inside:avoid; margin-bottom:8pt; }
+.wb-answer p { color:#144b95; }
+.wb-answer span { margin-right:4pt; }
+.wb-answer b { color:#3d4d6a; }
+.wb-history h4 { font-size:11pt; margin:5pt 0 2pt; color:#912d2e; }
+.wb-history h4 span { margin-right:4pt; }
+.wb-seen { color:#495b6e; }
+@media print {
+  @page { size: letter; margin:12mm; @bottom-right { content:counter(page); font:10pt Arial; color:#405369; } }
+  body.printing .shell { display:block; min-height:0; }
+  body.printing main { padding:0 !important; }
+}
+@media screen {
+  .wb-page { margin: 0 0 2rem; padding: 12mm; }
+  .wb { font-size:clamp(16px,1rem,20px); }
+  .wb h3, .wb h4 { font-size:1.1em; }
+  .wb p, .wb li { max-width:66ch; }
+}
+@media screen and (max-width:900px) {
+  .wb-page {padding:1rem;}
+  .wb-cols {display:block;}
+  .wb .wb-left, .wb .wb-right {width:100%;margin-bottom:1em;}
+  .wb .wb-right {overflow-x:auto;}
+}
+.wb-key .wb-pair { margin-bottom: 1.5pt; }
+.wb-answer h3 { font-size:11pt; }
+.wb-page[data-book="1B"] .wb-main .wb-left,
+.wb-page[data-book="2A.1"] .wb-main .wb-left {width:54%;}
+.wb-page[data-book="1B"] .wb-main .wb-right,
+.wb-page[data-book="2A.1"] .wb-main .wb-right {width:43%;}
+.wb-page[data-book="2A.2"] .wb-main, .wb-page[data-book="3B2"] .wb-main {line-height:1.17;}
+.wb-page[data-book="2A.2"] li {margin-bottom:2pt;}
+.wb-page[data-book="3B2"] .wb-main .wb-left, .wb-page[data-book="2B.2"] .wb-main .wb-left {width:48%;}
+.wb-page[data-book="3B2"] .wb-main .wb-right, .wb-page[data-book="2B.2"] .wb-main .wb-right {width:49%;}
+.wb-page[data-book="3B2"] .wb-main p {margin-bottom:2pt;}
+.wb-page[data-book="3B"] h2 {font-size:15.5pt;}
+.wb-page[data-book="3B"] .wb-main .wb-left {width:47%;}
+.wb-page[data-book="3B"] .wb-main .wb-right {width:50%;}
+@media print {
+ .wb .wb-main table td,.wb .wb-main table th {padding:1.2pt 2pt;}
+ .wb .wb-main .wb-history {margin-bottom:0;}
+ .wb .wb-main .wb-group + .wb-group {margin-top:6.5pt;}
+ .wb-page:is([data-book="2B"],[data-book="2B.2"],[data-book="2A.2"],[data-book="3B2"]) .wb-main p {margin-bottom:1.75pt;}
+ .wb-page[data-book="2A.2"] .wb-quiz, .wb-page[data-book="2B.2"] .wb-quiz {margin-top:6pt;padding-top:4pt;}
+ .wb .wb-quiz h3 {margin-bottom:0;}
+ .wb-question {margin-top:3pt;}
+}
+@media print {
+ .wb [data-book="key2"] {line-height:1.15;}
+ .wb [data-book="key2"] .wb-answer,.wb [data-book="key2"] .wb-history {margin-bottom:5pt;}
+ .wb [data-book="key2"] h3, .wb [data-book="key2"] h4 {margin-bottom:1pt;}
+ .wb [data-book="key2"] p {margin-bottom:1pt;}
+}
+.wb .wb-group h3 {color:#155e57;}
+.wb .wb-group li b {font-weight:600;}
+.wb .wb-group li .wb-fr b {color:#144b95;}
+.wb .wb-history {border-left:1.4pt solid #ddaea6;padding-left:5pt;}
+.wb .wb-history h4 {line-height:1.16;}
+.wb .wb-key .wb-history {border-left:0;padding-left:0;}
+.wb-page[data-book="key3"] {font-size:11.8pt;line-height:1.35;}
+.wb-page[data-book="key3"] .wb-answer,.wb-page[data-book="key3"] .wb-history {margin-bottom:14pt;}
+.wb-page[data-book="key3"] h4,.wb-page[data-book="key3"] h3 {font-size:12pt;}
+
+/* Mid-year exam. Keep the shell fluid and the reading measure local. */
+.exam { container: exam / inline-size; }
+.exam :is(.gl-list, .step-list) { grid-template-columns: minmax(0,1fr); }
+.exam-line, .exam-extras { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .7rem; align-items: center; }
+.exam-line h2, .exam-line h1 { margin: 0; }
+.exam-line h2 { font-size: 1.95rem; }
+.exam > .tabs { margin: 1.3rem 0 1.7rem; flex-wrap: wrap; overflow: visible; }
+.exam .tabs button:hover { color: rgb(var(--navy)); }
+.exam .tabs button:first-child { padding-left: .2rem; }
+.exam-label { display: flex; align-items: center; gap: .6em; font-weight: 800; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+.exam-print { position: relative; z-index: 2; }
+.exam-print summary, .exam-jump { padding: .55rem .8rem; border: 1px solid rgb(var(--line)); border-radius: .42rem; color: rgb(var(--navy)); background: rgb(var(--surface)); font: inherit; font-size: .94rem; font-weight: 700; cursor: pointer; }
+.exam-jump { width: 13rem; max-width: 100%; text-overflow: ellipsis; }
+.exam-print summary { display: flex; align-items: center; gap: .55rem; }
+.exam-print summary::after { content: ''; width: .42em; height: .42em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.15em) rotate(45deg); margin: 0 .2rem; }
+.exam-print[open] summary::after { transform: translateY(.12em) rotate(225deg); }
+.exam-print > div { position: absolute; right: 0; width: min(24rem, 100cqi); top: calc(100% + .5rem); padding: .35rem 1rem; border-radius: .7rem; border: 1px solid rgb(var(--line)); background: rgb(var(--surface)); box-shadow: 0 .75rem 2.25rem rgb(20 24 60 / .12); }
+.exam-files a, .exam-print > div > a { display: flex; align-items: center; gap: .6rem; padding: .95rem 0; border-bottom: 1px solid rgb(var(--line)); font-size: .97rem; color: rgb(var(--navy)); text-decoration: none; }
+.exam-files a span { margin-left: auto; color: rgb(var(--muted)); font-size: .88rem; white-space: nowrap; }
+.exam-files .ico { transform: rotate(-45deg); }
+.exam-print > div > a { color: rgb(var(--accent)); border: none; font-weight: 700; }
+.exam-files a:hover b, .exam-print > div > a:hover { text-decoration: underline; }
+.exam-today { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.4rem, 3cqi, 3.6rem); align-items: start; }
+.exam-plan { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: .85rem; padding: clamp(1rem, 2.6cqi, 2.25rem); }
+.exam-plan h2 { font-size: 2.15rem; }
+.exam-plan .exam-line span, .exam-plan p { color: rgb(var(--muted)); font-size: .94rem; }
+.exam-plan progress { display: block; width: 100%; height: .44rem; border-radius: 1rem; border: none; margin: 1rem 0 .45rem; background: rgb(var(--sunken)); appearance: none; overflow: hidden; }
+.exam-plan progress::-webkit-progress-bar { background: rgb(var(--sunken)); }
+.exam-plan progress::-webkit-progress-value { background: rgb(var(--good)); }
+.exam-plan progress::-moz-progress-bar { background: rgb(var(--good)); }
+.exam-plan p { margin: 0 0 1.25rem; }
+.exam-plan .step-list { gap: 0; }
+.exam-plan .step { grid-template-columns: 2rem minmax(0, 1fr) auto auto; border: 0; border-bottom: 1px solid rgb(var(--line)); border-radius: 0; background: transparent; padding: 1.1rem .6rem; }
+.exam-plan .step:hover { background: rgb(var(--sunken)); transform: none; }
+.exam-plan .step.next-step { background: rgb(var(--accent-soft) / .46); border-radius: .6rem; border-color: transparent; }
+.exam-plan .step-text b { font-size: 1.07rem; line-height: 1.35; }
+.exam-plan .step-text > span { margin-top: .2em; font-size: .93rem; }
+.exam-plan .done .step-val { color: rgb(var(--good)); }
+.exam-go, .exam-cover button, .sg-check { display: inline-flex; align-items: center; gap: .55em; font-size: .93rem; font-weight: 800; padding: .58rem .95rem; border-radius: .45rem; border: none; color: rgb(var(--accent-ink)); background: rgb(var(--accent)); }
+.step:hover .exam-go, .sg-check:hover, .exam-cover button:hover { filter: brightness(.92); }
+.exam-extras { margin-top: 1rem; }
+.exam-cover { background: #223568; padding: clamp(1.4rem, 2.5cqi, 2.4rem); overflow: hidden; border-radius: .8rem; position: relative; color: #fff4e4; isolation: isolate; }
+.exam-cover > svg { position: absolute; bottom: 0; right: -2%; width: 43%; z-index: -1; }
+.exam-cover .exam-label { color: #fbc6af; }
+.exam-cover h2 { color: inherit; font-size: clamp(2.4rem, 4.4cqi, 3.3rem); margin-top: .7rem; }
+.exam-cover p { font-size: .97rem; line-height: 1.65; }
+.exam-cover button { margin-top: .55rem; color: #223568; background: #fff4e4; }
+.exam-library > h2 { border-bottom: 1px solid rgb(var(--line)); margin: 1.8rem 0 0; padding-bottom: .65rem; font-size: 1.8rem; }
+.exam-stats { margin-top: 1.55rem; font-size: .95rem; color: rgb(var(--muted)); }
+.exam-stats b { display: block; color: rgb(var(--ink)); font-size: 1.05rem; margin-bottom: .15rem; }
+.exam-fixes { list-style: none; padding: 0; margin: 0; }
+.exam-fixes li { margin: .4em 0; }
+.exam-fixes s { color: rgb(var(--bad)); }
+.exam-fixes strong, .sg-blue { color: rgb(var(--gm)); }
+.sg .gl-head .code { font-size: 1.2em; color: var(--fr); border-right: 1px solid rgb(var(--line)); padding-right: .85em; border-radius: 0; }
+.sg .gl-head h3 { font-size: 1.35em; }
+.sg-desk { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 3cqi; align-items: start; margin: 1.2em 0 1.4em; }
+.sg-model { max-width: 62ch; padding-top: .9em; }
+.sg-model .exam-label { color: var(--tip); }
+.sg-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .9em; margin: 1.35em 0; }
+.sg-flow > div { display: flex; align-items: center; gap: .9em; min-width: 0; }
+.sg-flow .ico { color: rgb(var(--muted)); margin-top: 1em; }
+.sg-flow small { display: block; color: rgb(var(--muted)); font-size: .85em; font-weight: 650; margin-bottom: .3em; }
+.sg-flow .fr { font-size: 1.45em; line-height: 1.35; }
+.sg-flow mark { color: inherit; background: linear-gradient(transparent 66%, rgb(var(--hl)) 66%); }
+.sg-glance { padding: 0 0 0 1.05em; margin: 1.25em 0 .5em; max-width: 58ch; }
+.sg-glance li { margin: .55em 0; padding-left: .12em; }
+.sg-glance li::marker { color: var(--tip); }
+.sg-try { container: sheet / inline-size; border-radius: .6em; padding: 1.2em 1.35em; background: rgb(var(--gm) / .055); }
+.sg-try .exam-label { color: var(--fr); }
+.sg-task { font-size: .96em; margin-top: .95em; }
+.sg-task b { color: var(--fr); }
+.sg-write { display: flex; align-items: center; gap: .7em; margin-top: .27em; }
+.sg-write > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: .3em 1em; }
+.sg-write svg, .sg-try > svg { width: 4.35em; color: var(--fr); }
+.sg-try > svg { display: block; width: min(18em,100%); margin: .75em auto; }
+.sg-write .sg-endings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: column; grid-template-rows: repeat(3,auto); column-gap: .3em; }
+.sg-blank { display: inline-block; max-width: 100%; color: var(--fr); font: 1.12em/1.65 Georgia, serif; }
+.sg-blank:only-child { width: 100%; }
+.sg-blank .answer.fr { width: var(--len); max-width: 100%; padding: .1em .22em; border-radius: 0; border: 0; border-bottom: 1.5px solid rgb(var(--gm) / .6); font: inherit; color: rgb(var(--ink)); background: rgb(var(--surface) / .6); }
+.sg-blank .answer.fr[data-long] { width: 100%; display: block; }
+.sg-blank .answer.fr:focus { background: rgb(var(--surface)); outline: 2px solid var(--fr); outline-offset: 1px; }
+.sg-blank .answer.ok { border-color: var(--tip); background: rgb(var(--good-soft)); }
+.sg-blank .answer.no { border-color: var(--error); background: rgb(var(--bad-soft)); }
+.sg-actions { display: flex; flex-wrap: wrap; gap: .45em 1em; margin-top: 1.15em; }
+.sg-check { background: rgb(var(--navy)); }
+.sg-reveal { background: none; border: none; font-size: .9em; color: rgb(var(--navy)); font-weight: 700; padding: .5em 0; }
+.sg-reveal:hover { text-decoration: underline; }
+.sg-feedback:not(:empty) { margin-top: .8em; display: flex; flex-wrap: wrap; gap: .25em .8em; }
+.sg-feedback strong { width: 100%; color: var(--tip); }
+.sg .sg-fold { margin: 0; padding: 0; max-width: none; border: none; border-top: 1px solid rgb(var(--line)); border-radius: 0; }
+.sg-fold > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 1em; color: rgb(var(--navy)); font-size: .96em; font-weight: 750; padding: .74em 0; margin: 0; }
+.sg-fold > summary::-webkit-details-marker, .exam-print summary::-webkit-details-marker { display: none; }
+.sg-errors > summary { color: var(--error); }
+.sg-fold > summary::after { content: '+'; font-size: 1.35em; line-height: 1; }
+.sg-fold[open] > summary::after { content: '−'; }
+.sg-fold > summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.sg-fold[open] { padding-bottom: 1.2em; }
+.sg-errors .sg-watch { margin-top: .2em; }
+.sg-topic { max-width: 66ch; border-bottom: 1px solid rgb(var(--line)); }
+.sg-topic > summary { padding: .65em 0; color: rgb(var(--ink)); font-weight: 750; cursor: pointer; }
+.sg-topic > summary::marker { color: rgb(var(--muted)); }
+.sg-topic > summary span { display: block; margin-left: 1.25em; font-size: .98em; color: var(--fr); font-weight: 600; }
+.sg-topic[open] > summary { margin-bottom: .45em; }
+.sg-topic > summary:hover { color: var(--fr); }
+.sg-fold .sg-h { margin-top: 1.2em; }
+.sg .sg-test ol { max-width: 66ch; }
 .guide-key { margin: 0 0 0.9rem; padding: 0.5rem 0.8rem; border-left: 3px solid rgb(var(--accent)); background: rgb(var(--accent-soft) / 0.4); border-radius: 0 0.4rem 0.4rem 0; font-size: 0.95rem; }
 .points.tight li { margin: 0.15rem 0; line-height: 1.4; font-size: 0.95rem; }
 .ltable.tight td, .ltable.tight th { padding: 0.25rem 0.6rem 0.25rem 0; }
@@ -514,6 +768,48 @@ body.printing .side { display: none; }
   .drow { grid-template-columns: minmax(0, 1fr) 4.5rem 2.5rem; }
   .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .choices { grid-template-columns: 1fr; }
+}
+@container sheet (max-width: 17rem) {
+  .sg-write .sg-endings { display: flex; }
+  .sg-actions .sg-check { width: 100%; justify-content: center; }
+  .sg-actions { justify-content: space-around; }
+}
+@container exam (max-width: 59rem) {
+  .exam-today, .sg-desk { grid-template-columns: minmax(0, 1fr); }
+  .exam-cover > svg { max-width: 15rem; }
+  .sg-model { padding-top: 0; }
+  .sg-desk { gap: .75rem; }
+  .exam > .tabs { gap: 0; }
+  .exam > .tabs button { padding: .65rem .55rem; }
+}
+@container exam (max-width: 42rem) {
+  .exam > .tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: .8rem 0 1.1rem; }
+  .exam > .tabs button { padding: .65rem .15rem; font-size: .9rem; white-space: normal; }
+  .exam-line h1 { font-size: 2rem; }
+  .exam-line h2 { font-size: 1.6rem; }
+  .exam-print summary { font-size: .9rem; padding: .5rem; }
+  .exam-print summary .ico { display: none; }
+  .exam-plan .step { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .25rem .65rem; padding: .85rem .3rem; }
+  .exam-plan .step-text { grid-column: 2 / 4; }
+  .exam-plan .step-num { align-self: start; }
+  .exam-plan .step-val { grid-column: 2; text-align: left; }
+  .exam-go { padding: .4rem .65rem; }
+  .exam .gl-head { flex-wrap: wrap; gap: .6rem; }
+  .exam .gl-head h3 { flex: 1 1 65%; font-size: 1.16em; }
+  .exam .gl-body { grid-template-columns: minmax(0, 1fr); }
+  .sg .gl-head .code { font-size: 1em; padding-right: .6rem; }
+  .sg-try { padding: 1rem; }
+  .sg-flow { gap: .55em; margin: .8em 0; }
+  .sg-flow > div { gap: .4em; }
+  .sg-flow .fr { font-size: 1.22em; }
+  .sg .sg-actions { gap: .25em .65em; }
+  .exam-jump { width: 100%; font-size: 16px; }
+  .exam-cover > svg { width: 39%; }
+}
+@container exam (max-width: 21rem) {
+  .exam-print { margin-left: auto; }
+  .exam-cover > svg { display: none; }
+  .exam-line h1 { font-size: 1.8rem; }
 }
 </style>
 </head>
@@ -692,6 +988,7 @@ function record(q, ok) {
   const t = P.topics[q.topic] ||= { n: 0, r: 0 };
   t.n++; if (ok) t.r++;
   P.days[dayKey()] = (P.days[dayKey()] || 0) + 1;
+  if (!q.again) q.onFirst?.(q.topic === 'vocab' ? q.word : null);
   save();
 }
 function unrecord(q) { // "I was correct": turn the last miss into a hit
@@ -807,7 +1104,7 @@ function renderNav() {
   if (foot.dataset.key === key) return;
   foot.dataset.key = key;
   foot.replaceChildren(h('div', null, l + ' / ' + ADJ.length + ' words learned'), h('div.meter', null, h('i', { style: 'width:' + (l / ADJ.length) * 100 + '%' })),
-    h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons());
+    h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons() || '');
 }
 function go(page, view) {
   page = OLD[page] || page;
@@ -1009,7 +1306,7 @@ function QCard(q, onDone) {
 }
 
 // A deck of questions. next(n) gives the next fresh question or null. Misses come back 3 cards later when `again` is set.
-function Run({ title, total, next, onAnswer, summary, again, aside, back, onRemove }) {
+function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, back, onRemove }) {
   const t0 = Date.now(), log = [], later = [];
   let n = 0, fresh = 0, cur = null, ended = false;
   const segs = total && total <= 40 ? h('div.segs', { 'aria-hidden': 'true' }, Array.from({ length: total }, () => h('i'))) : null;
@@ -1036,6 +1333,7 @@ function Run({ title, total, next, onAnswer, summary, again, aside, back, onRemo
     paint();
     aside && aside(q);
     if (onRemove) q = { ...q, remove: () => { onRemove(q); if (segs && !q.again && total > 1) { segs.lastChild.remove(); total--; } step('miss'); } };
+    if (onFirst && !q.again) q = { ...q, onFirst };
     const card = QCard(q, (r) => {
       log.push(r); n++;
       if (!r.ok && again && !q.again) later.push({ at: n + 3, q: { ...q, again: true } });
@@ -1380,9 +1678,9 @@ function wordQ(w, dir) {
 // A check only asks English → French, once each (you write the word: article, spelling, accents). Practice is English → French too (the user: the exam makes you write French) and brings misses back.
 // pool: the set a check came from, so the summary can offer the next batch.
 // dir 'en' = always English → French (set phrases you have to produce).
-function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, flip) {
+function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, flip, onFirst) {
   const queue = words.map((w) => [w, dir || (practice ? 'en' : 'fr')]);
-  return Run({ title, total: queue.length, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
+  return Run({ title, total: queue.length, onFirst, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
     next: () => { const x = queue.shift(); return x ? (flip ? { ...wordQ(x[0], x[1]), flip: true } : wordQ(x[0], x[1])) : null; },
     summary: (log) => {
       const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
@@ -1399,7 +1697,11 @@ const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' m
 // Practice keeps old words fresh too (the user asked): up to 20 missed + known ones to fill 25, shortest right-streak first so shaky ones come back.
 const practiceSet = (pool) => { const missed = shuffle(pool.filter((w) => wstate(w) === 'missed')).slice(0, 20);
   const known = shuffle(pool.filter((w) => wstate(w) === 'known')).sort((a, b) => (P.words[a.id].s || 0) - (P.words[b.id].s || 0)).slice(0, 25 - missed.length);
-  return shuffle(missed.concat(known)); };
+  const picked = missed.concat(known);
+  if (picked.length < Math.min(pool.length, 25)) {
+    picked.push(...shuffle(pool.filter((w) => !picked.includes(w))).slice(0, 25 - picked.length));
+  }
+  return shuffle(picked); };
 const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, flip ? 'Quick check' : 'Vocab check', false, undefined, ws, 'en', flip)); };
 function CheckTab() {
   let scope = store.get('vscope', 'all');
@@ -1456,11 +1758,8 @@ function Study(print) {
     go('vocab', Learn(more(), more));
   };
   const back = () => go(page);
-  // A step: [title, sub, value %, done, run].
+  // A lesson step: [title, sub, value %, done, run].
   const drillStep = (t, title, sub) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], title), x && x.n ? Math.min(1, x.n / 10) * (v / 100) : 0]; };
-  const stepList = (steps) => { const nextI = steps.findIndex((x) => !x[3]); return h('ol.step-list', null, steps.map(([t, sub, v, ok, run], i) => h('li', null,
-    h('button.step' + (ok ? '.done' : '') + (i === nextI ? '.next-step' : ''), { type: 'button', onclick: run },
-      h('span.step-num', null, ok ? icon('check') : String(i + 1)), h('span.step-text', null, h('b', null, t), h('span', null, sub)), h('span.step-val', null, v == null ? '' : v + '%'), icon('arrow'))))); };
   // Set phrases: English → French only, since that's what the exam asks you to write.
   const PH_ALL = PHRASES.flatMap((g) => g.words).filter((w) => !isHidden(w.id));
   const phDrill = (ws, label) => () => go('vocab', VocabRun(shuffle(ws), label, true, back, undefined, 'en'));
@@ -1469,26 +1768,60 @@ function Study(print) {
   const allT = tally(allw());
   const weakOnes = IMPORTANT.map((id) => AREA[id]).filter((a) => a && statusOf(a) !== 'fixed');
   const fixedN = AREAS.filter((a) => statusOf(a) === 'fixed').length;
-  // The user found the page confusing: one ordered list of what to do today. A step ticks once you've answered its questions:
-  // clicking stores today's answer count for its topics, and it's done when that count has grown by `need`.
+  // Each round owns its first attempts. Repeated cards, other rounds and
+  // ordinary drills must not move today's counter, even if the topic overlaps.
   const todayK = 'today2:' + dayKey(), base = store.get(todayK, {});
-  const answered = (ts) => ts.reduce((n, t) => n + ((P.topics[t] || {}).n || 0), 0);
+  const answered = (ts) => ts.reduce((n, t) => n + (P.topics[t]?.n || 0), 0);
   const MIXED = AREAS.map((a) => 'm-' + a.id).concat(['sent', 'cest', 'num', 'syn', 'ant', 'bel', 'de']);
-  const todayStep = (k, title, sub, ts, need, v, run) => {
-    const got = base[k] == null ? 0 : Math.min(need, answered(ts) - base[k]), done = got >= need;
-    return [title, sub + (got && !done ? ' · ' + got + ' of ' + need + ' answered' : ''), v, done,
-      () => { if (base[k] == null) { base[k] = answered(ts); store.set(todayK, base); } run(); }];
+  const started = Object.keys(base).filter((k) => k.startsWith('w:')).map((k) => k.slice(2));
+  const focus = base.focus || [...new Set([...started, ...weakOnes.map((a) => a.id)])].slice(0, 2);
+  const counts = base.counts || {};
+  const todayStep = (id, title, hint, ts, need, start) => {
+    // Import the old topic deltas once for anyone partway through today's list.
+    const old = base[id] == null ? 0 : answered(ts) - base[id];
+    const got = counts[id] = Math.max(0, Math.min(need, counts[id] ?? old));
+    const run = () => {
+      const load = () => store.get(todayK, {});
+      const saved = load();
+      store.set(todayK, { ...base, ...saved, focus, counts: { ...counts, ...saved.counts } });
+      const credit = (word) => {
+        if (todayK !== 'today2:' + dayKey()) return;
+        const data = load();
+        if (!data.counts) return;
+        data.counts[id] = Math.min(need, (data.counts[id] || 0) + 1);
+        if (word) (data.seen ||= []).push(word);
+        store.set(todayK, data);
+      };
+      start(need - got || need, got === need ? null : credit);
+    };
+    return { title, hint, need, got, done: got === need, run };
   };
-  const missedAll = allw().filter((w) => wstate(w) === 'missed');
+  const phraseIds = new Set(PH_ALL.map((w) => w.id));
+  const vocab = allw().filter((w) => !phraseIds.has(w.id));
+  const wordsRound = (pool, title) => (n, credit) => {
+    const left = pool.filter((w) => !base.seen?.includes(w.id));
+    const batch = practiceSet(left.length >= n ? left : pool).slice(0, n);
+    go(page, VocabRun(batch, title, true, back, undefined, 'en', false, credit));
+  };
+  const drillRound = (topics, title) => (n, credit) => startGrammar(topics, n, undefined, page, title, credit);
+  const focusHint = {
+    imper: 'Turn a statement into a command. Check the final -s.',
+    cestil: 'Identify someone, describe them or say what exists.',
+    nums: 'Spell the number. Check et and the final -s.',
+    elide: 'Check what changes before a vowel or a mute h.',
+    neg: 'Put ne and pas around the verb. Check the article.',
+    prep: 'Choose à, de or no preposition.',
+    place: 'Choose the place word and the pronoun that follows.'
+  };
   const todaySteps = [
-    todayStep('v', 'Vocab: the words you missed', missedAll.length ? missedAll.length + ' left. 25 at a time: 20 you missed, 5 old ones so you don’t forget them.' : 'None missed: 25 old words to keep them fresh.', ['vocab'], 25, null,
-      () => go('vocab', VocabRun(practiceSet(allw()), 'Practise: missed + old words', true, back))),
-    ...weakOnes.slice(0, 2).map((a) => todayStep('w:' + a.id, 'Fix a mistake: ' + a.title, '10 questions, with the rule shown next to each one. It’s fixed after 12 answers at 90% right.', ['m-' + a.id], 10, acc('m-' + a.id), drillIt(['m-' + a.id], a.title))),
-    todayStep('p', 'Phrases: drill 25', 'English → French, spelled right.', ['vocab'], Math.min(25, PH_ALL.length), null,
-      phDrill(PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases')),
-    todayStep('m', 'Mixed drill', '20 questions from everything, like the real test.', MIXED, 20, null, drillIt(MIXED, 'Mixed mid-year drill', 20)),
-  ];
-  const todayDone = todaySteps.every((x) => x[3]);
+    todayStep('v', 'Vocabulary', 'Write the French word with its article when needed.', ['vocab'], Math.min(25, vocab.length), wordsRound(vocab, 'Vocabulary')),
+    ...focus.map((id) => AREA[id]).filter(Boolean).map((a) =>
+      todayStep('w:' + a.id, a.title, focusHint[a.id] || 'Try it first. Use the rule to correct any misses.', ['m-' + a.id], 10, drillRound(['m-' + a.id], a.title))),
+    todayStep('p', 'Set phrases', 'Translate from English. Check accents and spelling.', ['vocab'], Math.min(25, PH_ALL.length), wordsRound(PH_ALL, 'Set phrases')),
+    todayStep('m', 'Mixed drill', 'Answer from memory across all three units.', MIXED, 20, drillRound(MIXED, 'Mixed mid-year drill')),
+  ].filter((s) => s.need);
+  const next = todaySteps.find((s) => !s.done);
+  const todayDone = !next;
   let readySum = 0, readyN = 0;
   const lessons = SECTIONS.map((x, k) => {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
@@ -1511,46 +1844,366 @@ function Study(print) {
   const go1 = (steps) => (steps.find((y) => !y[3]) || steps[0])[4];
   const more = (label, run) => run ? h('button.linkbtn', { type: 'button', onclick: run }, label, icon('arrow')) : null;
   const pts = (list) => h('ul.points.tight', null, list.map((p) => h('li', null, rich(p))));
-  const fixes = (pairs) => h('table.fixes.tight', null, h('tbody', null, pairs.map(([w, r]) => h('tr', null, h('td.wrong.fr', { lang: 'fr' }, w), h('td.fr', { lang: 'fr' }, h('span.arrow', { 'aria-hidden': 'true' }, '→ '), r)))));
+  const fixes = (pairs) => h('ul.exam-fixes', null, pairs.map(([w, r]) =>
+    h('li', { lang: 'fr' }, h('s', null, w), ' → ', h('strong', null, r))));
   // Every point starts with **Term**: the term is the rule's heading, the rest is the explanation under it.
-  const rules = (list) => h('ol.sg-rules', null, list.map((p) => { const m = p.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/); return h('li', null, m ? [h('h4', null, m[1]), h('p', null, rich(m[2].replace(/^[.,;]\s*/, '')))] : h('p', null, rich(p))); }));
+  const areaRules = (list) => h('ol.sg-rules', null, list.map((p) => { const m = p.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/); return h('li', null, m ? [h('h4', null, m[1]), h('p', null, rich(m[2].replace(/^[.,;]\s*/, '')))] : h('p', null, rich(p))); }));
+  // Numbers refer to points followed by book, starting at 1.
+  const outlines = {
+    '1A': [["Start a conversation", 1, 2, 3, 7], ["Say goodbye and give thanks", 4, 5], ["Choose tu or vous", 6, 9, 8]],
+    '1A.2': [["Build the number", 1, 2, 3, 9], ["Count things", 4, 5, 6, 10], ["Ask about objects", 7, 11, 8]],
+    '1B': [["Choose an article", 1, 2, 8, 12, 13], ["Check gender", 4, 5, 7, 9, 14], ["Make the noun agree", 3, 6, 10, 11]],
+    '1B.1': [["Choose the subject and form", 1, 2, 9, 10], ["Identify or describe", 3, 4, 11, 8], ["Name a profession", 5, 6, 7]],
+    '1B.2': [["Form the feminine", 1, 2, 3], ["Make the plural", 4, 5, 10], ["Place the adjective", 6, 11], ["Nationalities and vocabulary", 7, 9, 12, 8]],
+    '2A': [["Talk about classes", 1, 2, 3, 4], ["Give an opinion", 5, 9, 6], ["Join ideas", 7, 8]],
+    '2A.1': [["Build the present tense", 1, 2, 3], ["Spell the nous form", 4, 11], ["Choose the right verb", 5, 9, 8], ["Connect verbs and ideas", 6, 10, 7, 12]],
+    '2A.2': [["Make it negative", 1, 2, 8], ["Ask a question", 3, 4, 12], ["Invert the pronoun", 5, 6, 9, 11], ["Longer questions", 7, 10, 13]],
+    'IMP': [["Form a command", 1, 2, 5], ["Check the final -s", 3, 8, 7], ["Give a negative command", 4, 6]],
+    '2B': [["Name the day", 1, 2], ["Describe a period of time", 3, 4, 5], ["Choose the form before a noun", 6, 7, 8]],
+    '2B.1': [["Describe a state or age", 1, 2, 9], ["Follow avoir with de", 3, 4, 10, 6], ["Make it negative", 5, 11], ["Describe nouns and verbs", 7, 8]],
+    '2B.2': [["Say the hour", 1, 2, 9, 10], ["Count the minutes", 3, 4, 6], ["Read a timetable", 5, 11, 12], ["Early or late", 7, 8]],
+    '3A': [["Match the possession", 1, 9, 2, 10], ["Choose the person and number", 3, 6], ["Show ownership", 4, 11, 5], ["Describe family relationships", 7, 8]],
+    '3A.1': [["Place the adjective", 1, 2, 4, 10], ["Check the word before the noun", 3, 5, 9], ["Describe appearance", 6, 7, 8, 11]],
+    '3B': [["Name the profession", 1, 2, 3], ["Form the feminine", 4, 5, 6], ["Compare meanings", 7, 8]],
+    '3B1': [["Build the tens", 1, 2, 9, 4], ["Check the final -s", 3, 5, 6], ["Add a noun", 7, 8]],
+    '3B2': [["Locate something", 1, 3, 4, 5], ["Contract de and choose a pronoun", 2, 6, 7], ["Review professions", 8]]
+  };
+  // Lift exact excerpts out of the prose without rewriting or duplicating them.
+  const patterns = {
+    '1A': { 3: 'Ça va bien / mal, Comme ci, comme ça (so-so), Pas mal, Je vais bien.' },
+    '1A.2': { 5: 'Il y a onze étudiants ici.' },
+    '1B': { 4: 'acteur → actrice, chanteur → chanteuse.' },
+    '1B.1': { 3: "C'est un problème. Ce sont des amis. C'est ma mère." },
+    '1B.2': { 5: 'Henri et moi, nous sommes français.' },
+    '2A': { 5: "J'aime (bien) le français parce que c'est utile. Je n'aime pas (tellement) les maths parce que c'est difficile." },
+    '2A.1': { 1: 'je parle, nous parlons, ils parlent.', 3: "j'aime, j'habite, j'oublie, j'arrive, j'étudie, j'adore.", 6: 'Il déteste travailler.', 11: 'mangeons, partageons, voyageons; commençons.', 12: 'Je retrouve le prof demain.' },
+    '2A.2': { 1: "Je n'aime pas parler." },
+    IMP: { 1: 'Mange! Parlons! Voyagez!', 5: 'sois, soyons, soyez; aie, ayons, ayez.' },
+    '2B': { 5: 'le premier jour, le dernier cours, la semaine prochaine.' },
+    '2B.1': { 1: "J'ai froid." },
+    '2B.2': { 2: 'midi = 12:00 PM, minuit = 12:00 AM.' },
+    '3A': { 5: "C'est ma mère. Ce sont nos grands-parents." },
+    '3A.1': { 3: 'un bel homme, un nouvel ami, un vieil oiseau.' },
+    '3B': { 3: "les bâtiments → architecte, l'IA → ingénieur, les cheveux → coiffeur, l'hôpital → médecin, la justice → avocat." },
+    '3B1': { 1: 'soixante-dix, soixante et onze; quatre-vingts, quatre-vingt-un; quatre-vingt-dix, quatre-vingt-onze.' },
+    '3B2': { 2: 'de + le = **du**, de + les = **des**' }
+  };
+  // One scan line per group. The source bullets below it stay verbatim.
+  const cues = {
+    '1A': ["Bonjour → Comment ça va ?", "Merci → De rien", "tu or vous ?"],
+    '1A.2': ["21 → vingt et un · 22 → vingt-deux", "Il y a + number + noun", "Combien de + plural noun ?"],
+    '1B': ["le / la / les  or  un / une / des ?", "Learn each noun with its article", "Feminine +e · plural +s"],
+    '1B.1': ["on → est · vous → êtes", "C'est un…  or  Il est… ?", "Il est + job without an article"],
+    '1B.2': ["italien → italienne", "amical → amicaux", "Noun first, then adjective", "Nationalities take lowercase"],
+    '2A': ["J'étudie le français · Je parle anglais", "c'est + masculine singular", "parce que + il → parce qu'il"],
+    '2A.1': ["parler → parl- + ending", "nous → -geons or -çons", "chercher + noun · no pour", "aimer + infinitive"],
+    '2A.2': ["ne + conjugated verb + pas", "Tu manges ?  or  Est-ce que… ?", "Verb + hyphen + pronoun", "Keep the noun · invert its pronoun"],
+    'IMP': ["Drop the subject pronoun", "Donne !  but  Téléphones-tu ?", "ne + command + pas"],
+    '2B': ["lundi ≠ le lundi", "dans 4 ans · cette année", "ce → cet · à + le → au"],
+    '2B.1': ["J'ai froid · J'ai 15 ans", "avoir besoin de → De quoi… ?", "pas de · pas d'", "bon + noun · verb + bien"],
+    '2B.2': ["Il est + hour + heure(s)", "2:40 → trois heures moins vingt", "24-hour time · skip quart and demie", "Il est tard ≠ Je suis en retard"],
+    '3A': ["son frère · sa mère · ses cousins", "notre → nos · leur → leurs", "’s → de · de + le → du", "beau-père ≠ demi-frère"],
+    '3A.1': ["Before or after the noun?", "bel homme · de nouveaux amis", "cheveux châtains · objets marron"],
+    '3B': ["Il est avocat · C'est un avocat", "-eux → -euse · -if → -ive", "Synonyms and opposites"],
+    '3B1': ["71 takes et · 81 skips it", "quatre-vingts → quatre-vingt-un", "un million de · une athlète"],
+    '3B2': ["Place → devant · time → avant", "près du bureau · sans lui", "Job with an adjective → c'est un(e)…"]
+  };
+  const ruleGroups = (id, list) => {
+    const rows = outlines[id] || [];
+    const numbers = rows.flatMap(([, ...ns]) => ns);
+    // If the notes change, show all of them even before the outline is updated.
+    const valid = numbers.length === list.length && list.every((_, i) => numbers.includes(i + 1));
+    return valid ? rows : [['The rules', ...list.map((_, i) => i + 1)]];
+  };
+  const frenchColumns = (id) => ({
+    '1A.2': [1, 3], '1B': [1, 2, 3], '2A.2': [0, 2], '2B': [0, 2],
+    '2B.1': [0], '2B.2': [1], '3A': [1, 2, 3], '3B': [0, 1], '3B1': [1]
+  })[id];
+  const rules = (list, id) => {
+    if (!id) return areaRules(list);
+    const groups = ruleGroups(id, list);
+    let start = 1;
+    return groups.map(([title, ...ns], g) => {
+      const items = ns.map((n) => {
+        const m = list[n - 1].match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/);
+        if (!m) return h('li', null, rich(list[n - 1]));
+        const body = m[2].replace(/^[.,;]\s*/, '');
+        const cue = patterns[id]?.[n];
+        const pos = cue ? body.indexOf(cue) : -1;
+        const text = pos < 0 ? rich(body) : [
+          rich(body.slice(0, pos)), h('span.sg-pattern', { lang: 'fr' }, rich(cue)),
+          rich(body.slice(pos + cue.length))
+        ];
+        return h('li', null, h('h5', null, m[1]), body ? h('p', null, text) : null);
+      });
+      const ol = h('ol.sg-rules', { start, style: `counter-reset: list-item ${start - 1}` }, items);
+      start += items.length;
+      const cue = groups === outlines[id] && cues[id]?.[g];
+      return h('details.sg-topic', null, h('summary', null, title,
+        cue ? h('span', null, cue) : null), ol);
+    });
+  };
   const egList = (pairs) => h('ul.sg-eg', null, pairs.map(([en, fr]) => h('li', null, h('span.fr', { lang: 'fr' }, fr), h('span.gloss', null, ' — ' + en))));
   // Self-test: the lesson's words (not printed anywhere else in the guide) and sentences to correct from your mistake drills.
-  const PH_IDS = new Set(PH_ALL.map((w) => w.id));
   const answerOf = (w) => { const n = w.kind === 'noun' ? nounForms(w.fr) : null; return n && n.elide ? n.forms[0] : w.fr; };
   const testOf = (x, as) => {
-    const sw = allw().filter((w) => w.sec === x.id && !PH_IDS.has(w.id)), step = Math.max(1, Math.floor(sw.length / 5));
+    const sw = allw().filter((w) => w.sec === x.id && !phraseIds.has(w.id)), step = Math.max(1, Math.floor(sw.length / 5));
     const words = sw.filter((_, i) => i % step === 0).slice(0, 5).map((w) => ({ q: 'In French' + (w.kind === 'noun' ? ', with the article' : '') + ': ' + w.en[0], a: answerOf(w) }));
     const fix = as.flatMap((a) => (a.items || []).slice(a.items.length > 9 ? 8 : 0).slice(0, 2)).slice(0, 3).map((it) => ({ q: 'Correct it: ' + it[0], a: it[1].split('|')[0] }));
     return words.concat(fix);
   };
-  const costItem = (a) => h('div.cost-item', null, h('b', null, a.title), h('p', null, h('b', null, 'Fix: '), a.rule), h('p.seen', null, a.seen));
+  // Each worked example has a short caption above the French. Asterisks
+  // mark the part that changes. The complete notes follow each example.
+  const models = {
+    '1A': [
+      [['One friend', 'Comment vas-*tu* ?'], ['Teacher or group', 'Comment allez-*vous* ?']],
+      'Use tu with one friend and vous with a teacher or a group.',
+      'Double the l in *je m’appelle*. Keep one l in *vous vous appelez*.'],
+    '1A.2': [
+      [['Count', '21'], ['Feminine', 'vingt et *une*'], ['Add the noun', 'vingt et une *filles*']],
+      'Match un or une to the noun. Leave out the article.',
+      'Ask how many with *combien de* or *combien d’* before a vowel.'],
+    '1B': [
+      [['One', '*un* anim*al*'], ['More than one', '*des* anim*aux*']],
+      'Learn each noun with its article. Use *les* for “the” in the plural.',
+      'Most plurals add *-s*. Watch for *-eau → -eaux* and *-al → -aux*.'],
+    '1B.1': [
+      [['Identify', '*C’est un* chanteur.'], ['Describe', '*Il est* patient.']],
+      'With a job alone, drop the article. *Il est chanteur.*',
+      'Use *il y a* for “there is” or “there are.”'],
+    '1B.2': [
+      [['Masculine', 'italien'], ['Feminine', 'italie*nne*'], ['Feminine plural', 'italienne*s*']],
+      'Match gender first, then number. Nationality adjectives stay lowercase.',
+      'Most adjectives follow the noun. *Un étudiant intéressant.*'],
+    '2A': [
+      [['Study a subject', 'J’étudie *le* français.'], ['Speak a language', 'Je parle *anglais*.']],
+      'Use the article for a school subject.',
+      'After *c’est*, use the masculine singular. *C’est utile.*'],
+    '2A.1': [
+      [['Infinitive', 'parl*er*'], ['Drop -er', 'parl-'], ['Add -ons', 'nous parl*ons*']],
+      '*Je parle, tu parles, il parle* and *ils parlent* sound alike.',
+      'With *nous*, keep the e in *-ger* and change c to ç in *-cer*.'],
+    '2A.2': [
+      [['Positive', 'J’aime parler.'], ['Negative', 'Je *n’*aime *pas* parler.']],
+      'Wrap the conjugated verb. In the negative below, *des* becomes *de* or *d’*.',
+      'Inversion between vowels needs *-t-*. Keep the noun subject.'],
+    'IMP': [
+      [['Statement', '*Tu* donne*s*.'], ['Command', '*Donne* !'], ['Question', 'Donne*s-tu* ?']],
+      'Drop the subject. For *-er* commands, only *tu* loses the final s.',
+      'Keep the s when asking a question.'],
+    '2B': [
+      [['Masculine', '*ce* garçon'], ['Vowel sound', '*cet* ami'], ['Feminine', '*cette* fille']],
+      'Use *ces* for all plurals. Match *quel / quelle / quels / quelles* to the noun.',
+      'One Monday is *lundi*. Every Monday is *le lundi*.'],
+    '2B.1': [
+      [['Age', '*J’ai* 14 ans.'], ['Feeling', '*Ils ont* soif.']],
+      'Use *avoir* for age, hunger, thirst and feeling hot or cold.',
+      'For a need, use *avoir besoin de* + noun or infinitive.'],
+    '2B.2': [
+      [['Time', '2 h 40'], ['Next hour', '3 h'], ['Count back', 'trois heures *moins vingt*']],
+      'Use *et quart* for a quarter past and *moins le quart* for a quarter to.',
+      'In 24-hour time, read the hour and minutes directly.'],
+    '3A': [
+      [['His or her brother', '*son* frère'], ['His or her mother', '*sa* mère'], ['Cousins', '*ses* cousins']],
+      'Choose the form that matches the thing owned.',
+      'Before a vowel or mute h, use *mon, ton, son* even for a feminine noun.'],
+    '3A.1': [
+      [['Consonant', 'un *beau* garçon'], ['Vowel sound', 'un *bel* homme']],
+      'Use *bel, nouvel* or *vieil* before a masculine singular noun that starts with a vowel sound.',
+      'Before a plural adjective, *des* becomes *de*. Compare *de bons amis* and *des amis sympathiques*.'],
+    '3B': [
+      [['Job alone', '*Il est* avocat.'], ['Job with a description', '*C’est un* avocat intellectuel.']],
+      'An adjective describing the job brings back the article.',
+      'Check both the job title and the adjective for agreement.'],
+    '3B1': [
+      [['80', 'quatre-vingt*s*'], ['82', 'quatre-vingt-*deux*']],
+      'Multiplied *vingt* and *cent* take an s when they end the number.',
+      'Use *et* in 71. Skip it in 81, 91 and 201.'],
+    '3B2': [
+      [['Place', 'près *de*'], ['Add the noun', '*le* bureau'], ['Contract', 'près *du* bureau']],
+      'Before a plural noun, combine *de + les → des*.',
+      'After a preposition use *moi, toi, lui, elle, nous, vous, eux, elles*.']
+  };
+  const marked = (s, tag) => s.split(/\*([^*]+)\*/g).map((t, i) => i % 2 ? h(tag, { lang: 'fr' }, t) : t);
+  const model = (id) => {
+    if (!models[id]) return null;
+    const [steps, ...tips] = models[id];
+    return h('div.sg-model', null,
+      h('div.exam-label', null, icon('open'), 'Worked example'),
+      h('div.sg-flow', null, steps.map(([caption, term], i) => h('div', null,
+        i ? icon('arrow') : null, h('div', null, h('small', null, caption), h('span.fr', { lang: 'fr' }, marked(term, 'mark')))))),
+      h('ul.sg-glance', null, tips.map((tip) => h('li', null, marked(tip, 'b.sg-blue')))));
+  };
+  // Worksheet numbers correspond to the fillable four-page guide. Each blank
+  // takes a string of acceptable answers separated by |, with the model first.
+  const practice = {
+    '1A': [
+      [1, 'Ask a friend for their name.', '_', 'Comment t’appelles-tu ?|Comment tu t’appelles ?|Tu t’appelles comment ?'],
+      [2, 'Now ask your teacher.', '_', 'Comment vous appelez-vous ?|Comment vous vous appelez ?|Vous vous appelez comment ?'],
+      [3, 'You’ll see them tomorrow. Which goodbye?', 'Bonne journée  /  À demain _', 'À demain']],
+    '1A.2': [
+      [4, 'Write 31 students (all girls) in words.', '_', 'trente et une étudiantes|trente et une élèves'],
+      [5, 'How many computers are there?', 'Il y a combien _ ?', 'd’ordinateurs']],
+    '1B': [
+      [6, 'Add the definite articles.', '_ sac à dos   _ bibliothèque   _horloge', 'le', 'la', 'l’'],
+      [7, 'Make the whole phrase plural.', 'un bureau → _', 'des bureaux']],
+    '1B.1': [
+      [8, 'Use C’est, Elle est and Il y a once each.', '_ ma sœur.   _ petite.   _ trois livres sur le bureau.', 'C’est', 'Elle est', 'Il y a'],
+      [9, 'Correct the sentence.', 'Je suis un professeur. _', 'Je suis professeur.']],
+    '1B.2': [
+      [10, 'Make canadien agree.', 'Marie et Anne sont _.', 'canadiennes'],
+      [11, 'Make amical agree.', 'Ce sont des hommes _.', 'amicaux']],
+    '2A': [[12, 'Fix both errors.', 'J’étudie français parce que c’est amusante. _', 'J’étudie le français parce que c’est amusant.']],
+    '2A.1': [
+      [13, 'Fill in the six endings.', 'je parl_   tu parl_   il parl_   nous parl_   vous parl_   ils parl_', 'e', 'es', 'e', 'ons', 'ez', 'ent'],
+      [14, 'Write the nous forms.', 'manger → _   commencer → _', 'nous mangeons|mangeons', 'nous commençons|commençons']],
+    '2A.2': [
+      [15, 'Make it negative.', 'J’ai des amis. _', 'Je n’ai pas d’amis.'],
+      [16, 'Use inversion.', 'Le professeur parle. _', 'Le professeur parle-t-il ?']],
+    'IMP': [[17, 'Turn Tu téléphones into a command, then a question using inversion.', '_ !   _ ?', 'Téléphone', 'Téléphones-tu']],
+    '2B': [[18, 'This afternoon  /  Which grades?', '_ après-midi   _ notes ?', 'cet', 'Quelles']],
+    '2B.1': [[19, 'I’m cold.', '_', 'J’ai froid.'], [20, 'I need to study.', '_', 'J’ai besoin d’étudier.']],
+    '2B.2': [
+      [21, 'Tell the time.', '_', 'Il est deux heures et quart.|Il est deux heures quinze.|Deux heures et quart|Deux heures quinze'],
+      [22, 'Use moins and the next hour.', '_', 'Il est six heures moins le quart.|Six heures moins le quart|Il est six heures moins quinze|Six heures moins quinze']],
+    '3A': [
+      [23, 'Her sister  /  His cousins  /  My friend (f.)', '_ sœur   _ cousins   _ amie', 'sa', 'ses', 'mon'],
+      [24, 'Write Paul’s book in French.', '_', 'le livre de Paul'],
+      [25, 'Which one means stepfather?', 'beau-père  /  demi-frère  /  grand-père _', 'beau-père']],
+    '3A.1': [
+      [26, 'A new friend (m.)  /  New friends', 'un _ ami   _ amis', 'nouvel', 'de nouveaux'],
+      [27, 'Brown hair  /  Brown chairs', 'les cheveux _   les chaises _', 'châtains', 'marron']],
+    '3B': [
+      [28, 'Change to feminine.', 'Le dentiste est courageux. _', 'La dentiste est courageuse.'],
+      [29, 'A synonym of brave  /  The opposite of fort', '_   _', 'courageux', 'faible']],
+    '3B1': [[30, 'Spell 81.', '_', 'quatre-vingt-un'], [31, 'Spell 680.', '_', 'six cent quatre-vingts'],
+      [32, 'Two million journalists', '_', 'deux millions de journalistes']],
+    '3B2': [
+      [33, 'Left or right? Complete the sentence.', 'Le sac est _ livres.', 'à gauche des'],
+      [34, 'Now locate the desk.', 'Le bureau est _ livres.', 'à droite des'],
+      [35, 'Replace the names with a pronoun.', 'avec Paul et Anne → avec _', 'eux']]
+  };
+  const drawing = (viewBox, label, paths) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', viewBox);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', label);
+    for (const [d, fill = 'none', stroke = 'currentColor', width = 2] of paths) {
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      for (const [k, v] of Object.entries({ d, fill, stroke, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })) path.setAttribute(k, v);
+      svg.append(path);
+    }
+    return svg;
+  };
+  const clock = (hour, minute) => {
+    const point = (turns, r) => [40 + r * Math.sin(turns * 2 * Math.PI), 40 - r * Math.cos(turns * 2 * Math.PI)].join(' ');
+    return drawing('0 0 80 80', hour + ':' + minute, [
+      ['M40 3a37 37 0 1 0 .01 0', 'rgb(var(--surface))'],
+      ...Array.from({ length: 12 }, (_, i) => ['M' + point(i / 12, 32) + 'L' + point(i / 12, i % 3 ? 30 : 26)]),
+      ['M40 40L' + point((hour + minute / 60) / 12, 19), 'none', 'currentColor', 4],
+      ['M40 40L' + point(minute / 60, 28), 'none', 'rgb(var(--accent))', 2.8]
+    ]);
+  };
+  const scene = () => drawing('0 0 278 78', 'From left to right, a backpack, a stack of books and a desk.', [
+    ['M5 70H273', 'none', 'rgb(var(--line))'],
+    ['M33 20V15Q33 6 41 6H48Q55 6 55 15V20'],
+    ['M14 67V34Q14 17 31 17H55Q72 17 72 34V67Z', 'rgb(var(--gm) / .16)'],
+    ['M23 61V47Q23 40 30 40H56Q63 40 63 47V61ZM23 48H63M54 48V53'],
+    ['M102 66V54H163V66ZM97 54V42H155V54ZM105 42V30H161V42Z', 'rgb(var(--good) / .16)'],
+    ['M115 36H153M105 48H144M113 60H155', 'none', 'rgb(var(--good))'],
+    ['M187 27H267V36H187ZM193 36H200V67H193ZM254 36H261V67H254ZM200 36H254V47H200Z', 'rgb(var(--warm) / .22)'],
+    ['M222 41H232']
+  ]);
+  const exercise = (id) => {
+    const inputs = [], feedback = h('div.sg-feedback', { role: 'status' });
+    const reset = () => {
+      for (const { box } of inputs) {
+        box.classList.remove('ok', 'no');
+        box.removeAttribute('aria-invalid');
+      }
+      feedback.replaceChildren();
+    };
+    const prompt = ([number, title, line, ...keys]) => {
+      let i = 0;
+      const label = 'prompt-' + number;
+      const parts = line.split(/ {3}/).map((part) => h('span.sg-blank', null, part.split(/(_)/).map((bit) => {
+        if (bit !== '_') return bit;
+        const answers = keys[i++].split('|');
+        const box = textInput('fr', 'blank-' + number + '-' + i, {
+          'aria-label': 'Question ' + number + ', blank ' + i, 'aria-describedby': label,
+          size: Math.max(3, answers[0].length + 1), 'data-long': answers[0].length > 15 || line === '_',
+          style: '--len:' + (answers[0].length + 1.8) + 'ch', oninput: reset
+        });
+        inputs.push({ box, answers, number, part });
+        return box;
+      })));
+      const figure = number === 21 ? clock(2, 15) : number === 22 ? clock(5, 45) : null;
+      return h('div.sg-task', null, h('div', { id: label }, h('b', null, number + '. '), title),
+        h('div.sg-write', null, figure, h('div' + (number === 13 ? '.sg-endings' : ''), { lang: 'fr' }, parts)));
+    };
+    const checkWork = (reveal) => {
+      reset();
+      const notes = [];
+      for (const { box, answers, number, part } of inputs) {
+        const result = check({ lang: 'fr', answers }, box.value.trim().normalize('NFC'));
+        if (!reveal || box.value.trim()) {
+          box.classList.add(result.ok ? 'ok' : 'no');
+          box.setAttribute('aria-invalid', String(!result.ok));
+        }
+        if (reveal || !result.ok) notes.push(h('span', null, number + '. ', result.accent ? 'Check accents · ' : '', h('b.sg-blue', { lang: 'fr' }, number === 13 ? part.replace('_', answers[0]) : answers[0])));
+      }
+      feedback.replaceChildren(h('strong', null, reveal ? 'Answer key' : notes.length ? 'Compare with the key' : 'All correct!'), ...notes);
+    };
+    return h('form.sg-try', {
+      onkeydown: (e) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        const i = inputs.findIndex(({ box }) => box === e.target);
+        if (i >= 0 && i + 1 < inputs.length) { e.preventDefault(); inputs[i + 1].box.focus(); }
+      },
+      onsubmit: (e) => { e.preventDefault(); checkWork(false); }, onreset: reset
+    },
+      h('div.exam-label', null, icon('pen'), 'Your turn'),
+      id === '3B2' ? scene() : null, practice[id].map(prompt),
+      h('div.sg-actions', null, h('button.sg-check', { type: 'submit' }, 'Check answers'),
+        h('button.sg-reveal', { type: 'button', onclick: () => checkWork(true) }, 'Show key'),
+        h('button.sg-reveal', { type: 'reset' }, 'Clear')), feedback);
+  };
   const lessonBlock = ({ x, steps, ph }) => {
     const as = (x.areas || []).map((id) => AREA[id]).filter(Boolean), test = testOf(x, as);
-    const tbl = x.table ? h('div.scroll', null, h('table.ltable.tight', { style: 'margin:0' }, h('thead', null, h('tr', null, x.table.head.map((c) => h('th', null, c)))), h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map((c, i) => h('td' + (i ? '.fr' : ''), i ? { lang: 'fr' } : null, c))))))) : null;
-    return h('article.gl.sg', { id: 'g-' + x.id },
+    const frenchCols = frenchColumns(x.id);
+    const cell = (c, i) => !frenchCols || frenchCols.includes(i)
+      ? h('td.fr', { lang: 'fr' }, c) : h('td', null, c);
+    const tbl = x.table ? h('div.scroll', null, h('table.ltable.tight', { style: 'margin:0' },
+      h('thead', null, h('tr', null, x.table.head.map((c) => h('th', { scope: 'col' }, c)))),
+      h('tbody', null, x.table.rows.map((r) => h('tr', null, r.map(cell)))))) : null;
+    const points = x.points.concat(x.book || []);
+    const fold = (cls, name, ...content) => h('details.sg-fold.' + cls, null, h('summary', null, name), content);
+    const reference = ['1A.2', '2A.2', '2B.1', '2B.2', '3B1'].includes(x.id);
+    return h('article.gl.sg', { id: 'g-' + x.id, tabindex: -1 },
       h('header.gl-head', null, h('span.code', null, x.id), h('h3', null, x.title), steps.length ? more('Practise this lesson', go1(steps)) : null),
-      x.remember ? h('p.key-idea', null, h('b', null, 'Key idea'), x.remember) : null,
-      h('div.sg-h', null, 'The rules'), rules(x.points.concat(x.book || [])),
-      tbl ? [h('div.sg-h', null, 'Forms'), tbl] : null,
-      x.examples.length ? [h('div.sg-h', null, 'Examples'), egList(x.examples)] : null,
-      as.length || x.mistakes.length ? h('div.sg-watch', null, h('div.forget-title', null, icon('alert'), 'Watch out: your mistakes'),
-        as.map((a) => h('p', null, h('b', null, a.title + '. '), a.rule, h('span.seen', null, ' (' + a.seen + ')'))),
-        x.mistakes.length ? h('ul', null, x.mistakes.map(([w, r]) => h('li', { lang: 'fr' }, '✗ ', h('span.x', null, w), '  →  ✓ ', h('span.ok', null, r)))) : null) : null,
-      ph.length ? [h('div.sg-h', null, 'Phrases to know'), h('ul.sg-ph', null, ph.map((w) => h('li', null, h('span.fr', { lang: 'fr' }, w.fr), h('span.gloss', null, ' — ' + w.en[0]))))] : null,
-      test.length ? h('div.sg-test', null, h('div.forget-title', { style: 'color:rgb(var(--ink))' }, icon('pen'), 'Test yourself'), h('p.note', { style: 'margin:0.2rem 0 0' }, 'Cover the page and write the answers.'),
-        h('ol', null, test.map((t) => h('li', { lang: 'fr' }, t.q))),
-        h('details', null, h('summary', null, 'Show answers'), h('ol', null, test.map((t) => h('li', { lang: 'fr' }, t.a))))) : null,
-      WS.some((w) => w.unit === x.id) ? h('div', { style: 'margin-top:0.9rem' }, more('Class handouts for ' + x.id, () => openPapers(x.id))) : null);
+      practice[x.id] ? h('div.sg-desk', null, model(x.id), exercise(x.id)) : null,
+      fold('sg-full', points.length + (tbl && !reference ? ' rules, forms & examples' : ' rules & examples'),
+        x.remember ? h('p.key-idea', null, h('b', null, 'Key idea'), x.remember) : null,
+        rules(points, x.id),
+        tbl ? [h('h4.sg-h', null, reference ? 'Reference' : 'Forms'), reference ?
+          h('ul.sg-eg', null, x.table.rows.map((r) => h('li', null, r.map((c, i) =>
+            [i ? ' · ' : '', frenchCols.includes(i) ? h('span.fr', { lang: 'fr' }, c) : c])))) : tbl] : null,
+        x.examples.length ? [h('h4.sg-h', null, 'Examples'), egList(x.examples)] : null,
+        WS.some((w) => w.unit === x.id) ? more('Class handouts for ' + x.id, () => openPapers(x.id)) : null),
+      ph.length ? fold('sg-phrases', 'Phrases to know · ' + ph.length, h('ul.sg-ph', null,
+        ph.map((w) => h('li', null, h('span.fr', { lang: 'fr' }, w.fr), h('span.gloss', null, ' — ' + w.en[0]))))) : null,
+      as.length || x.mistakes.length ? fold('sg-errors', 'Your mistakes & corrections',
+        h('div.sg-watch', null,
+          as.map((a) => h('p', null, h('b', null, a.title), a.rule, h('span.seen', null, a.seen))),
+          x.mistakes.length ? fixes(x.mistakes) : null)) : null,
+      test.length ? fold('sg-test', 'Test yourself · ' + test.length + ' questions',
+        h('p.note', null, 'Write your answers from memory, then check them.'),
+        h('ol', null, test.map((t) => h('li', null, t.q))),
+        h('details', null, h('summary', null, 'Show answers'), h('ol', null, test.map((t) => h('li', { lang: 'fr' }, t.a))))) : null);
   };
   const TABS = [['today', todayDone ? 'Today ✓' : 'Today'], ['mistakes', 'Your mistakes'], ['u1', 'Unité 1'], ['u2', 'Unité 2'], ['u3', 'Unité 3'], ['phrases', 'Phrases']];
   const views = {
-    today: () => h('div', null,
-      h('section.panel', null, h('h2', null, todayDone ? 'Done for today' : 'Do this today'),
-        h('p.note', { style: 'margin:-0.3rem 0 0.4rem' }, todayDone ? 'That’s everything. Read a unit in the tabs above, or come back tomorrow.' : 'Top to bottom. A step ticks once you’ve answered its questions. Then read a unit in the tabs above.'),
-        stepList(todaySteps)),
-      h('div.row', { style: 'margin-top:1rem' }, h('button.btn.ghost', { type: 'button', onclick: () => { store.set('vtab', 'check'); store.set('vscope', 'all'); go('vocab'); } }, 'Check your vocab'),
-        h('button.btn.ghost', { type: 'button', onclick: drillIt(MIXED, 'Mixed mid-year drill', 20) }, 'Mixed drill (20)'))),
+    today: () => plan(),
     mistakes: () => h('div.gl-list', null,
       h('p.note', null, 'From your graded papers, worst first: where it cost you points, the rule, and the mistakes it covers.'),
       weakOnes.concat(AREAS.filter((a) => statusOf(a) === 'fixed')).map((a, i) => h('article.gl', null,
@@ -1564,26 +2217,189 @@ function Study(print) {
       h('div.ph-grid', null, PHRASES.map((g) => { const ws = g.words.filter((w) => !isHidden(w.id)); return ws.length ? h('article.gl', null,
         h('header.gl-head', null, h('h3', null, g.title), h('span.note', null, phKnown(ws) + ' / ' + ws.length)), h('p.guide-key', null, h('b', null, 'Trap: '), g.tip), phRows(ws)) : null; }))),
   };
-  [1, 2, 3].forEach((u) => { views['u' + u] = () => h('div.gl-list', null, lessons.filter((l) => l.x.unit === u).map(lessonBlock)); });
-  // ?print: the lessons in class order (the user: in lesson order, not by what to work on), each with its phrases open.
+  const pdfs = [
+    ['Fillable study guide', '4 pages', 'guides/French-I-study-guide.pdf'],
+    ['Quick review', '3 pages', 'guides/Quick-review.pdf'],
+    ['Full workbook & keys', '20 pages', 'guides/Study-guide.pdf']
+  ];
+  const downloads = () => h('div.exam-files', null, pdfs.map(([name, size, href]) =>
+    h('a', { href, target: '_blank', rel: 'noopener' }, h('b', null, name), h('span', null, size), icon('arrow'))));
+  const skyline = () => drawing('0 0 184 180', 'The Eiffel Tower above the rooftops of Paris', [
+    ['M92 40a59 59 0 1 0 .01 0', '#ef7b6d', 'none'],
+    ['M95 7v10M90 20h10M92 17h6Q101 109 146 157H126Q95 113 64 157H44Q89 109 92 17Z', '#233669', '#ffe9cc', 2],
+    ['M52 148L80 117L74 133L62 129M138 148L110 117L116 133L128 129M82 108L106 88L87 75L100 57L91 41M108 108L84 88L103 75L90 57L99 41', 'none', '#ffe9cc', 1.2],
+    ['M77 76H113V82H77ZM60 110H130V118H60Z', '#233669', '#ffe9cc', 2],
+    ['M2 152H16V133L28 120L41 133V154H59V164H75V150L84 144L94 150V161H114V153H138V130L153 113L168 130V141H181V172H2Z', '#233669', '#ffe9cc', 1.8],
+    ['M22 141v5M32 141v5M145 139v5M154 139v5M161 139v5M12 163H36M138 163H169M18 76q6 -2 10 4q3 -7 10 -6M45 45q5 -1 8 4q1 -6 7 -6M141 30q5 -1 9 4q2 -7 8 -7', 'none', '#ffe9cc', 2]
+  ]);
+  const plan = () => {
+    const done = todaySteps.filter((s) => s.done).length;
+    const total = todaySteps.reduce((sum, s) => sum + s.need, 0);
+    const count = todaySteps.reduce((sum, s) => sum + s.got, 0);
+    return h('div.exam-today', null,
+      h('section.exam-plan', null,
+        h('div.exam-line', null, h('h2', null, todayDone ? 'Done for today' : 'Today’s plan'),
+          h('span', null, done + ' of ' + todaySteps.length + ' rounds')),
+        h('progress', { max: total, value: count, 'aria-label': 'Questions answered today' }),
+        h('p', null, todayDone ? 'Revisit the questions you missed tomorrow.' : (total - count) + ' questions left · Retries don’t count twice.'),
+        h('ol.step-list', null, todaySteps.map((s, i) =>
+          h('li', null, h('button.step' + (s.done ? '.done' : s === next ? '.next-step' : ''), { type: 'button', onclick: s.run },
+            h('span.step-num', null, s.done ? icon('check') : String(i + 1)),
+            h('span.step-text', null, h('b', null, s.title), h('span', null, s.hint)),
+            h('span.step-val', null, s.got + ' / ' + s.need),
+            s === next ? h('span.exam-go', null, s.got ? 'Resume' : 'Start', icon('arrow')) : icon('arrow'))))),
+        h('div.exam-extras', null, more('Check your vocab', () => { store.set('vtab', 'check'); store.set('vscope', 'all'); go('vocab'); }),
+          more('Extra mixed drill', drillIt(MIXED, 'Mixed mid-year drill', 20)))),
+      h('aside.exam-library', null,
+        h('div.exam-cover', null, skyline(),
+          h('div.exam-label', null, 'French I  /  Unités 1–3B2'), h('h2', null, 'Study guide'),
+          h('p', null, '17 worked examples', h('br'), '35 practice questions'),
+          h('button', { type: 'button', onclick: () => setTab('u1', true) }, 'Open Unité 1', icon('arrow'))),
+        h('h2', null, 'Print or save'), downloads(),
+        h('div.exam-stats', null, h('b', null, ready + '% of lesson goals reached'), allT.known + ' of ' + allT.all + ' words known',
+          h('br'), fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed')));
+  };
+  const unitTitles = ['Introductions, numbers & agreement', 'Verbs, questions & time', 'Family, descriptions, numbers & place'];
+  [1, 2, 3].forEach((u) => {
+    const list = lessons.filter((l) => l.x.unit === u);
+    views['u' + u] = () => h('div.gl-list', null,
+      h('div.exam-line', null, h('h2', null, unitTitles[u - 1]),
+        h('select.exam-jump', { 'aria-label': 'Jump to lesson', onchange: (e) => {
+          const lesson = document.getElementById('g-' + e.target.value);
+          e.target.selectedIndex = 0;
+          lesson?.focus({ preventScroll: true });
+          lesson?.scrollIntoView();
+        } }, h('option', { value: '' }, 'Jump to lesson'), list.map(({ x }) => h('option', { value: x.id }, x.id + ' · ' + x.title)))),
+      list.map(lessonBlock),
+      h('div.exam-line', null, more('Back to top', () => { tabs.querySelector('[aria-selected=true]').focus(); window.scrollTo(0, 0); }),
+        more(u === 3 ? 'Back to Today' : 'Continue to Unité ' + (u + 1), () => setTab(u === 3 ? 'today' : 'u' + (u + 1), true))));
+  });
   if (print) {
-    const el = h('div.print-guide', null, h('h1', null, 'French mid-year study guide'), h('p.lede', null, 'Unité 1 to 3B2 in class order: the rules, examples, what you got wrong, and the set phrases.'),
-      [1, 2, 3].map((u) => { const ls = lessons.filter((l) => l.x.unit === u); return h('section', null, h('h2.pg-unit', null, 'Unité ' + u), views['u' + u](),
-        h('div.gl', { style: 'margin-top:1rem' }, h('h3', { style: 'margin:0 0 0.6rem' }, 'Answer key: Unité ' + u), h('div.sg-key', null, ls.map(({ x }) => {
-          const t = testOf(x, (x.areas || []).map((id) => AREA[id]).filter(Boolean));
-          return t.length ? h('div', null, h('b', null, x.id + ' ' + x.title), h('ol', { lang: 'fr' }, t.map((q) => h('li', null, q.a)))) : null; })))); }));
-    return el;
+    // Each spread is driven by the same lesson, mistakes and testOf() as the website.
+    const fr = (s) => h('span.wb-fr', { lang: 'fr' }, s);
+    const title = (s) => h('h3', null, s);
+    const pair = (f, e) => h('p.wb-pair', null, fr(f), h('span.wb-en', null, ' — ' + e));
+    const columns = (a, b) => h('div.wb-cols', null, h('div.wb-left', null, a), h('div.wb-right', null, b));
+    const mast = (u, id, label) => [
+      h('div.wb-top', null, h('span', null, 'Unité ' + u), 'French  ·  Mid-year exam'),
+      h('h2', null, id ? h('span', null, id) : null, label)
+    ];
+    const refs = (x) => (x.areas || []).map((id) => AREA[id]).filter(Boolean);
+    const bank = ['1A', '2A.2', '2B.1', '2B.2'];
+    const here = { '1B': ['nouns'], '1B.1': ['cestil'], '1B.2': ['fem'], '2A.1': ['elide'], IMP: ['imper'], '2B': ['ce'] };
+    const local = (x, a) => (here[x.id] || []).includes(a.id);
+    const pairs = (ph) => ph.map((w) => pair(w.fr, w.en[0]));
+    const words = (ph, name) => ph.length ? [title(name), pairs(ph)] : [];
+    const caution = (a, ids) => h('div.wb-history', null,
+      h('h4', null, h('span', null, ids), '  ' + a.title),
+      h('p', null, a.rule), h('p.wb-seen', null, a.seen));
+    const marked = (point, id, i) => {
+      // Draw attention to exact French snippets. Ignore unmatched or changed wording.
+      const cue = patterns[id]?.[i];
+      const pos = cue ? point.indexOf(cue) : -1;
+      if (pos < 0) return rich(point);
+      return [rich(point.slice(0, pos)), fr(rich(cue)), rich(point.slice(pos + cue.length))];
+    };
+    const page = ({ x, ph }) => {
+      const id = x.id, test = testOf(x, refs(x)), split = Math.ceil(test.length / 2);
+      const qs = (start, list) => list.map(({ q }, i) => h('div.wb-question', null,
+        h('b', null, (i + start) + '. '), q, h('div.wb-line')));
+      const points = x.points.concat(x.book || []);
+      const groups = ruleGroups(id, points);
+      const stack = groups.map(([heading, ...ns], g) => h('div.wb-group', null, title(groups === outlines[id] ? cues[id]?.[g] || heading : heading),
+        h('ul', null, ns.map((i) => h('li', null, marked(points[i - 1], id, i))))));
+      const frenchCols = frenchColumns(id);
+      const cell = (c, i) => {
+        if (frenchCols && !frenchCols.includes(i)) return h('td', null, c);
+        const m = id === '2A.1' && c.match(/^(.*parl)(e|es|ons|ez|ent)$/);
+        const possessive = id === '3A' && c.match(/^(\S+)( .+)$/);
+        if (possessive) return h('td.wb-fr', { lang: 'fr' }, h('strong', null, possessive[1]), possessive[2]);
+        return h('td.wb-fr', { lang: 'fr' }, m ? [m[1], h('strong', null, m[2])] : c);
+      };
+      const zip = id === '3B2' && x.table?.rows.length === 8;
+      const head = zip ? x.table.head.concat(x.table.head) : x.table?.head;
+      const rows = zip ? x.table.rows.slice(0, 4).map((r, i) => r.concat(x.table.rows[i + 4])) : x.table?.rows;
+      const form = x.table ? h('table', null,
+        h('thead', null, h('tr', null, head.map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, rows.map((row) => h('tr', null, row.map(cell))))) : null;
+      const sample = (items) => items.map(([en, f]) => pair(f, en));
+      const examples = [title('Examples'), sample(x.examples)];
+      const fixes = h('div.wb-fix', null, title('Your mistakes → corrections'),
+        x.mistakes.map(([e, f]) => h('p', null, h('s', null, e), ' → ', fr(f))));
+      const phrases = bank.includes(id) ? h('p.wb-see', null, 'Phrases to know  ·  See the Unité ' + x.unit + ' key.') : words(ph, 'Phrases to know');
+      return h('article.wb-page', { 'data-book': id },
+        mast(x.unit, id, x.title), h('p.wb-tip', null, x.remember),
+        h('div.wb-main', null, columns([stack, id === '3B2' ? [title('In a sentence'), sample(x.examples.slice(-1))] : null],
+          [form, id === '3B2' ? [title('Examples'), sample(x.examples.slice(0, -1))] : examples, fixes, phrases, refs(x).filter((a) => local(x, a)).map((a) => caution(a, id))])),
+        h('div.wb-quiz', null, h('h3', null, 'Test yourself', h('span', null, 'Cover the page and write the answers.')),
+          columns(qs(1, test.slice(0, split)), qs(1 + split, test.slice(split)))));
+    };
+    const key = (u, ls) => {
+      const areas = new Map();
+      ls.forEach(({ x }) => refs(x).filter((a) => !local(x, a)).forEach((a) => {
+        if (!areas.has(a)) areas.set(a, []);
+        areas.get(a).push(x.id);
+      }));
+      const answers = ls.map(({ x }) => h('div.wb-answer', null, title(x.id + '   ' + x.title),
+        h('p', { lang: 'fr' }, testOf(x, refs(x)).map(({ a }, n) => h('span', null, h('b', null, (n + 1) + '.\u00a0'), a, '  ')))));
+      const list = [...areas].map(([a, ids]) => caution(a, ids.join(' / ')));
+      const banks = ls.filter(({ x }) => bank.includes(x.id));
+      const phrases = banks.flatMap(({ x, ph }) => {
+        if (x.id === '1A') return [words(ph.slice(0, 21), '1A   Introductions & replies'), words(ph.slice(21), '1A   Goodbyes & polite phrases')];
+        return [words(ph, x.id + '   Phrases to know')];
+      });
+      const leftNotes = u === 2 ? [phrases[2], list.slice(-1)] : [];
+      const rightNotes = u === 2 ? [list.slice(0, -1), phrases[1], phrases.slice(3)] : [list, phrases.slice(1)];
+      return h('article.wb-page.wb-key', { 'data-book': 'key' + u },
+        mast(u, '', 'Answer key  ·  Unité ' + u),
+        columns([answers, phrases[0], leftNotes], [title('Repeat mistakes'), rightNotes]));
+    };
+    return h('div.wb', null, [1, 2, 3].map((u) => {
+      const ls = lessons.filter(({ x }) => x.unit === u);
+      return [ls.map(page), key(u, ls)];
+    }));
   }
-  let tab = store.get('mtab', 'today'); if (!views[tab]) tab = 'today';
-  const body = h('div'), tabs = h('div.tabs', { role: 'tablist' });
-  const setTab = (t) => { tab = t; store.set('mtab', t);
-    tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), onclick: () => setTab(id) }, label)));
-    const el = views[t](); body.replaceChildren(el); fadeUp(el); };
+  const params = new URLSearchParams(location.search);
+  const target = lessons.find(({ x }) => x.id === params.get('lesson'));
+  let tab = target ? 'u' + target.x.unit : params.has('plan') ? 'today' : store.get('mtab', 'today');
+  if (!TABS.some(([id]) => id === tab)) tab = 'today';
+  if (target || params.has('plan')) {
+    params.delete('lesson'); params.delete('plan');
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + '#study');
+  }
+  const cache = new Map();
+  const body = h('div', { role: 'tabpanel', id: 'exam-view' });
+  const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Mid-year exam', onkeydown: (e) => {
+    const i = TABS.findIndex(([id]) => id === tab);
+    const j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (j == null) return;
+    e.preventDefault();
+    setTab(TABS[(j + TABS.length) % TABS.length][0], true);
+  } });
+  const files = h('details.exam-print', { onkeydown: (e) => {
+    if (e.key === 'Escape') { files.open = false; files.firstChild.focus(); }
+  }, onfocusout: (e) => { if (e.relatedTarget && !files.contains(e.relatedTarget)) files.open = false; } },
+    h('summary', null, icon('book'), 'Print & PDF'), h('div', null, downloads(),
+      h('a', { href: '?print&go#study', target: '_blank', rel: 'noopener' }, 'Print with my current word list', icon('arrow'))));
+  const setTab = (t, focus = false) => {
+    tab = t; store.set('mtab', t);
+    files.open = false;
+    tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { type: 'button', role: 'tab', id: 'exam-' + id,
+      'aria-controls': body.id, 'aria-selected': String(id === tab), tabindex: id === tab ? 0 : -1, onclick: () => setTab(id, true) }, label)));
+    if (!cache.has(t)) cache.set(t, views[t]());
+    const el = cache.get(t);
+    body.setAttribute('aria-labelledby', 'exam-' + t);
+    body.replaceChildren(el);
+    if (focus) {
+      tabs.querySelector('[aria-selected=true]').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    fadeUp(el);
+  };
   setTab(tab);
-  return h('div', null,
-    h('div.row', { style: 'justify-content:space-between;align-items:baseline' }, h('h1', null, 'Mid-year exam'), h('a.linkbtn', { href: '?print&go#study', target: '_blank' }, 'Print / save as PDF', icon('arrow'))),
-    h('p.lede', null, 'Your study guide: everything from Unité 1 to 3B2, the rules and what you got wrong. ' + ready + '% ready · ' + allT.known + ' of ' + allT.all + ' words known · ' + fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed.'),
-    tabs, body);
+  if (target) requestAnimationFrame(() => document.getElementById('g-' + target.x.id)?.scrollIntoView());
+  return h('div.exam', { onclick: (e) => { if (!files.contains(e.target)) files.open = false; } },
+    h('header.exam-line', null, h('h1', null, 'Mid-year exam'), files), tabs, body);
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */
@@ -1672,10 +2488,10 @@ function Grammar() {
         h('div.row', null, seg, start)),
       help));
 }
-function startGrammar(topics, len, words, page = 'grammar', title = 'Grammar') {
+function startGrammar(topics, len, words, page = 'grammar', title = 'Grammar', onFirst) {
   const help = h('div.help', { role: 'complementary', 'aria-label': 'Rule help' });
   let lastTopic = null;
-  const run = Run({ title, total: len, next: (n) => (len && n >= len ? null : question(topics, words)),
+  const run = Run({ title, total: len, onFirst, next: (n) => (len && n >= len ? null : question(topics, words)),
     aside: (q) => { if (q.topic !== lastTopic) { lastTopic = q.topic; help.replaceChildren(helpFor([q.topic])); } }, back: () => go(page) });
   go(page, h('div.with-help', null, run, help));
 }
