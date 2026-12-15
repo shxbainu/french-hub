@@ -1022,6 +1022,9 @@ body.printing .side { display: none; }
 .learn-foot {border-top:1px solid rgb(var(--line));margin-top:1.25em;padding-top:1em;gap:.75em;}
 .learn-foot .primary {margin-left:auto;}
 .learn-foot .ghost {padding-left:0;}
+.learn-foot .learn-easy {margin-right:auto;color:rgb(var(--good));}
+.learn-foot .learn-easy ~ .primary {margin-left:0;}
+.learn-topic .learn-skip-label {color:rgb(var(--good));}
 .learn-feedback {padding:1em 1.25em;border-radius:.5em;background:rgb(var(--good-soft));}
 .learn-feedback .learn-label {color:rgb(var(--good));}
 .learn-feedback.wrong {background:rgb(var(--bad-soft));}
@@ -1040,6 +1043,9 @@ body.printing .side { display: none; }
   .learn-term {gap:.4em;}
   .learn-foot {gap:.65em;}
   .learn-foot .btn {padding:.65em .8em;}
+  .learn-foot .learn-easy {padding-inline:0;}
+  .learn-foot .learn-easy:first-child:nth-last-child(3) {flex-basis:100%;justify-content:flex-start;}
+  .learn-foot .learn-easy ~ .ghost {padding-inline:0;}
   .learn-form .choices {grid-template-columns:100%;}
   .learn-form .choices button {padding:.6em .75em;}
   .learn-feedback {padding:.9em;}
@@ -2478,6 +2484,20 @@ function newLearnRound(c, batch) {
   if (queue.length > 1 && queue[0] === intro.at(-1)) queue.push(queue.shift());
   return {items, intro, queue, at:0, reset:P.wordsReset || 0};
 }
+// Keep the choice reversible with Previous until the last introduction.
+// A self-rating schedules a check without recording a correct quiz answer.
+function finishLearnIntro(s,c,now = Date.now()) {
+  const skipped = s.items.filter(i => i.known);
+  if (!skipped.length) return;
+  s.queue = s.queue.filter(i => !s.items[i].known);
+  for (const item of skipped) {
+    const id = cardId(item,c.reverse);
+    // A previous miss still needs a successful written review.
+    P.words[id] ||= {n:0, r:0, s:0, e:1};
+    P.cards[learnId(item,c)] ||= {state:'new', reps:0, lapses:0, last:now, due:now + DAY};
+  }
+  save();
+}
 // A wrong match must be matched again. A miss at either stage also requires
 // two unaided recalls. Copying or recognizing a term cannot clear a spelling.
 function learnAdvance(s, ok) {
@@ -2491,7 +2511,7 @@ function learnAdvance(s, ok) {
     // Near the end, use completed words as intervening questions. A mistake
     // on one of these puts it back into active practice too.
     if ((item.errors || !s.queue.length) && s.queue.length < 2) {
-      const rest = s.items.map((_,i) => i).filter(i => i !== index && !s.queue.includes(i));
+      const rest = s.items.map((_,i) => i).filter(i => !s.items[i].known && i !== index && !s.queue.includes(i));
       s.queue.push(...shuffle(rest).slice(0,2-s.queue.length));
     }
     s.queue.splice(ok ? s.queue.length : Math.min(3,s.queue.length),0,index);
@@ -2519,7 +2539,9 @@ function learnScore(s,c,w,q,ok) {
 function learnOptions(w, items) {
   // Exclude synonyms and shared translations, including answers in brackets.
   const used = new Set(), choices = [];
+  const skipped = new Set(items.filter(i => i.known).map(i => i.id));
   const add = x => {
+    if (skipped.has(x.id)) return;
     const meanings = x.en.map(v => flat(v.replace(/\s*\(.+?\)\??$/,'')).replace(/^(the|a|an|to) /,'').replace(/[- ]/g,''));
     if (meanings.some(v => used.has(v))) return;
     choices.push(x);
@@ -2765,20 +2787,22 @@ function learnFix(q, given, result) {
 }
 function learnReport(s,c,leave) {
   const plan = learnPlan(c), retry = s.items.filter(i => i.errors);
+  const skipped = s.items.filter(i => i.known).length, tested = s.items.length - skipped;
   const next = plan.batch.length && (c.focus === 'mix' || c.focus === 'new' || c.focus === 'due');
   const again = next ? c : {...c,focus:'mix'};
   if (!next && c.focus !== 'mix') store.set('learnLast',again);
   const nextN = next ? plan.batch.length : learnPlan(again).batch.length;
   return h('section.learn-board',null,
     h('div.learn-label',null,icon('check'),'Round complete'),
-    h('h2',null,learnCount(s.items.length) + ' recalled'),
-    h('p',null,retry.length ? 'You got ' + retry.length + ' right after extra practice.' : 'You got every term on the first try.',
+    h('h2',null,tested ? learnCount(tested) + ' recalled' : learnCount(skipped) + ' already known'),
+    h('p',null,!tested ? 'You skipped the quiz for this round.' : retry.length ? 'You got ' + retry.length + ' right after extra practice.' :
+      skipped ? 'You skipped ' + learnCount(skipped) + ' you already knew.' : 'You got every term on the first try.',
       Number.isFinite(plan.next) ? ' Next review ' + when(plan.next) + '.' : ''),
     s.items.some(i=>wstate({id:cardId(learnIndex.get(i.id),c.reverse)}) === 'missed')
       ? h('p.note',null,'Missed terms stay on your list until you recall them on a later review.') : null,
     h('ul.learn-list',null,s.items.map(i=>{
       const w = learnIndex.get(i.id);
-      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,learnCue(w)),h('b',null,i.errors ? 'Recovered' : 'First try'));
+      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,learnCue(w)),h('b',null,i.known ? 'Already known' : i.errors ? 'Recovered' : 'First try'));
     })),
     h('div.learn-foot',null,nextN ? h('button.btn.primary',{type:'button',onclick:()=>openLearn(again)},
       next ? 'Next ' + learnCount(nextN) : 'Continue mixed practice',icon('arrow')) : null,
@@ -2820,7 +2844,8 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     const meeting = s.at < s.intro.length;
     const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnIndex.get(item.id);
     const matching = !meeting && item.match;
-    const marks = matching || meeting ? s.intro.map(i=>s.items[i]) : s.items;
+    const phase = matching || meeting ? s.intro.map(i=>s.items[i]) : s.items;
+    const marks = meeting ? phase : phase.filter(i=>!i.known);
     const done = v => matching ? !v.match : !v.left;
     const label = meeting ? 'Meet the words' : item.match ? 'Choose the meaning' : (c.reverse?'Write in English':'Write in French');
     const count = () => meeting ? (s.at+1) + ' of ' + s.intro.length : marks.filter(done).length + ' of ' + marks.length + (matching ? ' matched' : ' recalled');
@@ -2830,15 +2855,25 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     const board = h('section.learn-board',{'aria-labelledby':'learn-prompt'},
       h('div.learn-meta',null,h('span.learn-label',null,icon(meeting?'open':item.match?'quiz':'pen'),label),counter),bar,
       h('div.learn-topic',null,w.sec + ' · ' + w.topic,
+        meeting && item.known && h('b.learn-skip-label',null,'Already known'),
         !meeting && (item.errors && item.left ? h('b',null,'Try again') : !item.left || !item.match && !item.tried && !s.intro.includes(s.queue[0]) ? h('b',null,'Review') : null)));
     const prompt = h('h2',{id:'learn-prompt',tabindex:'-1'});
     board.append(prompt);
     if (meeting) {
       const cue = learnCue(w), other = w.en.slice(1).filter(x=>!w.en[0].startsWith(x + ' ('));
       prompt.append(learnTerm(w));
-      const next = action(s.at+1 === s.intro.length ? 'Quiz me' : 'Next word',()=>{s.at++;draw();},true);
+      const advance = () => {
+        s.at++;
+        if (s.at === s.intro.length) finishLearnIntro(s,c);
+        draw();
+      };
+      const next = action(s.at+1 === s.intro.length ? 'Quiz me' : 'Next word',advance,true);
+      const easy = h('button.btn.ghost.learn-easy',{type:'button',onclick:()=>{
+        if (item.known) { item.known = false; draw(); }
+        else { item.known = true; advance(); }
+      }},item.known ? 'Include in quiz' : [icon('check'),'I already know this']);
       board.append(h('div.learn-meaning',null,cue),h('div.learn-more',null,other.length ? 'Also ' + other.join(' / ') : ''),
-        learnUsage(w) || '',h('div.learn-foot',null,s.at ? action('Previous',()=>{s.at--;draw();}) : h('span',null,'Read it aloud, then try it from memory.'),next));
+        learnUsage(w) || '',h('div.learn-foot',null,easy,s.at ? action('Previous',()=>{s.at--;draw();}) : null,next));
       return display(board,next);
     }
     const q = cardQuestion(w,c.reverse,false);

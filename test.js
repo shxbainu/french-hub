@@ -240,9 +240,9 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const html = require('fs').readFileSync(require.resolve('./index.html'), 'utf8');
   const code = html.slice(html.indexOf('function learnPlan('), html.indexOf('function learnOptions('));
   const context = {
-    P: { cards: {} }, shuffle: xs => xs.slice(), review: FR.review,
+    P: { cards: {}, words: {} }, shuffle: xs => xs.slice(), review: FR.review, DAY: FR.DAY, save: () => {},
     learnId: (w,c) => (c.reverse ? 'read:' : '') + w.id,
-    cardId: w => w.id, wstate: () => 'new', record: () => {}
+    cardId: (w,reverse) => (reverse ? 'read:' : '') + w.id, wstate: () => 'new', record: () => {}
   };
   require('vm').runInNewContext(code, context);
   const { learnPlan, newLearnRound, learnAdvance, learnScore } = context;
@@ -277,5 +277,29 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.equal(single.items[0].left,1,'another miss resets the streak');
   learnAdvance(single,true);
   assert.equal(single.queue.length,0);
+
+  // Self-ratings never earn a quiz point, overwrite a miss or return as a filler.
+  const easy = pool.slice(5,10), now = Date.now();
+  const partial = newLearnRound(config,easy);
+  partial.items.slice(1).forEach(i => { i.known = true; });
+  const missed = context.P.words[easy[2].id] = {n:1,r:0,s:0,e:0};
+  context.finishLearnIntro(partial,config,now);
+  assert.deepEqual([...partial.queue],[0]);
+  learnAdvance(partial,false);
+  assert.deepEqual([...partial.queue],[0]);
+  assert.equal(context.P.words[easy[1].id].e,1);
+  assert.equal(context.P.words[easy[1].id].n,0);
+  assert.equal(context.P.words[easy[2].id],missed);
+  assert.equal(missed.e,0);
+  assert.equal(learnPlan(config,easy,now).batch.length,1);
+  assert.equal(learnPlan(config,easy,now+FR.DAY).due,4);
+  assert.equal(learnPlan({...config,reverse:true},easy,now).batch.length,5);
+  const allKnown = newLearnRound(config,easy.slice(0,1));
+  allKnown.items[0].known = true;
+  context.finishLearnIntro(allKnown,config,now);
+  assert.equal(allKnown.queue.length,0);
+  assert.equal(learnPlan(config,easy,now).batch.length,0);
+  assert.equal(learnPlan(config,easy,now+FR.DAY).due,5);
+  assert.ok(FR.review(context.P.cards[easy[1].id],3,now+FR.DAY).due > now+FR.DAY);
   console.log('vocabulary learning ok');
 }
