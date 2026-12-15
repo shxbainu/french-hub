@@ -591,7 +591,7 @@ body.printing .side { display: none; }
 .exam-docs .reader-pdf { padding-block: .55rem; }
 .exam-docs .reader-pdf:hover { text-decoration: underline; }
 .exam-print { position: relative; z-index: 2; }
-.exam-print summary, .exam-jump { padding: .55rem .8rem; border: 1px solid rgb(var(--line)); border-radius: .42rem; color: rgb(var(--navy)); background: rgb(var(--surface)); font: inherit; font-size: .94rem; font-weight: 700; cursor: pointer; }
+.exam-print summary, .exam-jump, .time-picker select { padding: .55rem .8rem; border: 1px solid rgb(var(--line)); border-radius: .42rem; color: rgb(var(--navy)); background: rgb(var(--surface)); font: inherit; font-size: .94rem; font-weight: 700; cursor: pointer; }
 .exam-jump { width: 13rem; max-width: 100%; text-overflow: ellipsis; }
 .exam-print summary { display: flex; align-items: center; gap: .55rem; }
 .exam-print summary::after { content: ''; width: .42em; height: .42em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.15em) rotate(45deg); margin: 0 .2rem; }
@@ -1032,6 +1032,9 @@ body.printing .side { display: none; }
 .learn-sound {padding:.45em .6em;border:none;border-radius:.4em;color:rgb(var(--navy));background:transparent;font:700 1em/1.5 Manrope,system-ui,sans-serif;gap:.4em;}
 .learn-sound:hover {background:rgb(var(--sunken));}
 .learn-meaning {font-size:1.16em;font-weight:700;max-width:50ch;}
+.verb-line { margin:.38em 0 .18em; max-width:58ch; font-size:1rem; line-height:1.55; color:rgb(var(--muted)); }
+.verb-line [lang=fr] { font:700 1.08em/1.45 Georgia,serif; color:rgb(var(--gm)); }
+.verb-line mark { color:rgb(var(--ink)); background:rgb(var(--hl)); }
 .learn-more,.learn-ask {color:rgb(var(--muted));font-weight:600;}
 .learn-use {margin-top:1em;padding:.1em 0 .1em .85em;border-left:.22em solid rgb(var(--good));max-width:64ch;font-size:1em;}
 .learn-use > b {font-size:.85em;text-transform:uppercase;letter-spacing:.08em;color:rgb(var(--good));}
@@ -1141,6 +1144,11 @@ body.printing .side { display: none; }
 .tricky .exam-jump { width: min(18rem,100%); }
 .tricky .ink-topic + .ink-topic { margin-top: .85em; }
 .tricky .ink-model .ink-fr { text-wrap: pretty; }
+.tricky .ink-action { margin-top:.55em; min-height:2.6em; color:rgb(var(--gm)); }
+.time-picker { display:flex; align-items:center; gap:1em; }
+.time-picker svg { width:4.2em; flex:none; }
+.time-picker label { font-size:.9em; color:rgb(var(--muted)); min-width:0; }
+.time-picker select { display:block; margin-top:.28em; font-size:1.1em; min-height:2.6em; width:100%; min-width:0; font-variant-numeric:tabular-nums; }
 @container exam (max-width: 54rem) {
   .tricky .ink-proof { width: 100%; }
   .tricky .ink-spread { gap: 1em; }
@@ -1475,10 +1483,12 @@ function renderNav() {
     h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons() || '');
 }
 function go(page, view) {
+  const topic = page?.match(/^easy-to-miss\/(2A\.1|2B\.2)$/)?.[1];
+  if (topic) page = 'easy-to-miss';
   page = OLD[page] || page;
   if (!PAGES[page]) page = 'home';
   current = page; keyHandler = null; onPage = !view;
-  if (location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page);
+  if (!topic && location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page);
   renderNav();
   const fromLesson = lessonDeck && !view && page === lessonDeck.page ? lessonDeck : null;
   if (page !== 'flashcards' && page !== 'learn') lessonDeck = null;
@@ -1492,6 +1502,11 @@ function go(page, view) {
   $main.replaceChildren(el);
   fadeUp(el);
   window.scrollTo(0, 0);
+  if (topic) requestAnimationFrame(() => {
+    const target = document.getElementById('g-' + topic);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView();
+  });
 }
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 // One keyboard handler for whatever card is showing (Enter, number keys for choices).
@@ -1572,7 +1587,8 @@ function QCard(q, onDone) {
     if (res.accent) parts.push(h('div.note-box', null, h('b', null, 'Accents count. '), 'é, è, ê, ç, ï… are part of the spelling: the highlighted letter needs its accent. Use the buttons under the box, or hold the letter on a Mac keyboard.'));
     if (q.full) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.full), h('span.muted', null, q.en)));
     else if (q.showLang === 'en' && q.lang === 'fr' && ok && !multi) parts.push(h('div.translation', null, h('span.fr', { lang: 'fr' }, q.answers[0], gEl(q.g)), h('span.muted', null, q.show)));
-    if (!ok || q.full || q.topic === 'forms') parts.push(h('div.note-box', null, h('b', null, ok ? 'Why. ' : 'Rule. '), q.why));
+    if (q.pattern) parts.push(h('div.note-box', null, q.pattern));
+    else if (!ok || q.full || q.topic === 'forms') parts.push(h('div.note-box', null, h('b', null, ok ? 'Why. ' : 'Rule. '), q.why));
     const wrong = q.choices ? [] : cells.map((c, i) => i).filter((i) => !res.per[i].ok);
     const sure = !ok ? h('button.btn.ghost', { type: 'button', onclick: () => { override = true; unrecord(q); finish(); } }, 'I was correct', kbd('⇧ Enter')) : null;
     if (wrong.length) {
@@ -1604,7 +1620,7 @@ function QCard(q, onDone) {
       h('span.note', { style: q.remove ? '' : 'margin-left:auto' }, h('span.kbd', null, 'Enter'), ' next')));
     result.replaceChildren(...parts);
     fadeUp(result);
-    if (ok) timer = setTimeout(finish, q.full || multi ? 1900 : 1100);
+    if (ok) timer = setTimeout(finish, q.pattern ? 3000 : q.full || multi ? 1900 : 1100);
     if (ok || q.choices) nextBtn.focus();
     keyHandler = (e) => {
       if (e.key === 'Escape' && e.shiftKey && q.remove) { e.preventDefault(); return removeNow(); }
@@ -1628,7 +1644,7 @@ function QCard(q, onDone) {
   };
   if (q.flip) {
     // Quick check: think of it, show it, say if you knew it. A few seconds a word.
-    const ans = h('div', { hidden: true }, h('div.show.' + (q.lang === 'fr' ? 'fr' : 'en'), { lang: q.lang, style: 'margin-top:0.2rem' }, q.answers[0], q.lang === 'fr' ? gEl(q.g) : null), q.why ? h('p.note', { style: 'margin:.4em 0 0' }, q.why) : null);
+    const ans = h('div', { hidden: true }, h('div.show.' + (q.lang === 'fr' ? 'fr' : 'en'), { lang: q.lang, style: 'margin-top:0.2rem' }, q.answers[0], q.lang === 'fr' ? gEl(q.g) : null), q.why ? h('p.note', { style: 'margin:.4em 0 0' }, q.pattern || q.why) : null);
     const judge = (ok) => { if (res || ans.hidden) return; res = { ok, per: [] }; record(q, ok); finish(); };
     const grade = h('div.row', { hidden: true, style: 'margin-top:1rem' },
       h('button.btn.primary', { type: 'button', onclick: () => judge(true) }, 'Knew it', kbd('→')),
@@ -2120,12 +2136,13 @@ function articleSlip(fr, v) {
 }
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
+  const pattern = verbExample(w);
   const focused = cardContext[w.fr] || w.kind === 'adj';
   const also = dir === 'en' && !focused ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with the definite article' : 'In French', show: focused ? cardTranslation(w) : w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also], g: gTag(w.fr, w.kind),
+  if (dir === 'en') return { pattern, wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with the definite article' : 'In French', show: focused ? cardTranslation(w) : w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also], g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
     why: w.en[0] + ' = ' + w.fr + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
-  return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
+  return { pattern, topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
 // A check only asks English → French, once each (you write the word: article, spelling, accents). Practice is English → French too (the user: the exam makes you write French) and brings misses back.
@@ -2268,12 +2285,55 @@ const cardAnswers = (w) => {
   if (w.fr === 'enchanté') return [w.fr,'enchantée'];
   return [w.fr];
 };
+// Only the answer side gets these examples. Keep the headword, grading and progress ID intact.
+// Highlight the link, or the object itself where English suggests an extra preposition.
+const verbPatterns = new Map(Object.entries({
+  chercher:['chercher [mon stylo]', 'look for my pen'],
+  écouter:['écouter [la radio]', 'listen to the radio'],
+  regarder:['regarder [la télé]', 'watch TV'],
+  retrouver:['retrouver [mes amis]', 'meet up with my friends'],
+  rencontrer:['rencontrer [Paul]', 'meet Paul'],
+  demander:['demander un crayon [à] Paul', 'ask Paul for a pencil · no pour'],
+  poser:['poser une question [à] Paul', 'ask Paul a question'],
+  donner:['donner un livre [à] Paul', 'give Paul a book'],
+  expliquer:['expliquer la règle [à] Paul', 'explain the rule to Paul'],
+  enseigner:['enseigner le français [à] Paul', 'teach Paul French'],
+  parler:['parler [à] Paul', 'speak to Paul'],
+  'téléphoner à':['téléphoner [à] ma mère', 'call my mother'],
+  'assister à':['assister [au] cours', 'attend class · à + le → au'],
+  'échouer à':['échouer [à] l’examen', 'fail the exam'],
+  préparer:['préparer [un examen]', 'prepare for an exam'],
+  passer:['passer [un examen]', 'take an exam'],
+  visiter:['visiter [Paris]', 'visit Paris'],
+  habiter:['habiter [à] Boston / [en] France', 'live in Boston / France'],
+  rentrer:['rentrer [à] la maison', 'go home'],
+  arriver:['arriver [à] l’école', 'arrive at school'],
+  partager:['partager un livre [avec] Paul', 'share a book with Paul'],
+  travailler:['travailler [avec] Paul', 'work with Paul'],
+  oublier:['oublier [de] parler', 'forget to speak'],
+  commencer:['commencer [à] étudier', 'start studying'],
+  penser:['penser [que] Paul travaille', 'think that Paul is working'],
+  'avoir besoin de':['avoir besoin [d’]un stylo', 'need a pen'],
+  'avoir envie de':['avoir envie [de] manger', 'feel like eating'],
+  'avoir peur de':['avoir peur [des] chiens', 'be afraid of dogs · de + les → des'],
+  'avoir honte de':['avoir honte [de] parler', 'be ashamed to speak']
+}));
+function verbExample(w) {
+  const pair = verbPatterns.get(w.fr);
+  return pair ? cleanExample(pair[0]) + ' — ' + pair[1] : '';
+}
+function verbLine(w) {
+  const pair = verbPatterns.get(w.fr);
+  if (!pair) return null;
+  return h('div.verb-line',null,h('span',{lang:'fr'},pair[0].split(/\[([^\]]+)\]/g).map((part,i)=>
+    i%2 ? h('mark',null,part) : part)), ' — ', pair[1]);
+}
 const cardDefinition = (w,brief = false) => {
   const meaning = brief ? cardTranslation(w) : cardMeanings(w).join(' / ');
   const use = !cardNoun(w) && cardHint(w);
   return use ? meaning + ' · ' + use : meaning;
 };
-const quizletRows = (words) => words.map((w) => w.fr + '\t' + cardDefinition(w)).join('\n') + '\n';
+const quizletRows = (words) => words.map((w) => w.fr + '\t' + [cardDefinition(w),verbExample(w)].filter(Boolean).join(' · ')).join('\n') + '\n';
 // Recognition never clears a missed French spelling.
 const cardId = (w, reverse) => reverse ? 'read:' + w.id : w.id;
 // Keep the explanation on the answer side. The cue on the front specifies the situation.
@@ -2504,13 +2564,14 @@ function cardQuestion(w, reverse, flip) {
   const related = cardMeanings(w).slice(1);
   const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
   const note = w.prepExample || classExamples.get(w.fr);
-  const example = note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w);
+  const pattern = verbExample(w);
+  const example = pattern || (note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w));
   const task = reverse ? 'What does it mean?' : noun ? 'Give the French with its definite article' : 'Give the French';
   const use = !reverse && (cardHint(w) || (w.kind === 'adj' && fr.length === 1 ? 'masculine singular' : ''));
   const ask = use ? task + ' · ' + use : task;
   const answers = reverse ? en : fr;
   return {
-    termId:w.id, word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
+    pattern, termId:w.id, word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
     show:reverse ? w.fr : cardTranslation(w), showLang:reverse ? 'fr' : 'en', lang:reverse ? 'en' : 'fr',
     answers, hint:'Starts with “' + answers[0].slice(0,2) + '…”',
     why:[flip ? example || extraMeaning : example || w.fr + '  ·  ' + cardDefinition(w), forms].filter(Boolean).join('  —  '),
@@ -2569,9 +2630,9 @@ const learnCount = n => n + (n === 1 ? ' term' : ' terms');
 function deckPool(scope, query) {
   const reviewIn = {'3B2':['avec','sans','dans','sous'], '2B.1':['qui','avoir'], '3B1':['soixante']};
   const focused = scope === 'prepositions';
-  return (focused ? prepCards : classCards).filter(w => !isHidden(w.id) && (focused || scope === 'all' || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
+  return (focused ? prepCards : classCards).filter(w => !isHidden(w.id) && (focused || scope === 'all' || (scope === 'verbs' && verbPatterns.has(w.fr)) || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
     Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope) && terms.includes(w.fr)))
-    && (!query || flat([w.fr,...w.en,...(w.forms || [])].join(' ')).replace(/œ/g,'oe').includes(query)));
+    && (!query || flat([w.fr,...w.en,...(w.forms || []),cleanExample(verbPatterns.get(w.fr)?.[0] || '')].join(' ')).replace(/œ/g,'oe').includes(query)));
 }
 function pausedRound(c) {
   const s = store.get(learnKey(c),null);
@@ -2781,9 +2842,9 @@ function showClassPaper(sheet, section) {
 }
 function learnUsage(w) {
   const line = (title,...content) => h('div.learn-use',null,h('b',null,title),h('div',null,...content));
-  if (w.fr === 'passer' || w.fr === 'préparer')
-    return line('In class', h('span',{lang:'fr'},w.fr + ' un examen'), w.fr === 'passer' ? ' — take an exam' : ' — prepare for an exam');
   const note = w.prepExample || classExamples.get(w.fr);
+  const pattern = verbLine(w);
+  if (pattern && !note) return pattern;
   if (note) {
     const sheet = note.id && WS.find(s => s.id === note.id);
     const source = sheet && h('button',{type:'button','aria-haspopup':'dialog',title:sheet.title,
@@ -2792,7 +2853,8 @@ function learnUsage(w) {
     const body = note.pair ? note.fr.split(' / ').map((fr,i) => h('div.learn-contrast',null,
       marked(fr),h('small',null,i ? 'Teacher or group' : 'One friend'))) :
       [marked(note.fr),h('div',null,note.en)];
-    return h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title || 'Example'),source),body);
+    const example = h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title || 'Example'),source),body);
+    return pattern ? h('div',null,pattern,h('details',null,h('summary',null,'Class example'),example)) : example;
   }
   if (w.forms) return line('Forms',h('span',{lang:'fr'},w.forms.slice(0,2).join(' / ')), '  →  ',h('span',{lang:'fr'},w.forms.slice(2).join(' / ')));
   const number = numberNote(w);
@@ -2851,7 +2913,7 @@ function learnReport(s,c,leave) {
       ? h('p.note',null,'Missed terms stay on your list until you recall them on a later review.') : null,
     h('ul.learn-list',null,s.items.map(i=>{
       const w = learnWord(c,i.id);
-      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,cardTranslation(w)),h(i.deferred ? 'b.learn-later' : 'b',null,
+      return h('li',null,h('span',{lang:'fr'},w.fr),h('div',null,cardTranslation(w),verbLine(w)),h(i.deferred ? 'b.learn-later' : 'b',null,
         i.known ? 'Already known' : i.deferred ? 'Review later' : i.errors ? 'Recovered' : 'First try'));
     })),
     h('div.learn-foot',null,nextN ? h('button.btn.primary',{type:'button',onclick:()=>openLearn(again)},
@@ -2984,7 +3046,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
         h('div.learn-label',null,icon(ok?'check':'alert'),ok ? 'Correct' : 'Let’s fix it'),
         match ? [h('div.learn-solution',null,cardTranslation(w)),chosen && !ok ? h('div',null,'You picked ',cardTranslation(chosen),' → ',h('b',{lang:'fr'},chosen.fr)) : null] :
         ok ? h('div.learn-solution',{lang:q.lang},c.reverse ? cardTranslation(w) : value) : learnFix(q,value,result),
-        !ok && learnUsage(w), !match && !c.reverse && sayTerm(w)),
+        (verbPatterns.has(w.fr) || !ok) && learnUsage(w), !match && !c.reverse && sayTerm(w)),
         h('div.learn-foot',null,h('span',null,follow),next));
       next.focus({preventScroll:true});
       if (next.getBoundingClientRect().bottom > window.innerHeight) next.scrollIntoView({block:'nearest'});
@@ -3038,7 +3100,7 @@ function Flashcards(home = false) {
     };
     return el;
   };
-  const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ['prepositions','3B2 · Prepositions only'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
+  const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ['verbs','Verb patterns'], ['prepositions','3B2 · Prepositions only'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
     ...SECTIONS.filter(x => classCards.some(w => w.sec === x.id)).map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
   const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
   const selection = menu('Mode', [['guided','Learn from scratch'],['mix','Review + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
@@ -3112,7 +3174,7 @@ function Flashcards(home = false) {
           (hidden ? (removed.hidden ? search : removed.firstChild) : notice.querySelector('button'))?.focus({preventScroll:true});
         }},hidden ? 'Restore' : 'Remove');
       return h('article',null,h('span.card-code',{title:SEC[w.sec].title},w.sec),
-        h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),h('div',null,cardDefinition(w)),
+        h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),h('div',null,cardDefinition(w),verbLine(w)),
           w.forms ? h('small',{lang:'fr'},[...new Set(w.forms)].join(' · ')) : null),
         h('div.card-tools',null,!hidden && h('span.card-state.'+state(w),null,state(w)==='new'?'unseen':state(w)),button));
     };
@@ -3153,7 +3215,7 @@ function CheckTab() {
   const gone = removedWords();
   const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
     h('summary', { style: 'grid-template-columns:minmax(0,1fr) auto' }, h('span.vsec-title', null, 'Words you removed'), h('span.vsec-n', null, String(gone.length))),
-    h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', ')),
+    h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', '), verbLine(w)),
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
@@ -3174,7 +3236,7 @@ function CheckTab() {
         return h('details.vsec', null,
           h('summary', null, h('span.code', null, x.id), h('span.vsec-title', null, x.title), sbar(st), h('span.vsec-n', null, st.known + ' / ' + st.all)),
           h('div.vsec-body', null,
-            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', ')), h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, true); store.set('vtab', 'check'); go('vocab'); } }, 'Remove')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
+            miss.length ? h('table.vtable', null, h('tbody', null, miss.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', '), verbLine(w)), h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, true); store.set('vtab', 'check'); go('vocab'); } }, 'Remove')))))) : h('p.note', null, st.new ? 'Nothing missed yet. ' + st.new + ' not checked.' : 'You know every word here.'),
             h('div.row', null, h('button.btn.sm', { type: 'button', onclick: () => startCheck(sw, 40) }, st.new ? 'Check this section' : 'Re-check this section'),
               miss.length ? h('button.btn.ghost.sm', { type: 'button', onclick: () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true)) }, 'Practise the ' + miss.length + ' missed') : null)));
       })),
@@ -3504,7 +3566,7 @@ function Study(print, reading = false) {
       id === '3B2' && h('a.ink-action',{href:'#prepositions'},'Learn prepositions',icon('arrow')),
       h('ul', null, terms.map(fr => {
         const w = termIndex.get(fr);
-        return h('li', null, h('span.ink-fr', {lang:'fr'},fr), ' — ', gloss(w));
+        return h('li', null, h('span.ink-fr', {lang:'fr'},fr), ' — ', gloss(w),verbLine(w));
       })));
   }
   function proofLesson(id, rows, text) {
@@ -3572,7 +3634,7 @@ function Study(print, reading = false) {
   const lessonContent = (id, sheet, check) => {
     if (!sheet) return null;
     const { caption, models, forms = [], topics, notes = [] } = sheet;
-    const figure = h('figure.ink-demo', null, h('figcaption', null, caption),
+    const figure = sheet.demo ? sheet.demo() : h('figure.ink-demo', null, h('figcaption', null, caption),
       forms.length ? h('table.ink-forms', { 'aria-label': caption },
         h('thead', null, h('tr', null, forms[0].map((label) => h('th', {scope:'col'}, label)))),
         h('tbody', null, forms.slice(1).map((row) => h('tr', null, row.map((s,i) =>
@@ -3581,7 +3643,11 @@ function Study(print, reading = false) {
         art ? vignette(art) : null,
         h('div', null, label.trim() ? h('small', null, label) : null, french(fr),
           gloss ? h('span.ink-gloss', { lang: art && art !== 'clock' && art !== 'desk' ? 'fr' : 'en' }, gloss) : null))));
-    const side = h('div.ink-side', null, figure, check?.terms && wordBank(id, check.terms));
+    const side = h('div.ink-side', null, figure, check?.terms && wordBank(id, check.terms),
+      sheet.practice && h('button.ink-action',{type:'button',onclick:()=>{
+        store.set('midyearSet',sheet.practice);
+        location.hash = 'midyear-quiz';
+      }},sheet.practice === 'verbs' ? 'Practise verb prepositions' : 'Practise telling time',icon('arrow')));
     return h('div.sg-glance', null,
       h('div.ink-spread', null, side, topicBody(topics)),
       notes.length > 0 && h('div.ink-notes', null, notes.map(([type, cue, s]) =>
@@ -3601,6 +3667,35 @@ function Study(print, reading = false) {
     title:'17 lessons with worked examples and an answer key on page 16' }, icon('book'), 'Study guide PDF');
 
   if (reading === 'tricky') {
+    function timeDemo() {
+      const times = clockExamples();
+      const face = h('div',{'aria-hidden':'true'});
+      const readings = h('div',{'aria-live':'polite','aria-atomic':'true'});
+      const picker = h('select',{'aria-label':'Choose a time',onchange:update},
+        times.map(([label])=>h('option',{value:label},label)));
+      picker.value = '9:45 PM';
+      function update() {
+        const [label, ordinary, period, military] = times[picker.selectedIndex];
+        const [hour, minute] = label.split(' ')[0].split(':').map(Number);
+        const hr = hour % 12 + (label.endsWith('PM') ? 12 : 0);
+        const pad = n=>String(n).padStart(2,'0');
+        const row = (title, phrase, hint) => h('div.ink-model',null,h('div',null,
+          h('small',null,title),french('Il est ' + phrase + '.'),hint && h('span.ink-gloss',null,hint)));
+        const forms = ordinary.split('|');
+        const normal = forms[0] + (period ? ' ' + period : '');
+        const next = (hour % 12) + 1;
+        const alternate = minute > 30 ? row('Count back from ' + next + ':00',forms.at(-1).replace(/moins .+/, '[$&]'),
+          '60 − ' + minute + ' = ' + (60-minute) + ' minutes left' + (minute===45 ? '. You can also say moins quinze.' : '.')) :
+          forms.length>1 && row('Exact minutes',forms[1]);
+        const rule = hour === 12 ? (hr ? 'Noon stays 12.' : 'Midnight starts at 00.') :
+          hr > 12 ? hour + ' + 12 = ' + hr + '. Keep the minutes.' : 'Keep the morning hour.';
+        face.replaceChildren(clock(hour,minute));
+        readings.replaceChildren(row('Ordinary time',normal.replace(/et (quart|demie)/,'[$&]')),
+          ...(alternate ? [alternate] : []),row('Military time · ' + pad(hr) + ' h ' + pad(minute),military,rule));
+      }
+      update();
+      return h('figure.ink-demo',null,h('figcaption.time-picker',null,face,h('label',null,'Choose a time',picker)),readings);
+    }
     // These are contrasts from the class lessons. Omit the regular forms and word banks.
     const sections = [
       {
@@ -3614,23 +3709,38 @@ function Study(print, reading = false) {
         ]
       },
       {
+        id:'2A.1', title:'Does the verb need à, de or nothing?', practice:'verbs',
+        caption:'Same person, different verb',
+        models:[
+          ['Listen to the teacher','J’écoute [le] professeur.','Écouter takes the person directly.'],
+          ['Speak to the teacher','Je parle [au] professeur.','à + le → au'],
+          ['Need the teacher','J’ai besoin [du] professeur.','de + le → du']
+        ],
+        topics:[
+          ['No preposition before the object','Skip ~pour~ after ~chercher~, ~à~ after ~écouter~ or ~regarder~, and ~avec~ after ~rencontrer~ or ~retrouver~.',['Je cherche [mon stylo].  ·  Je retrouve [mes amis].']],
+          ['À before the person or event','Use ~parler [à]~ or ~téléphoner [à]~ with a person, ~assister [à]~ with a class and ~échouer [à]~ with an exam.',['J’assiste [au] cours.  ·  Je téléphone [aux] élèves.']],
+          ['De after four avoir expressions','~Avoir besoin, envie, peur~ and ~honte~ take ~de~ before the object or action.',['J’ai besoin [d’]un stylo.  ·  J’ai peur [des] chiens.']],
+          ['A second verb','~Aimer, adorer, détester~ and ~aimer mieux~ go straight to the infinitive. Compare ~commencer [à]~ and ~oublier [de]~.',['J’aime étudier.  ·  Je commence [à] étudier.  ·  J’oublie [d’]étudier.']]
+        ],
+        notes:[['tip','Ask someone for something','~Je demande un crayon [à] Paul.~ The pencil goes right after ~demander~. Skip ~pour~ and put ~à~ before the person.']]
+      },
+      {
         id:'2A.2', title:'When do you need de?',
         caption:'A question keeps the preposition',
         models:[['You need a pen.','Tu as besoin [d’]un stylo.'],['What do you need?','[De quoi] as-tu besoin ?']],
         topics:[
           ['After a negative','~Un, une, des~ usually become ~de~ or ~d’~. Compare ~J’ai des amis~ and ~Je n’ai pas [d’]amis.~'],
           ['When the article stays','Keep definite articles and the article after ~être~.',['Je n’aime pas [les] maths.  ·  Ce n’est pas [un] problème.']],
-          ['Does the verb need a preposition?','~Écouter~ takes a direct object, ~téléphoner~ takes ~à~ and ~avoir besoin~ takes ~de~.',['J’écoute Paul.  ·  Je téléphone [à] Paul.  ·  J’ai besoin [de] Paul.']]
+          ['Asking about a person or a thing','Keep the preposition and add ~qui~ for a person or ~quoi~ for a thing.',['[À qui] parles-tu ?  ·  [De quoi] as-tu besoin ?']]
         ]
       },
       {
-        id:'2B.2', title:'What time is it? At what time?',
-        caption:'Il est or à?',
-        models:[['It’s 5:45.','[Il est] six heures moins le quart.'],['I arrive at 5:45.','J’arrive [à] six heures moins le quart.']],
+        id:'2B.2', title:'Ordinary and military time', demo:timeDemo, practice:'time',
         topics:[
-          ['Which hour goes first?','For ~moins~, count back from the next hour. 2:40 is ~[trois] heures moins vingt~.'],
-          ['24-hour time','Read the numbers straight through. 17 h 45 → ~dix-sept [heures] quarante-cinq~.'],
-          ['Late for what?','~Il est [tard]~ means it’s late. ~Il est [en retard]~ means he’s late for something.']
+          ['The time now or the start of an event?','~[Il est] huit heures.~ It’s eight.  ~Le cours commence [à] huit heures.~ Class starts at eight.'],
+          ['Quarter past, half past, quarter to','Use ~[et quart]~ at :15 and ~[et demie]~ at :30. After :30 you can count back from the next hour.',['2:40 → [trois] heures moins vingt'],['5:45 → [six] heures moins le quart']],
+          ['24-hour clock','Add 12 for 1–11 PM. Noon is ~midi~ (12 h) and midnight is ~minuit~ (00 h).','Read exact minutes, even at :15 and :30. Drop ~du matin~, ~de l’après-midi~ and ~du soir~.'],
+          ['Late for what?','~Il est [tard].~ It’s late.  ~Il est [en retard].~ He’s late for something. The same distinction applies to ~tôt~ and ~en avance~.']
         ]
       },
       {
@@ -3969,7 +4079,7 @@ function Study(print, reading = false) {
       [34, 'Now locate the desk.', 'Le bureau est _ livres.', 'à droite des'],
       [35, 'Replace the names with a pronoun.', 'avec Paul et Anne → avec _', 'eux']]
   };
-  const drawing = (viewBox, label, paths) => {
+  function drawing(viewBox, label, paths) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', viewBox);
     svg.setAttribute('role', 'img');
@@ -3980,16 +4090,16 @@ function Study(print, reading = false) {
       svg.append(path);
     }
     return svg;
-  };
-  const clock = (hour, minute) => {
+  }
+  function clock(hour, minute) {
     const point = (turns, r) => [40 + r * Math.sin(turns * 2 * Math.PI), 40 - r * Math.cos(turns * 2 * Math.PI)].join(' ');
-    return drawing('0 0 80 80', hour + ':' + minute, [
+    return drawing('0 0 80 80', hour + ':' + String(minute).padStart(2,'0'), [
       ['M40 3a37 37 0 1 0 .01 0', 'rgb(var(--surface))'],
       ...Array.from({ length: 12 }, (_, i) => ['M' + point(i / 12, 32) + 'L' + point(i / 12, i % 3 ? 30 : 26)]),
       ['M40 40L' + point((hour + minute / 60) / 12, 19), 'none', 'currentColor', 4],
       ['M40 40L' + point(minute / 60, 28), 'none', 'rgb(var(--accent))', 2.8]
     ]);
-  };
+  }
   const scene = () => drawing('0 0 278 78', 'From left to right, a backpack, a stack of books and a desk.', [
     ['M5 70H273', 'none', 'rgb(var(--line))'],
     ['M33 20V15Q33 6 41 6H48Q55 6 55 15V20'],
@@ -4476,16 +4586,9 @@ function midyearQuestions() {
     ['I study every Saturday.','J’étudie le samedi.|Le samedi j’étudie.','Le samedi means every Saturday. No preposition is needed.']);
 
   section('Time and military time');
+  part.focus = 'time';
   // 2B.2 handout: ordinary and military equivalents, then a second way to say a time.
-  const [display,ordinary,period,military] = pick([
-    ['8:15 PM','huit heures et quart|huit heures quinze','du soir','vingt heures quinze'],
-    ['4:30 PM','quatre heures et demie|quatre heures trente','de l’après-midi','seize heures trente'],
-    ['10:25 PM','dix heures vingt-cinq','du soir','vingt-deux heures vingt-cinq'],
-    ['4:14 PM','quatre heures quatorze','de l’après-midi','seize heures quatorze'],
-    ['9:45 PM','neuf heures quarante-cinq|dix heures moins quinze|dix heures moins le quart','du soir','vingt et une heures quarante-cinq'],
-    ['6:30 AM','six heures et demie|six heures trente','du matin','six heures trente'],
-    ['7:57 AM','sept heures cinquante-sept|huit heures moins trois','du matin','sept heures cinquante-sept']
-  ]);
+  const [display,ordinary,period,military] = pick(clockExamples().filter(row=>row[2]));
   const clockAnswers = forms => forms.split('|').flatMap(t=>['Il est ' + t + '.',t]).join('|');
   add('2B.2','exam-clock','Write the ordinary time in French words. Include the time of day.',
     [display,clockAnswers(ordinary.split('|').map(t=>t+' '+period).join('|')),'Use the 12-hour clock with ' + period + ' for this time.']);
@@ -4563,15 +4666,58 @@ function midyearQuestions() {
   return parts;
 }
 
+// The first two quiz prompts require a time-of-day phrase. Noon and midnight stand alone.
+function clockExamples() {
+  return [
+    ['12:00 AM','minuit','','zéro heure'],
+    ['6:30 AM','six heures et demie|six heures trente','du matin','six heures trente'],
+    ['7:57 AM','sept heures cinquante-sept|huit heures moins trois','du matin','sept heures cinquante-sept'],
+    ['12:00 PM','midi','','douze heures'],
+    ['1:15 PM','une heure et quart|une heure quinze','de l’après-midi','treize heures quinze'],
+    ['2:40 PM','deux heures quarante|trois heures moins vingt','de l’après-midi','quatorze heures quarante'],
+    ['4:14 PM','quatre heures quatorze','de l’après-midi','seize heures quatorze'],
+    ['4:30 PM','quatre heures et demie|quatre heures trente','de l’après-midi','seize heures trente'],
+    ['8:15 PM','huit heures et quart|huit heures quinze','du soir','vingt heures quinze'],
+    ['9:45 PM','neuf heures quarante-cinq|dix heures moins quinze|dix heures moins le quart','du soir','vingt et une heures quarante-cinq'],
+    ['10:25 PM','dix heures vingt-cinq','du soir','vingt-deux heures vingt-cinq']
+  ];
+}
+
+// A focused drill, kept separate so a full run still has 40 questions.
+function verbPractice() {
+  const name = 'Verb prepositions';
+  const choices = 'Type just the missing word. Choose le, au or du.';
+  const fix = 'Correct the sentence. Write the whole sentence.';
+  const questions = [
+    [choices,'J’écoute ___ professeur.','le','Écouter already means “listen to”. Put le professeur directly after it.'],
+    [choices,'Nous parlons ___ professeur.','au','Parler à someone. Combine à + le into au.'],
+    [choices,'J’ai besoin ___ professeur.','du','Avoir besoin de someone. Combine de + le into du.','2B.1'],
+    [fix,'Elle demande pour un crayon à Paul.','Elle demande un crayon à Paul.','Demander already means “ask for”. Keep à before Paul, the person being asked.'],
+    [fix,'Je cherche pour mon stylo.','Je cherche mon stylo.','Chercher takes the thing directly.'],
+    [fix,'Je retrouve avec mes amis au café.','Je retrouve mes amis au café.','Retrouver takes the people directly. Keep au café for the location.'],
+    ['Fill the gap with one word. Use les élèves.','Je téléphone ___ élèves.','aux','Téléphoner à + les élèves gives téléphoner aux élèves.','2B'],
+    [choices,'J’assiste ___ cours de français.','au','To attend a class, use assister à. À + le gives au.','2B'],
+    ['Write the missing preposition.','Il échoue ___ l’examen.','à','Échouer à takes à before the exam. Keep à l’ before a vowel.','2B'],
+    [fix,'J’oublie faire mes devoirs.','J’oublie de faire mes devoirs.','Use oublier de before an infinitive.'],
+    [fix,'J’aime de dessiner.','J’aime dessiner.','Aimer takes the infinitive directly.'],
+    ['Ask what you need using inversion and tu.','Tu as besoin d’un stylo.','De quoi as-tu besoin ?','Keep de from avoir besoin de. A thing becomes quoi.','2B.1']
+  ].map(([ask,show,answer,why,lesson='2A.1'])=>({
+    lesson, topic:'m-prep', word:'midyear:m-prep', part:name, ask, show, answers:[answer], why, lang:'fr'
+  }));
+  return {name,short:name,focus:'verbs',questions:shuffle(questions)};
+}
+
 function MidyearQuiz() {
   onPage = false;
   const sections = midyearQuestions();
   const count = sections.reduce((n,part)=>n+part.questions.length,0);
+  const verbs = verbPractice();
+  const drills = [...sections,verbs];
   const label = (title,n) => title + ' · ' + n;
   const stage = h('div');
   const menu = h('select.exam-jump',{'aria-label':'Choose practice set',onchange:()=>load()},
     h('option',{value:'all'},label('Full quiz',count)),
-    sections.map((p,i)=>h('option',{value:i},label(p.short,p.questions.length))));
+    drills.map((p,i)=>h('option',{value:p.focus==='verbs' ? 'verbs' : i},label(p.short,p.questions.length))));
   const exit = h('a.reader-back',{href:'#sheet'},'Pause & exit');
   const root = h('div.exam.practice-exam',null,
     h('header.exam-line',null,h('h1',null,'Mid-year practice'),h('div.reader-tools',null,menu,exit)),stage);
@@ -4586,7 +4732,8 @@ function MidyearQuiz() {
     run = !fresh && store.get(key(),null);
     if (!run || run.reset !== (P.wordsReset || 0)) {
       const bank = fresh ? midyearQuestions() : sections;
-      const qs = menu.value === 'all' ? bank.flatMap(p=>p.questions) : bank[Number(menu.value)].questions;
+      const qs = menu.value === 'verbs' ? (fresh ? verbPractice() : verbs).questions :
+        menu.value === 'all' ? bank.flatMap(p=>p.questions) : bank[Number(menu.value)].questions;
       run = {qs,at:0,reset:P.wordsReset || 0};
     }
     draw();
@@ -4693,7 +4840,9 @@ function MidyearQuiz() {
     });
   }
   const saved = store.get('midyearSet','all');
-  if ([...menu.options].some(o=>o.value===saved)) menu.value=saved;
+  const match = drills.findIndex(p=>p.focus===saved);
+  if (match>=0) menu.selectedIndex = match+1;
+  else if ([...menu.options].some(o=>o.value===saved)) menu.value=saved;
   load();
   return root;
 }

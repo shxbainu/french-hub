@@ -276,6 +276,29 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const numbers = ctx.cards.filter(w=>w.kind==='number');
   assert.deepStrictEqual(Array.from(numbers,w=>+w.en[0]),patterns);
   const exported = new Map(ctx.rows.trim().split('\n').map(row=>row.split('\t')));
+  // The lesson filter, Learn and the export reuse the existing ID and answer.
+  ctx.SEC = Object.fromEntries(FR.SECTIONS.map(s=>[s.id,s]));
+  ctx.isHidden = () => false;
+  require('vm').runInNewContext(slice('function deckPool(', 'function pausedRound('),ctx);
+  const verbs = ctx.deckPool('verbs','');
+  assert.equal(verbs.length,29);
+  for (const w of verbs) {
+    const pattern = ctx.verbExample(w);
+    assert.ok(pattern && exported.get(w.fr).includes(pattern),w.fr);
+    assert.doesNotMatch(pattern,/\[|\]/);
+    for (const reverse of [true,false]) for (const flip of [true,false]) {
+      const q = ctx.cardQuestion(w,reverse,flip);
+      assert.equal(q.termId,w.id);
+      assert.ok(!q.ask.includes(pattern) && !q.show.includes(pattern));
+      assert.ok(q.why.includes(pattern));
+      assert.ok(check(q,reverse ? w.en[0] : w.fr).ok);
+    }
+  }
+  assert.match(exported.get('demander'),/demander un crayon à Paul/);
+  assert.match(exported.get('oublier'),/oublier de parler/);
+  assert.ok(ctx.deckPool('verbs','parler a').some(w=>w.fr==='parler'));
+  ctx.isHidden = id => id === 'v:demander';
+  assert.ok(!ctx.deckPool('verbs','').some(w=>w.fr==='demander'));
   // Worksheet instructions are prompts, not vocabulary targets.
   for (const term of ['corrigez','utilisez','écrivez','complétez','traduction']) {
     assert.ok(!cards.has(term) && !exported.has(term),term);
@@ -566,14 +589,26 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
   const bank = html.slice(html.indexOf('function midyearQuestions()'),html.indexOf('function MidyearQuiz()'));
   let variant = 0;
-  const build = require('vm').runInNewContext(bank + '\nmidyearQuestions', {
+  const {midyearQuestions:build, verbPractice, clockExamples} = require('vm').runInNewContext(bank + '\n({midyearQuestions,verbPractice,clockExamples})', {
     pick:xs=>xs[variant % xs.length], shuffle:xs=>xs
   });
   const military = new Map([
     ['8:15 PM','vingt heures quinze'],['4:30 PM','seize heures trente'],
     ['10:25 PM','vingt-deux heures vingt-cinq'],['4:14 PM','seize heures quatorze'],
-    ['9:45 PM','vingt et une heures quarante-cinq'],['6:30 AM','six heures trente'],['7:57 AM','sept heures cinquante-sept']
+    ['9:45 PM','vingt et une heures quarante-cinq'],['6:30 AM','six heures trente'],['7:57 AM','sept heures cinquante-sept'],
+    ['1:15 PM','treize heures quinze'],['2:40 PM','quatorze heures quarante']
   ]);
+  const times = new Map(clockExamples().map(([time,,,military])=>[time,military]));
+  assert.equal(times.get('12:00 AM'),'zéro heure');
+  assert.equal(times.get('12:00 PM'),'douze heures');
+  assert.equal(times.size,military.size+2);
+  const drill = verbPractice().questions;
+  assert.equal(new Set(drill.map(q=>q.show)).size,12);
+  for (const q of drill) {
+    assert.ok(q.why && q.ask && q.topic === 'm-prep');
+    assert.ok(check(q,q.answers[0]).ok);
+    assert.ok(!check(q,q.show).ok);
+  }
   for (;variant<military.size;variant++) {
     const parts = build(), all = parts.flatMap(p=>p.questions);
     assert.equal(all.length,40);
