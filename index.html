@@ -1130,6 +1130,20 @@ body.printing .side { display: none; }
   .card-counts span { width: 46%; }
   .card-setup .btn { width: 100%; justify-content: center; }
 }
+
+.miss-sheet h1 {font-size:clamp(1.8rem,3vw,2.55rem);margin:.25em 0;}
+.miss-sheet h2 {font:800 .87rem/1.3 Manrope,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:rgb(var(--good));margin:1.4em 0 .3em;}
+.miss-sheet p {line-height:1.48;margin:0;max-width:80ch;padding:.56em 0;border-bottom:1px solid rgb(var(--line));break-inside:avoid;}
+.miss-sheet strong {color:rgb(var(--navy));margin-right:.28em;}
+.miss-sheet [lang=fr] {color:rgb(var(--gm));font-weight:700;}
+.miss-sheet mark {background:rgb(var(--hl));color:rgb(var(--ink));font-weight:800;}
+@media print {
+  .miss-sheet header {display:none;}
+  .miss-sheet {font:12pt/1.35 Arial,sans-serif;color:#162141;--navy:22 33 65;--gm:30 64 140;--hl:255 235 160;--ink:17 32 60;--good:20 92 63;--line:193 202 212;}
+  .miss-sheet h1 {font-size:20pt;color:#162141;}
+  .miss-sheet h2 {font-size:10pt;margin:10pt 0 2pt;break-after:avoid;}
+  .miss-sheet p {padding:8pt 0;max-width:none;line-height:1.3;}
+}
 </style>
 </head>
 <body>
@@ -1411,7 +1425,7 @@ function Papers() {
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
-const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'easy-to-miss': EasyToMiss, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
@@ -1419,7 +1433,7 @@ let lessonDeck = null; // Return from lesson vocabulary to the same example and 
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (['study-guide','easy-to-miss'].includes(current) ? 'study' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
@@ -3139,6 +3153,57 @@ function CheckTab() {
 // Ranked by what cost the most points on your graded papers (and how often it came back).
 const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'place', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
+const shortLink = () => h('a.reader-open',{href:'#easy-to-miss'},'Easy-to-miss grammar',icon('arrow'));
+function EasyToMiss() {
+  // Keep the student's requested contrasts fixed. Only the last three depend on drill history.
+  const groups = [
+    ['Possession and family', [
+      ['English ’s','Put the thing first, then |[de]| + owner. Paul’s sister → |la sœur [de] Paul|.'],
+      ['Whose?','Match the noun that follows. His or her sister → |[sa] sœur|, but his or her friend → |[son] amie| before a vowel.'],
+      ['Step or half?','Step or in-law → |[beau]-père| or |[belle]-mère|. Half → |[demi]-frère| or |[demi]-sœur|.']
+    ]],
+    ['C’est, il est or il y a?', [
+      ['Identify or describe','|[C’est] ma sœur| identifies her. |[Elle est] gentille| describes her.'],
+      ['Exists or has','|[Il y a] un chien| means “there’s a dog.” |[Il a] un chien| means “he has a dog.”'],
+      ['Time','It’s 2:40 → |[Il est] trois heures moins vingt|. At three → |[à] trois heures|.']
+    ]],
+    ['Small changes in a sentence', [
+      ['Beau → bel','Use |[bel]| before a masculine singular noun starting with a vowel or silent h. |Un beau garçon| → |un [bel] homme|.'],
+      ['Place words','Keep the |de| in |près de| and |à côté de|. |de + le → [du]| and |de + les → [des]|, as in |près [du] lycée| and |à côté [des] élèves|.'],
+      ['Pas de','After |pas|, |un, une, des| usually become |[de]| or |[d’]| → |pas [d’]amis|. Keep the article with |être| → |ce n’est pas [un] ami|.']
+    ]]
+  ];
+  const traps = {
+    imper:['Commands','Drop the subject and the final |s| of a regular |-er| verb in a |tu| command. |Tu parles| → |[Parle] !|'],
+    prep:['Which verb needs de?','Keep |[de]| in |avoir besoin de|, even in a question. |[De] quoi as-tu besoin ?|'],
+    place:['Space or time?','In front of the school → |[devant] l’école|. Before class → |[avant] le cours|.'],
+    elide:['Apostrophes','Before a vowel or silent h, shorten |je| and |que|. |[J’]adore| and |parce [qu’]il arrive|.'],
+    nums:['Final s','|Vingt| and |cent| take |s| when multiplied and final. Compare |quatre-vingt[s]| and |quatre-vingt-un|.'],
+    fem:['Agreement','Check both gender and number. |Il est nerveux| → |Elles sont nerveu[ses]|.'],
+    verbs:['À or nothing?','|J’écoute Paul| takes no preposition, but |je téléphone [à] Paul| needs |à|.'],
+    avoir:['Feeling cold','Use |avoir| for cold, thirst and age. |[J’ai] froid|, |[j’ai] soif|, |[j’ai] quatorze ans|.'],
+    si:['Negative questions','To contradict a negative question, use |[si]|. |Tu ne viens pas ? — [Si], je viens !|'],
+    ce:['Ce or cet?','Use |cet| before a masculine singular noun starting with a vowel or silent h. Compare |[cet] ami| and |[cette] amie|.'],
+    neg:['Before a plural adjective','Change |des| to |[de]| before the adjective. |Des amis| → |[de] bons amis|.'],
+    cestil:['Plural identification','Use |[ce sont]| to identify several people. |[Ce sont] mes parents|.'],
+    famille:['Older or younger','Put |aîné| and |cadet| after the noun. My younger sister → |ma sœur [cadette]|.']
+  };
+  const misses = id => {
+    const t = P.topics['m-' + id];
+    return t ? t.n - t.r : 0;
+  };
+  const ids = Object.keys(traps).sort((a,b)=>misses(b)-misses(a)).slice(0,3);
+  groups.push(['Repeat mistakes',ids.map(id=>traps[id])]);
+  const example = text => text.split('|').map((v,i)=> i%2 ?
+    h('span',{lang:'fr'},v.split(/\[([^\]]+)\]/g).map((part,j)=>j%2 ? h('mark',null,part) : part)) : v);
+  return h('article.miss-sheet',null,
+    h('header.exam-line',null,h('a.reader-back',{href:'#study-guide'},'← Full study guide'),
+      h('button.linkbtn',{type:'button',onclick:()=>window.print()},'Print or save PDF')),
+    h('h1',null,'Easy-to-miss grammar'),
+    groups.map(([title,rows])=>h('section',null,h('h2',null,title),
+      rows.map(([cue,text])=>h('p',null,h('strong',null,cue),' ',example(text))))));
+}
+
 function Study(print, reading = false) {
   // Each lesson has one worked example (or forms table) and short, named topics.
   // Tildes mark inline French. Brackets mark just the letters that change.
@@ -3556,7 +3621,7 @@ function Study(print, reading = false) {
   if (reading) return h('div.exam.reader', null,
     h('header.exam-line', null, h('div', null,
       h('a.reader-back', { href: '#study' }, '← Mid-year exam'), h('h1', null, 'French I study guide')),
-      h('div.reader-tools', null, jumpTo(SECTIONS),
+      h('div.reader-tools', null, shortLink(), jumpTo(SECTIONS),
         h('a.reader-open', {href:'#flashcards'}, icon('open'), 'Vocab'),
         printableGuide())),
     unitTitles.map((title, k) => h('section.reader-unit', null,
@@ -4007,7 +4072,7 @@ function Study(print, reading = false) {
           h('div.exam-label', null, 'French I  /  Unités 1–3B2'), h('h2', null, 'Study guide'),
           h('p', null, 'Key rules and examples', h('br'), 'All 17 lessons in order'),
           h('button', { type: 'button', onclick: () => go('study-guide') }, 'Read the guide', icon('arrow'))),
-        h('h2', null, 'Print or save'), downloads(),
+        shortLink(), h('h2', null, 'Print or save'), downloads(),
         h('div.exam-stats', null, h('b', null, ready + '% of lesson goals reached'), allT.known + ' of ' + allT.all + ' core words known',
           h('br'), fixedN + ' of ' + AREAS.length + ' repeat mistakes fixed')));
   };
