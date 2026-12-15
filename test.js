@@ -267,6 +267,24 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const numbers = ctx.cards.filter(w=>w.kind==='number');
   assert.deepStrictEqual(Array.from(numbers,w=>+w.en[0]),patterns);
   const exported = new Map(ctx.rows.trim().split('\n').map(row=>row.split('\t')));
+  // Learn, Flashcards and the export share one card per verb.
+  for (const verb of ['être','avoir','parler','manger','partager','voyager','commencer','penser','oublier','aimer']) {
+    const word = FR.WORDS.find(w=>w.fr===verb);
+    assert.equal(cards.get(verb).id,word.id);
+    assert.ok(exported.has(verb));
+  }
+  for (const form of [
+    'je suis','tu es','il est','elle est','on est','nous sommes','vous êtes','ils sont','elles sont',
+    "j'ai",'tu as','il a','elle a','on a','nous avons','vous avez','ils ont','elles ont',
+    'je parle','tu parles','il parle','nous parlons','vous parlez','ils parlent',
+    'nous mangeons','nous partageons','nous voyageons','nous commençons',
+    'mange','parlons','voyagez','sois','soyons','soyez','aie','ayons','ayez','ne mange pas',
+    'penser que','oublier de',"J'ai faim.","J'ai froid."
+  ]) assert.ok(!cards.has(form) && !exported.has(form),form);
+  assert.ok(ctx.examples.get('parler').fr.includes('[parler]'));
+  for (const w of ctx.cards.filter(w=>w.sec==='2A.1'))
+    assert.doesNotMatch(ctx.examples.get(w.fr)?.fr || '',/parl\[ons\]|parl\[ez\]/);
+  for (const fr of ['avoir faim','avoir froid','aimer mieux']) assert.ok(cards.has(fr));
   for (const n of patterns) {
     const fr = FR.frNum(n), w = cards.get(fr);
     assert.equal(w.id,'count:'+n);
@@ -318,10 +336,10 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(!accepts('mes','mon'));
   // The answer key must also accept the language used on the class papers.
   const glosses = {
-    'on est':['one is','we are'], 'on a':['one has','we have'], 'ce sont':['they are'],
+    'être':['to be'], 'avoir':['to have'], 'ce sont':['they are'],
     'le stylisme':['fashion'], regarder:['to look'], rencontrer:['to meet with'],
     retrouver:['to find again'], "n'est-ce pas?":["aren't you"],
-    'À qui parles-tu ?':['to whom do you speak?'], "J'ai besoin d'étudier.":['I have to study'],
+    'À qui parles-tu ?':['to whom do you speak?'], 'parler':['to speak','to talk'],
     'Il est midi.':['12:00PM'], 'Il est minuit.':['12:00 AM'], 'seize heures quarante-deux':['4:42PM','16:42'],
     'à gauche de toi':['to the left of you'], "en face d'eux":['in front of them','facing them'],
     son:['his','her'], sa:['his','her'], ses:['his','her']

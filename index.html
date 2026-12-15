@@ -2143,48 +2143,14 @@ function collectTerms() {
       ["des", "some (plural)"]
     ]],
     ["1B.1", "Être", [
-      ["je suis", "I am"],
-      ["tu es", "you are (one friend)"],
-      ["il est", "he is"],
-      ["elle est", "she is"],
-      ["on est", "one is", "we are (informal with on)"],
-      ["nous sommes", "we are (with nous)"],
-      ["vous êtes", "you are (polite or plural)"],
-      ["ils sont", "they are (masculine or mixed)"],
-      ["elles sont", "they are (feminine)"],
       ["c'est", "it is", "this is"],
       ["ce sont", "these are", "those are", "they are"]
     ]],
     ["1B.2", "Adjectives", [
       ["sympa", "nice (short form)", "nice", "friendly"]
     ]],
-    ["2A", "Avoir", [
-      ["j'ai", "I have"],
-      ["tu as", "you have (one friend)"],
-      ["il a", "he has"],
-      ["elle a", "she has"],
-      ["on a", "one has", "we have (informal with on)"],
-      ["nous avons", "we have (with nous)"],
-      ["vous avez", "you have (polite or plural)"],
-      ["ils ont", "they have (masculine or mixed)"],
-      ["elles ont", "they have (feminine)"],
-      ["j'aime bien", "I like"],
-      ["je n'aime pas tellement", "I don't like very much"],
+    ["2A", "Giving reasons", [
       ["parce qu'il", "because he"]
-    ]],
-    ["2A.1", "Verb patterns", [
-      ["penser que", "to think that"],
-      ["oublier de", "to forget to"],
-      ["nous mangeons", "we eat"],
-      ["nous partageons", "we share"],
-      ["nous voyageons", "we travel"],
-      ["nous commençons", "we start"],
-      ["je parle", "I speak"],
-      ["tu parles", "you speak (one friend)"],
-      ["il parle", "he speaks"],
-      ["nous parlons", "we speak"],
-      ["vous parlez", "you speak (polite or plural)"],
-      ["ils parlent", "they speak (masculine or mixed)"]
     ]],
     ["2A.2", "Classroom phrases", [
       ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"],
@@ -2195,18 +2161,6 @@ function collectTerms() {
       ["qu'est-ce que", "what (before a subject and verb)"],
       ["y a-t-il", "is there", "are there"],
       ["ne ... pas", "not (around a verb)"]
-    ]],
-    ["IMP", "Commands", [
-      ["mange", "eat (one friend)"],
-      ["parlons", "let's speak"],
-      ["voyagez", "travel (polite or plural)"],
-      ["sois", "be (one friend)"],
-      ["soyons", "let's be"],
-      ["soyez", "be (polite or plural)"],
-      ["aie", "have (one friend)"],
-      ["ayons", "let's have"],
-      ["ayez", "have (polite or plural)"],
-      ["ne mange pas", "don't eat (one friend)"]
     ]],
     ["2B", "Pointing and asking", [
       ["ce", "this (masculine, consonant)"],
@@ -2226,11 +2180,7 @@ function collectTerms() {
     ]],
     ["2B.1", "Avoir expressions", [
       ["De quoi as-tu besoin ?", "what do you need?"],
-      ["À qui parles-tu ?", "to whom do you speak?", "who are you talking to?"],
-      ["J'ai froid.", "I am cold", "I'm cold"],
-      ["J'ai faim.", "I am hungry", "I'm hungry"],
-      ["Je n'ai pas de chance.", "I'm unlucky", "I am unlucky"],
-      ["J'ai besoin d'étudier.", "I need to study", "I have to study"]
+      ["À qui parles-tu ?", "to whom do you speak?", "who are you talking to?"]
     ]],
     ["2B.2", "Time", [
       ["Il est midi.", "It is noon", "it's noon", "12:00 PM"],
@@ -2306,7 +2256,8 @@ function collectTerms() {
     const key = w.fr.toLowerCase().replace(/[’]/g, "'").replace(/[?!. ]+$/g, '');
     if (!cards.has(key)) cards.set(key, w);
   };
-  // PHRASES already references entries in WORDS.
+  // WORDS supplies the verbs. Keep inflected examples in the lesson or
+  // handout, and give expressions with distinct meanings their own cards.
   classWords.forEach(add);
   for (const a of ADJ) {
     const job = a.group === 'job';
@@ -2465,16 +2416,12 @@ handout('IMG_3808','Articles and plurals',[
   ['un animal','un anim[al] → des anim[aux]','an animal → some animals']
 ]);
 handout('IMG_3866','Être',[
-  ['être|je|tu|il|on|ils|vous|on est|vous êtes|ils sont','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
-  ["c'est|il est",'Il est chanteur. → C’est [un] chanteur.','Both mean “He’s a singer.”'],
-  ['elle est','Elle est étudiante.','She is a student.'],
+  ['être|je|tu|il|on|ils|vous','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
+  ["c'est",'Il est chanteur. → C’est [un] chanteur.','Both mean “He’s a singer.”'],
   ['ce sont','Ce sont [des] acteurs.','They’re actors.']
 ]);
 handout('IMG_3870','Professions',[
-  ['je suis|le professeur','Je suis professeur.','I’m a teacher.'],
-  ['tu es','Tu es acteur.','You’re an actor.'],
-  ['nous sommes','Nous sommes chanteuses.','We’re singers.'],
-  ['elles sont','Elles sont actrices. → Ce sont [des] actrices.','Both mean “They’re actresses.”']
+  ['le professeur','Je suis professeur.','I’m a teacher.'],
 ]);
 handout('IMG_3868','Descriptive adjectives',[
   ['sympa|sympathique','sympathique (sympa)','nice · full and short forms']
@@ -2495,26 +2442,21 @@ handout('IMG_3850','Le lycée',[
 ]);
 handout('IMG_3862','Les cours',[
   ['une histoire','[l’]histoire','History as a school subject. Une histoire means a story.'],
-  ['avoir|tu as|vous avez|nous avons','tu [as] · nous [avons] · vous [avez]','you have (one friend) · we have · you have (polite or plural)'],
-  ['il a|elle a|on a|ils ont|elles ont','il / elle / on [a] · ils / elles [ont]','he / she / one has · they have'],
   ['facile|difficile','facile(s) · difficile(s)','easy · difficult'],
-  ["j'aime bien|le français|parce que|utile",'J’aime bien le français [parce que] c’est utile.','I like French because it’s useful.'],
-  ["je n'aime pas tellement|les mathématiques",'Je [n’]aime [pas tellement] les mathématiques parce que c’est difficile.','I don’t like math very much because it’s difficult.'],
+  ["le français|parce que|utile",'J’aime bien le français [parce que] c’est utile.','I like French because it’s useful.'],
+  ["les mathématiques",'Je [n’]aime [pas tellement] les mathématiques parce que c’est difficile.','I don’t like math very much because it’s difficult.'],
   ['la cantine','Vous mangez dans la cantine.','You eat in the cafeteria.'],
   ['le devoir','un devoir → des devoir[s]','one assignment → several assignments'],
   ['inutile','utile · [in]utile','useful · useless']
 ]);
-handout('IMG_3872','Verbes en -er',[
-  ['parler|je parle|tu parles|il parle|nous parlons|vous parlez|ils parlent','je parl[e] · tu parl[es] · il / elle / on parl[e] · nous parl[ons] · vous parl[ez] · ils / elles parl[ent]','Je, tu, il and ils sound the same.'],
+handout('IMG_3872','Verbs in context',[
   ['adorer|aimer mieux|détester','adorer · aimer mieux · détester','to love · to prefer · to hate'],
-  ['penser|penser que','penser ([que] / [qu’]…)','to think (that…)'],
+  ['penser','penser ([que] / [qu’]…)','to think (that…)'],
   ['chercher','Ils [cherchent] le livre.','They’re looking for the book.'],
   ['retrouver','Je [retrouve] des amis dans le café.','I’m meeting up with friends in the café.'],
   ['aimer|habiter','[J’]aime · [J’]habite','I like · I live'],
-  ['manger|partager','nous mang[e]ons · nous partag[e]ons','we eat · we share'],
-  ['nous mangeons|nous partageons|nous voyageons','nous mang[e]ons · nous partag[e]ons','For -ger verbs, keep the e before -ons so the g stays soft.'],
-  ['commencer','commencer → nous commen[ç]ons','to start → we start'],
-  ['nous commençons','commencer → nous commen[ç]ons','Use ç before -ons so the c keeps its s sound.']
+  ['manger|partager|voyager','nous mang[e]ons · nous partag[e]ons','For -ger verbs, keep the e before -ons so the g stays soft.'],
+  ['commencer','commencer → nous commen[ç]ons','Use ç before -ons so the c keeps its s sound.']
 ]);
 handout('IMG_3834','Questions and negatives',[
   ['ne ... pas','Je mange. → Je [ne] mange [pas].','I eat. → I don’t eat.'],
@@ -2522,6 +2464,7 @@ handout('IMG_3834','Questions and negatives',[
   ["n'est-ce pas?",'Tu manges, [n’est-ce pas] ?','You’re eating, aren’t you?']
 ]);
 handout('IMG_3848','Expressions importantes',[
+  ['parler','Puis-je [parler] anglais ?','May I speak English?'],
   ['quand','[Quand] … ?','When … ?'],
   ['Puis-je...?|Puis-je aller aux toilettes ?|Puis-je parler anglais ?','[Puis-je] aller aux toilettes ? · [Puis-je] parler anglais ?','May I go to the bathroom? · May I speak English?'],
   ['Je ne sais pas|Je ne comprends pas','Je ne [sais] pas. · Je ne [comprends] pas.','I don’t know. · I don’t understand.'],
@@ -2539,29 +2482,22 @@ handout('IMG_3863','Réponses possibles',[
   ['moi non plus|toi non plus','[Moi] non plus. · [Toi] non plus.','Me neither. · You neither.'],
   ['si','[Si], je suis étudiant à RL.','Yes, I’m a student at RL. Use si to contradict a negative question.']
 ]);
-handout('IMG_3863','L’impératif',[
-  ['mange|ne mange pas','Mange ! → [Ne] mange [pas] !','Eat! → Don’t eat!'],
-  ['parlons','Parlons ! → [Ne] parlons [pas] !','Let’s speak! → Let’s not speak!'],
-  ['voyagez','Voyagez ! → [Ne] voyagez [pas] !','Travel! → Don’t travel!'],
-  ['sois|soyons|soyez','sois · soyons · soyez','Be! (one friend) · Let’s be! · Be! (polite or plural)'],
-  ['aie|ayons|ayez','aie · ayons · ayez','Have! (one friend) · Let’s have! · Have! (polite or plural)']
-]);
 handout('IMG_3873','Expressions avec avoir',[
-  ["j'ai",'[J’ai] de la chance.','I’m lucky.'],
+  ["avoir",'[J’ai] de la chance.','I’m lucky.'],
   ['avoir 15 ans','avoir 15 [ans]','to be 15 years old'],
   ['avoir chaud|avoir froid','avoir [chaud] · avoir [froid]','to be hot · to be cold'],
   ['avoir faim|avoir soif|avoir sommeil','avoir [faim] · avoir [soif] · avoir [sommeil]','to be hungry · to be thirsty · to be sleepy'],
   ['avoir raison|avoir tort','avoir [raison] · avoir [tort]','to be right · to be wrong'],
   ['avoir honte de|avoir envie de','avoir honte [de] · avoir envie [de]','to be ashamed of · to feel like'],
   ['avoir peur de','Nous avons peur [du] Grinch.','We’re afraid of the Grinch.'],
-  ["avoir de la chance|Je n'ai pas de chance.",'J’ai [de la] chance. → Je n’ai pas [de] chance.','I’m lucky. → I’m unlucky.'],
+  ["avoir de la chance",'J’ai [de la] chance. → Je n’ai pas [de] chance.','I’m lucky. → I’m unlucky.'],
   ['De quoi as-tu besoin ?|quoi','[De quoi] as-tu besoin ? · De quoi est-ce que tu as besoin ?','What do you need?'],
   ['À qui parles-tu ?','[À qui] parles-tu ? · À qui est-ce que tu parles ?','Who are you talking to?'],
   ['Quel âge as-tu?','Quel âge as-tu ? → J’ai 13 [ans].','How old are you? → I’m 13.'],
   ['avec','Je travaille [avec] des amis.','I work with friends.']
 ]);
 handout('IMG_3877','Expressions avec avoir',[
-  ["avoir besoin de|J'ai besoin d'étudier.",'J’ai besoin [d’]étudier.','I need to study.'],
+  ["avoir besoin de",'J’ai besoin [d’]étudier.','I need to study.'],
   ['avoir de bonnes notes|avoir de mauvaises notes','avoir [de] bonnes notes · avoir [de] mauvaises notes','to get good grades · to get bad grades'],
   ['bon|mauvais','J’ai [de] bons amis. · J’ai [de] mauvais professeurs.','I have good friends. · I have bad teachers.'],
   ['Quel jour sommes-nous?|quel|mardi','[Quel] jour sommes-nous ? → Nous sommes mardi.','What day is it? → It’s Tuesday.']
@@ -3503,7 +3439,7 @@ function Study(print, reading = false) {
       ["Count three singers", "Il y a trois [des] chanteurs.", "Il y a [trois chanteurs].", "A number replaces ~des~ when you give a simple count. Put the noun right after ~trois~."],
       ["Describe a man", "C’est une personne gentille.", "", "~Personne~ is feminine even when it refers to a man. Both ~une~ and ~gentille~ agree with it."]
     ] },
-    "1B.1": { terms: ["je suis", "on est", "ce sont"], rows: [
+    "1B.1": { terms: ["être", "c'est", "ce sont"], rows: [
       ["Introduce your sister", "[Elle est] ma sœur.", "[C’est] ma sœur.", "Spot the possessive ~ma~ before a noun. Use ~c’est~ to identify her, then ~elle est~ to describe her."],
       ["Say what she does", "Elle est actrice.", "", "A job alone can follow ~elle est~. With an article, say ~C’est une actrice.~"],
       ["Identify two friends", "[C’est] mes amis.", "[Ce sont] mes amis.", "~Mes amis~ is plural. For the written form in class, match it with ~ce sont~."],
@@ -3533,7 +3469,7 @@ function Study(print, reading = false) {
       ["Ask a negative question", "Ne parles-tu pas français ?", "", "The hyphen holds ~parles-tu~ together. Put ~ne~ and ~pas~ around the whole pair."],
       ["Choose one question pattern", "Avec qui est-ce que [travailles-tu] ?", "Avec qui est-ce que [tu travailles] ?", "~Est-ce que~ already signals a question. Keep normal subject–verb order after it."]
     ] },
-    "IMP": { terms: ["mange", "parlons", "voyagez"], rows: [
+    "IMP": { terms: ["corrigez", "écrivez", "complétez"], rows: [
       ["Give one friend an order", "Donne[s] les devoirs !", "[Donne] les devoirs !", "Look for a command addressed to one friend. For this ~-er~ verb, remove the subject and the final s."],
       ["Ask a question", "Téléphones-tu au professeur ?", "", "The hyphen and ~tu~ signal a question. Keep the s. The command would be ~Téléphone au professeur !~"],
       ["Tell a friend to stay", "[Tu] ne rentre pas !", "[Ne rentre] pas !", "A command starts without a subject. The negative still wraps the verb."],
@@ -3592,7 +3528,6 @@ function Study(print, reading = false) {
   function wordBank(id, terms) {
     const gloss = w => {
       if (w.fr === 'le beau-père') return 'stepfather or father-in-law';
-      if (w.fr === 'on est') return 'one is / we are';
       return cardDefinition(w,true);
     };
     return h('section.ink-words', null,
