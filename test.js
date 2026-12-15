@@ -249,7 +249,9 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const sheets = new Map(global.window.WS.map(w=>{
     const line = w.html.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ');
     const plain = line.replace(/\([^()]*\)/g,'');
-    return [w.id,[line,plain,line.replace(/bien,\s*mal/gi,'mal')].map(normalize)];
+    // The 3B1 sheet abbreviates 91 after 90 as “-vingt-onze”.
+    const expanded = line.replace(/(quatre)-vingt-dix,\s*(-vingt-onze)/i,'$1-vingt-dix, $1$2');
+    return [w.id,[line,plain,expanded,line.replace(/bien,\s*mal/gi,'mal')].map(normalize)];
   }));
   for (const [term,example] of ctx.examples) {
     assert.ok(cards.has(term),term);
@@ -259,6 +261,26 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
       assert.ok(source.some(s => s.includes(normalize(snippet))),example.id + ' missing ' + snippet);
     }
   }
+  // Vocab and the class export teach patterns. The dedicated Numbers drill
+  // still handles arbitrary values, including those omitted from this deck.
+  const patterns = [17,21,22,60,70,71,80,81,90,91,100,101,300,303,1000,1000000];
+  const numbers = ctx.cards.filter(w=>w.kind==='number');
+  assert.deepStrictEqual(Array.from(numbers,w=>+w.en[0]),patterns);
+  const exported = new Map(ctx.rows.trim().split('\n').map(row=>row.split('\t')));
+  for (const n of patterns) {
+    const fr = FR.frNum(n), w = cards.get(fr);
+    assert.equal(w.id,'count:'+n);
+    assert.equal(w.sec,n<=60?'1A.2':'3B1');
+    assert.ok(ctx.examples.has(fr),fr);
+    assert.equal(exported.get(fr),String(n));
+    assert.ok(check(ctx.cardQuestion(w,false,false),fr).ok);
+    assert.ok(check(ctx.cardQuestion(w,true,false),String(n)).ok);
+  }
+  assert.ok(!exported.has(FR.frNum(48)));
+  assert.equal(FR.frNum(48),'quarante-huit');
+  assert.ok(!check(ctx.cardQuestion(cards.get('quatre-vingts'),false,false),'quatre-vingt').ok);
+  assert.ok(!check(ctx.cardQuestion(cards.get('quatre-vingt-un'),false,false),'quatre-vingts-un').ok);
+
   const first = ctx.cards.filter(w=>w.sec==='1A');
   assert.equal(first.length,41);
   for (const w of first) {

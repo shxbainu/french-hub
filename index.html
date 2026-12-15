@@ -587,6 +587,9 @@ body.printing .side { display: none; }
 .exam .tabs button:hover { color: rgb(var(--navy)); }
 .exam .tabs button:first-child { padding-left: .2rem; }
 .exam-label { display: flex; align-items: center; gap: .6em; font-weight: 800; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+.exam-docs { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem 1.1rem; margin-left: auto; }
+.exam-docs .reader-pdf { padding-block: .55rem; }
+.exam-docs .reader-pdf:hover { text-decoration: underline; }
 .exam-print { position: relative; z-index: 2; }
 .exam-print summary, .exam-jump { padding: .55rem .8rem; border: 1px solid rgb(var(--line)); border-radius: .42rem; color: rgb(var(--navy)); background: rgb(var(--surface)); font: inherit; font-size: .94rem; font-weight: 700; cursor: pointer; }
 .exam-jump { width: 13rem; max-width: 100%; text-overflow: ellipsis; }
@@ -952,6 +955,7 @@ body.printing .side { display: none; }
   .exam > .tabs button { padding: .65rem .15rem; font-size: .9rem; white-space: normal; }
   .exam-line h1 { font-size: 2rem; }
   .exam-line h2 { font-size: 1.6rem; }
+  .exam-docs { width: 100%; justify-content: space-between; gap: .25rem .5rem; font-size: .93rem; }
   .exam-print summary { font-size: .9rem; padding: .5rem; }
   .exam-print summary .ico { display: none; }
   .exam-plan .step { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .25rem .65rem; padding: .85rem .3rem; }
@@ -2265,7 +2269,15 @@ function collectTerms() {
       kind:['dépendant','crucial','vulgaire'].includes(fr) ? 'adj' :
         ART.test(fr) && !["l'",'le premier jour','la semaine prochaine','le dernier cours','le mois prochain'].includes(fr) ? 'noun' : 'phrase'});
   }
-  for (const n of [...Array.from({length:101}, (_,i) => i),101,200,201,300,303,680,1000,1300,1381,1000000]) {
+  // One example or contrast per spelling pattern. The Numbers drill still
+  // covers the full range. Keep count:<n> IDs for existing review histories.
+  const numberPatterns = [
+    17, 21, 22, 60,             // 1A.2 · teens, et un, hyphens and the tens
+    70, 71, 80, 81, 90, 91,    // 3B1 · 60 + 10, 4 × 20 and 80 + 10
+    100, 101, 300, 303,        // cent, cents and what follows
+    1000, 1000000              // mille and un million
+  ];
+  for (const n of numberPatterns) {
     const fr = frNum(n);
     add({id:'count:' + n, sec:n <= 60 ? '1A.2':'3B1', fr, en:[String(n)], kind:'number', topic:'Numbers'});
   }
@@ -2382,7 +2394,10 @@ handout('IMG_3809','Counting',[
   ['il y a','[Il y a] onze étudiants ici.','There are eleven students here.'],
   ["Il n'y a pas de|un objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
   ["Qu'est-ce que c'est?",'Qu’est-ce que c’est ? → C’est [un / une]… · Ce sont [des]…','What is it? → It’s a… · They’re…'],
-  ['vingt et un','vingt et [un] étudiants · vingt et [une] étudiantes','The ending of one agrees with the noun.']
+  ['dix-sept','dix-[sept] · dix-[huit] · dix-[neuf]','17–19 start with dix and a hyphen.'],
+  ['vingt et un','vingt et [un] étudiants · vingt et [une] étudiantes','21 uses et. Match un or une to the noun.'],
+  ['vingt-deux','vingt [et] un → vingt[-]deux','21 uses et with spaces. Use a hyphen for 22–29.'],
+  ['soixante','vingt · trente · quarante · cinquante · [soixante]','20 · 30 · 40 · 50 · 60. Build the 70s from 60.']
 ]);
 handout('IMG_3810','Counting',[
   ['Il y a combien de...?|combien de|la télévision','Il y a [combien de] télévisions dans le lycée ?','How many televisions are there in the high school?'],
@@ -2550,12 +2565,23 @@ handout('17','Les professions',[
   ['le musicien|la musicienne','un music[ien] · une music[ienne]','musician · masculine and feminine'],
   ['un travailleur|une travailleuse','un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
 ]);
+handout('IMG_3891','Number patterns',[
+  ['soixante-dix','soixante-[dix] · soixante-[douze]','70 = 60 + 10. For 72, add 12 instead.'],
+  ['soixante et onze','soixante [et] onze → soixante-douze','71 = 60 + 11. Only 71 takes et in the 70s.'],
+  ['quatre-vingts|quatre-vingt-un','quatre-vingt[s] → quatre-vingt-[un]','80 = 4 × 20. At 81 drop the s and skip et.'],
+  ['quatre-vingt-dix|quatre-vingt-onze','quatre-vingt-[dix] → quatre-vingt-[onze]','90 = 80 + 10. For 91 add 11 without et.'],
+  ['cent|cent un','[cent] → cent [un]','100 is cent alone. Use a space for 101.'],
+  ['trois cents|trois cent trois','trois cent[s] → trois cent [trois]','At 300, cent is multiplied and final. At 303 it loses the s.'],
+  ['mille','[mille] trois cents · trois [mille] quatre cent quatre-vingts','1,300 and 3,480 both use mille. It never takes an s.']
+]);
+handout('IMG_3892','Millions',[
+  ['un million','un million [d’]étudiants · deux million[s] [de] journalistes','Million takes a plural s. Use de or d’ before a noun after a whole million.']
+]);
 handout('IMG_3892','Opérations',[
   ['plus|font','deux [plus] deux [font] quatre','2 + 2 = 4'],
   ['moins','deux [moins] deux font zéro','2 − 2 = 0'],
   ['fois','deux [fois] deux font quatre','2 × 2 = 4'],
-  ['divisé par','deux [par] deux font un','2 ÷ 2 = 1'],
-  ['un million','un million [d’]étudiants','one million students']
+  ['divisé par','deux [par] deux font un','2 ÷ 2 = 1']
 ]);
 handout('13','Les prépositions',[
   ['en|dans','Je suis [dans] la classe. · Je suis [en] France.','I’m in the classroom. · I’m in France.'],
@@ -3287,9 +3313,9 @@ function Study(print, reading = false) {
     "3B1": {
       title: "Numbers to one million",
       caption: "Where does the s go?",
-      models: [["300 → 303", "trois cent[s] → trois cent trois"], ["80 → 82", "quatre-vingt[s] → quatre-vingt-deux"], ["680 = 600 + 80", "six cent quatre-vingt[s]", "Only vingt ends the number."], ["1,300 → 1,381", "mille trois cent[s] → mille trois cent quatre-vingt-un"]],
+      models: [["300 → 303", "trois cent[s] → trois cent trois"], ["80 → 81 → 82", "quatre-vingt[s] → quatre-vingt-[un] → quatre-vingt-deux"], ["680 = 600 + 80", "six cent quatre-vingt[s]", "Only vingt ends the number."], ["1,300 → 1,381", "mille trois cent[s] → mille trois cent quatre-vingt-un"]],
       forms: [],
-      topics: [["Build tens from parts", "70 = ~soixante-dix~, 80 = ~quatre-vingts~, 90 = ~quatre-vingt-dix~. Use ~et~ in 21, 31, 41, 51, 61, 71. Skip it in 81, 91, 101, 201.", ["soixante [et] onze  ·  quatre-vingt-[une] filles  ·  deux cent un"]], ["Check the last number", "~Cent~ and ~vingt~ take ~s~ when multiplied and final. Write 100 and 1,000 as ~cent~ and ~mille~ alone. ~Mille~ never changes."], ["Is it a whole million?", ["deux millions [d’]étudiants → deux millions [six] étudiants"], "~Million~ takes a plural. Use ~de / d’~ for exactly 2,000,000 students. Drop it for 2,000,006."]],
+      topics: [["Build tens from parts", "70 = 60 + 10, 80 = 4 × 20, 90 = 80 + 10.", ["70 → soixante-[dix]  ·  90 → quatre-vingt-[dix]"], "Use ~et~ in 21, 31, 41, 51, 61, 71. Skip it in 81, 91, 101, 201.", ["71 → soixante [et] onze  ·  91 → quatre-vingt-[onze]"], ["quatre-vingt-[une] filles  ·  deux cent un"]], ["Check the last number", "~Cent~ and ~vingt~ take ~s~ when multiplied and final. Write 100 and 1,000 as ~cent~ and ~mille~ alone. ~Mille~ never changes."], ["Is it a whole million?", ["deux millions [d’]étudiants → deux millions [six] étudiants"], "~Million~ takes a plural. Use ~de / d’~ for exactly 2,000,000 students. Drop it for 2,000,006."]],
       notes: [["warn", "Class hyphens", "Link parts under 100 except around ~et~. Compare ~vingt-deux~, ~cent deux~ and ~quarante et un~."], ["tip", "Arithmetic", "~Deux fois trois font six.~ Two times three equals six. Also use ~plus~, ~moins~ and ~divisé par~."]]
     },
     "3B2": {
@@ -3568,13 +3594,17 @@ function Study(print, reading = false) {
     lesson?.focus({ preventScroll: true });
     lesson?.scrollIntoView();
   } }, h('option', { value: '' }, 'Jump to lesson'), list.map((x) => h('option', { value: x.id }, x.id + ' · ' + x.title)));
+  const guideUrl = 'guides/Lesson-guide.pdf?v=lessons';
+  const printableGuide = () => h('a.reader-pdf', { href:guideUrl, target:'_blank', rel:'noopener',
+    title:'17 pages, one per lesson, with rules and worked examples' }, icon('book'), 'Study guide PDF');
+
   // The reading view contains only the lesson notes, in SECTIONS order.
   if (reading) return h('div.exam.reader', null,
     h('header.exam-line', null, h('div', null,
       h('a.reader-back', { href: '#study' }, '← Mid-year exam'), h('h1', null, 'French I study guide')),
       h('div.reader-tools', null, jumpTo(SECTIONS),
         h('a.reader-open', {href:'#flashcards'}, icon('open'), 'Vocab'),
-        h('a.reader-pdf', { href: 'guides/Lesson-guide.pdf?v=corrections', target: '_blank', rel: 'noopener' }, icon('book'), 'PDF · 8 pages'))),
+        printableGuide())),
     unitTitles.map((title, k) => h('section.reader-unit', null,
       h('h2', null, h('span', null, 'Unité ' + (k + 1)), title),
       SECTIONS.filter((x) => x.unit === k + 1).map((x) =>
@@ -3985,12 +4015,12 @@ function Study(print, reading = false) {
       }))),
   };
   const pdfs = [
-    ['Illustrated study guide', '8 pages', 'guides/Lesson-guide.pdf?v=corrections'],
+    ['Study guide · rules and examples', '17 pages', guideUrl],
     ['Quick review', '3 pages', 'guides/Quick-review.pdf?v=rules'],
     ['Fillable practice sheet', '4 pages', 'guides/French-I-study-guide.pdf'],
     ['Full workbook & keys', '20 pages', 'guides/Study-guide.pdf']
   ];
-  const downloads = () => h('div.exam-files', null, pdfs.map(([name, size, href]) =>
+  const downloads = (list = pdfs) => h('div.exam-files', null, list.map(([name, size, href]) =>
     h('a', { href, target: '_blank', rel: 'noopener' }, h('b', null, name), h('span', null, size), icon('arrow'))));
   const skyline = () => drawing('0 0 184 180', 'The Eiffel Tower above the rooftops of Paris', [
     ['M92 40a59 59 0 1 0 .01 0', '#ef7b6d', 'none'],
@@ -4143,7 +4173,7 @@ function Study(print, reading = false) {
   const files = h('details.exam-print', { onkeydown: (e) => {
     if (e.key === 'Escape') { files.open = false; files.firstChild.focus(); }
   }, onfocusout: (e) => { if (e.relatedTarget && !files.contains(e.relatedTarget)) files.open = false; } },
-    h('summary', null, icon('book'), 'Print & PDF'), h('div', null, downloads(),
+    h('summary', null, 'More PDFs'), h('div', null, downloads(pdfs.slice(1)),
       h('a', { href: '?print&go#study', target: '_blank', rel: 'noopener' }, 'Print with my current word list', icon('arrow'))));
   const setTab = (t, focus = false) => {
     tab = t; store.set('mtab', t);
@@ -4163,7 +4193,8 @@ function Study(print, reading = false) {
   setTab(tab);
   if (target) requestAnimationFrame(() => document.getElementById('g-' + target.x.id)?.scrollIntoView());
   return h('div.exam', { onclick: (e) => { if (!files.contains(e.target)) files.open = false; } },
-    h('header.exam-line', null, h('h1', null, 'Mid-year exam'), files), tabs, body);
+    h('header.exam-line', null, h('h1', null, 'Mid-year exam'),
+      h('div.exam-docs', null, printableGuide(), files)), tabs, body);
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */
