@@ -253,6 +253,15 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
     const expanded = line.replace(/(quatre)-vingt-dix,\s*(-vingt-onze)/i,'$1-vingt-dix, $1$2');
     return [w.id,[line,plain,expanded,line.replace(/bien,\s*mal/gi,'mal')].map(normalize)];
   }));
+  const preps = require('vm').runInNewContext(slice('const learnIndex =','const prepIndex =') + 'prepCards',ctx);
+  assert.strictEqual(preps.length,19);
+  assert.strictEqual(preps[0].fr,'par');
+  assert.strictEqual(new Set(preps.map(w=>w.en[0])).size,19);
+  for (const w of preps) {
+    assert.ok(sheets.get('13').some(s=>s.includes(normalize(w.fr))),w.fr);
+    assert.ok(w.prepExample.fr.includes('[' + w.fr + ']') && w.prepExample.en,w.fr);
+    if (w.fr !== 'en') assert.strictEqual(w.id,cards.get(w.fr).id);
+  }
   for (const [term,example] of ctx.examples) {
     assert.ok(cards.has(term),term);
     const source = sheets.get(example.id);

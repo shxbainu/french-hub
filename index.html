@@ -995,6 +995,7 @@ body.printing .side { display: none; }
 .btn.primary.learn-launch:hover,.learn-page .btn.primary:hover:not(:disabled) {background:rgb(var(--gm));}
 .learn-entry,.learn-board {background:rgb(var(--surface));border:1px solid rgb(var(--line));border-top:.25rem solid rgb(var(--navy));border-radius:.75rem;}
 .learn-entry {margin:1.5rem 0; display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:1.5rem;}
+.prep-entry {flex:1 0 100%;border-top:1px solid rgb(var(--line));padding-top:.8rem;display:flex;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;}
 .learn-entry h2,.learn-entry p {margin:0 0 .25rem;}
 .learn-board {width:min(100%,55em);margin:clamp(1em,4vh,2.5em) auto 0;padding:clamp(1em,3cqi,1.75em);overflow-wrap:anywhere;}
 .learn-meta,.learn-foot,.learn-term,.learn-label,.learn-sound,.learn-topic {display:flex;align-items:center;gap:.65em;flex-wrap:wrap;}
@@ -1404,7 +1405,7 @@ function Papers() {
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
-const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, study: Study, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
@@ -1412,7 +1413,7 @@ let lessonDeck = null; // Return from lesson vocabulary to the same example and 
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : ['learn','flashcards'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
@@ -2193,6 +2194,7 @@ const plainMeaning = text => text.replace(/\s*\([^()]+\)(?=\??$)/,'').replace(/\
 const cardMeanings = w => [...new Set(w.en.map(plainMeaning))];
 const cardTranslation = w => plainMeaning(w.en[0]);
 const cardHint = w => {
+  if (w.prepExample && w.fr === 'en') return 'country or time taken';
   if (cardContext[w.fr]) return cardContext[w.fr];
   const context = w.en[0].match(/\(([^()]+)\)\??$/)?.[1];
   if (context) return context.startsWith('with ') ? '' : context;
@@ -2448,7 +2450,7 @@ function cardQuestion(w, reverse, flip) {
   const forms = w.forms ? 'Singular ' + w.forms.slice(0,2).join(' / ') + '  ·  Plural ' + w.forms.slice(2).join(' / ') : '';
   const related = cardMeanings(w).slice(1);
   const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
-  const note = classExamples.get(w.fr);
+  const note = w.prepExample || classExamples.get(w.fr);
   const example = note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w);
   const task = reverse ? 'What does it mean?' : noun ? 'Give the French with its definite article' : 'Give the French';
   const use = !reverse && (cardHint(w) || (w.kind === 'adj' && fr.length === 1 ? 'masculine singular' : ''));
@@ -2464,19 +2466,49 @@ function cardQuestion(w, reverse, flip) {
 }
 /* ---------- Learn a few class terms, then recall them without clues ---------- */
 const learnIndex = new Map(classCards.map(w => [w.id, w]));
+// 3B2 handout 13, sections A–C. Practice examples below illustrate the handout.
+const prepCards = [
+  ['par','Je passe | la porte.','I go through the door.'],
+  ['avec','Je mange | toi.','I eat with you.'],
+  ['sans','Je pars | mon sac.','I leave without my bag.'],
+  ['pour','Ce livre est | toi.','This book is for you.'],
+  ['chez','Je suis | John.',"I’m at John’s house."],
+  ['sur','Le livre est | la table.','The book is on the table.',['on','on top of','on top']],
+  ['sous','Le sac est | la table.','The bag is under the table.'],
+  ['dans','Je suis | la classe.','I’m inside the classroom.',['inside','in']],
+  ['en','Je termine mes devoirs | 30 minutes.','I finish my homework in 30 minutes.',['in']],
+  ['à côté de','Je suis | Marie.','I’m next to Marie.'],
+  ['devant','Je suis | la porte.','I’m in front of the door.'],
+  ['derrière','Le chat est | la porte.','The cat is behind the door.'],
+  ['en face de','L’école est | la banque.','The school is across from the bank.',['across from','opposite','facing','in front of']],
+  ['à gauche de','Le stylo est | la gomme.','The pen is to the left of the eraser.'],
+  ['à droite de','Le crayon est | la gomme.','The pencil is to the right of the eraser.'],
+  ['avant','Je mange | le cours.','I eat before class.'],
+  ['après','Je mange | le cours.','I eat after class.'],
+  ['près de','Je suis | la maison.','I’m close to the house.',['close to','near']],
+  ['loin de','Je suis | la maison.','I’m far from the house.']
+].map(([fr,line,meaning,en]) => {
+  const word = fr === 'en' ? {id:'v:en',kind:'phrase',fr} : learnIndex.get('v:' + fr);
+  return {...word,sec:'3B2',topic:'Prepositions',en:en || word.en,
+    prepExample:{fr:line.replace('|','[' + fr + ']'),en:meaning}};
+});
+const prepIndex = new Map(prepCards.map(w => [w.id,w]));
+const learnWord = (c,id) => (c.scope === 'prepositions' ? prepIndex : learnIndex).get(id);
 // Include both the original word check and cards unique to Learn (phrases, number patterns).
-const practiceIndex = new Map([...ALLW_ALL,...classCards].map(w=>[w.id,w]));
+const practiceIndex = new Map([...ALLW_ALL,...prepCards,...classCards].map(w=>[w.id,w]));
 function removedWords() {
   return [...practiceIndex.values()].filter(w=>isHidden(w.id)).sort((a,b)=>P.hidden[b.id].t-P.hidden[a.id].t);
 }
 let learnReturn = null;
 const learnDefaults = {scope:'all', reverse:false, focus:'mix', query:''};
+const prepDefaults = {...learnDefaults,scope:'prepositions'};
 const learnKey = (c) => 'learnRound:' + JSON.stringify([c.scope,c.reverse,c.focus,c.query]);
-const learnId = (w,c) => 'learn:' + cardId(w,c.reverse);
+const learnId = (w,c) => (c.scope === 'prepositions' ? 'learn:prepositions:' : 'learn:') + cardId(w,c.reverse);
 const learnCount = n => n + (n === 1 ? ' term' : ' terms');
 function deckPool(scope, query) {
   const reviewIn = {'3B2':['avec','sans','dans','sous'], '2B.1':['qui','avoir'], '3B1':['soixante']};
-  return classCards.filter(w => !isHidden(w.id) && (scope === 'all' || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
+  const focused = scope === 'prepositions';
+  return (focused ? prepCards : classCards).filter(w => !isHidden(w.id) && (focused || scope === 'all' || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
     Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope) && terms.includes(w.fr)))
     && (!query || flat([w.fr,...w.en,...(w.forms || [])].join(' ')).replace(/œ/g,'oe').includes(query)));
 }
@@ -2539,6 +2571,7 @@ function learnPlan(c, pool = deckPool(c.scope,c.query), now = Date.now()) {
   else if (c.focus === 'due') group = due;
   else if (c.focus === 'missed') group = pool.filter(w => state(w) === 'missed').sort((a,b) => (card(a)?.due || 0) - (card(b)?.due || 0));
   else if (c.focus === 'new') group = unseen;
+  else if (c.scope === 'prepositions') group = [...due,...pending];
   else {
     const practice = [...due,...missed];
     group = [...practice.slice(0,2),...unseen,...practice.slice(2),...pending.filter(w => state(w) === 'known')];
@@ -2638,8 +2671,8 @@ function learnOptions(w, items) {
     meanings.forEach(v => used.add(v));
   };
   add(w);
-  const near = items.map(i => learnIndex.get(i.id)).filter(x => x && x.sec === w.sec && !isHidden(x.id));
-  const related = classCards.filter(x => x.sec === w.sec && !isHidden(x.id));
+  const related = (w.prepExample ? prepCards : classCards).filter(x => x.sec === w.sec && !isHidden(x.id));
+  const near = related.filter(x => items.some(i => i.id === x.id));
   for (const x of [...shuffle(near), ...shuffle(related.filter(x=>x.topic === w.topic)), ...shuffle(related)]) {
     add(x);
     if (choices.length === 4) break;
@@ -2657,8 +2690,8 @@ function learnLaunch(c, pool) {
   return h('button.btn.primary.learn-launch',{type:'button',onclick:()=>openLearn(c)},icon('book'),label,icon('arrow'));
 }
 function openLearn(c) {
-  store.set('learnLast',c);
-  go('learn',ClassLearn(c));
+  if (c.scope !== 'prepositions') store.set('learnLast',c);
+  go(c.scope === 'prepositions' ? 'prepositions' : 'learn',ClassLearn(c));
 }
 function vocabEntry() {
   let c = store.get('learnLast',learnDefaults);
@@ -2668,7 +2701,9 @@ function vocabEntry() {
   return h('section.learn-entry',null,h('div',null,h('h2',null,'Learn vocabulary'),h('p',null,
     scope + (c.query ? ' · “' + c.query + '”' : ''), ' · ', c.reverse ? 'Write in English' : 'Write in French',
     plan.due ? ' · ' + plan.due + ' due' : ''), h('a.reader-open',{href:'#flashcards'}, 'Choose a lesson',icon('arrow'))),
-    start || h('a.reader-open',{href:'#flashcards'},'Study flashcards'));
+    start || h('a.reader-open',{href:'#flashcards'},'Study flashcards'),
+    h('div.prep-entry',null,h('a.reader-open',{href:'#prepositions'},'Learn prepositions',icon('arrow')),
+      h('span.note',null,'3B2 · ' + deckPool('prepositions').length + ' terms · 5 at a time')));
 }
 function showClassPaper(sheet, section) {
   const article = h('article.paper',{lang:'fr'},paperNodes(sheet.html));
@@ -2684,16 +2719,16 @@ function learnUsage(w) {
   const line = (title,...content) => h('div.learn-use',null,h('b',null,title),h('div',null,...content));
   if (w.fr === 'passer' || w.fr === 'préparer')
     return line('In class', h('span',{lang:'fr'},w.fr + ' un examen'), w.fr === 'passer' ? ' — take an exam' : ' — prepare for an exam');
-  const note = classExamples.get(w.fr);
+  const note = w.prepExample || classExamples.get(w.fr);
   if (note) {
-    const sheet = WS.find(s => s.id === note.id);
+    const sheet = note.id && WS.find(s => s.id === note.id);
     const source = sheet && h('button',{type:'button','aria-haspopup':'dialog',title:sheet.title,
       onclick:()=>showClassPaper(sheet,note.title)}, shortDate(sheet.iso) ? shortDate(sheet.iso)+' handout' : 'View handout');
     const marked = fr => h('span',{lang:'fr'},fr.split(/\[([^\]]+)\]/g).map((v,i)=>i%2 ? h('mark',null,v) : v));
     const body = note.pair ? note.fr.split(' / ').map((fr,i) => h('div.learn-contrast',null,
       marked(fr),h('small',null,i ? 'Teacher or group' : 'One friend'))) :
       [marked(note.fr),h('div',null,note.en)];
-    return h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title),source),body);
+    return h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title || 'Example'),source),body);
   }
   if (w.forms) return line('Forms',h('span',{lang:'fr'},w.forms.slice(0,2).join(' / ')), '  →  ',h('span',{lang:'fr'},w.forms.slice(2).join(' / ')));
   const number = numberNote(w);
@@ -2737,7 +2772,7 @@ function learnReport(s,c,leave) {
   const recalled = tested - deferred, recovered = s.items.filter(i => i.errors && !i.left).length;
   const next = plan.batch.length && (c.focus === 'mix' || c.focus === 'new' || c.focus === 'due');
   const again = next ? c : {...c,focus:'mix'};
-  if (!next && c.focus !== 'mix') store.set('learnLast',again);
+  if (!next && c.focus !== 'mix' && c.scope !== 'prepositions') store.set('learnLast',again);
   const nextN = next ? plan.batch.length : learnPlan(again).batch.length;
   return h('section.learn-board',null,
     h('div.learn-label',null,icon('check'),'Round complete'),
@@ -2747,10 +2782,10 @@ function learnReport(s,c,leave) {
       !tested ? 'You skipped the quiz for this round.' : recovered ? 'You got ' + recovered + ' right after extra practice.' :
       skipped ? 'You skipped ' + learnCount(skipped) + ' you already knew.' : 'You got every term on the first try.',
       Number.isFinite(plan.next) ? ' Next review ' + when(plan.next) + '.' : ''),
-    !deferred && s.items.some(i=>wstate({id:cardId(learnIndex.get(i.id),c.reverse)}) === 'missed')
+    !deferred && s.items.some(i=>wstate({id:cardId(learnWord(c,i.id),c.reverse)}) === 'missed')
       ? h('p.note',null,'Missed terms stay on your list until you recall them on a later review.') : null,
     h('ul.learn-list',null,s.items.map(i=>{
-      const w = learnIndex.get(i.id);
+      const w = learnWord(c,i.id);
       return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,cardTranslation(w)),h(i.deferred ? 'b.learn-later' : 'b',null,
         i.known ? 'Already known' : i.deferred ? 'Review later' : i.errors ? 'Recovered' : 'First try'));
     })),
@@ -2771,7 +2806,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
   const stage = h('div.learn-stage'), notice = wordNotice();
   const key = learnKey(c);
   const action = (label,fn,primary=false) => h('button.btn.' + (primary?'primary':'ghost'),{type:'button',onclick:fn},label,primary ? icon('arrow') : null);
-  const wrap = h('div.learn-page',null,h('header.exam-line',null,h('h1',null,'Learn vocabulary'),
+  const wrap = h('div.learn-page',null,h('header.exam-line',null,h('h1',null,c.scope === 'prepositions' ? 'Learn prepositions' : 'Learn vocabulary'),
     action('Pause & exit',leave)),notice,stage);
   function display(panel,focus) {
     stage.replaceChildren(panel);
@@ -2794,10 +2829,10 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       if (plan.batch.length) return display(h('div.learn-board',null,h('h2',null,'No words left in this round'),
         h('div.learn-foot',null,action('Back to flashcards',leave),learnLaunch(c))));
       return display(h('div.learn-board',null,h('h2',null,Number.isFinite(t) ? 'Next review ' + when(t) : 'No terms in this set'),
-        h('p',null,'Choose another lesson or shuffle all to keep practising.'),action('Back to flashcards',leave,true)));
+        c.scope === 'prepositions' && Number.isFinite(t) ? learnLaunch(c) : h('p',null,'Choose another lesson or shuffle all to keep practising.'),action('Back to flashcards',leave,true)));
     }
     const meeting = s.at < s.intro.length;
-    const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnIndex.get(item.id);
+    const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnWord(c,item.id);
     if (!meeting && s.queue.length === 1) item.match = false;
     store.set(key,s);
     const options = !meeting && item.match ? learnOptions(w,s.items) : [];
@@ -2937,7 +2972,7 @@ function Flashcards() {
     };
     return el;
   };
-  const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
+  const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ['prepositions','3B2 · Prepositions only'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
     ...SECTIONS.filter(x => classCards.some(w => w.sec === x.id)).map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
   const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
   const selection = menu('Focus', [['mix','Missed + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
@@ -3387,6 +3422,7 @@ function Study(print, reading = false) {
             top:window.scrollY, filters:{cardScope:id, cardFocus:'mix'}};
           location.hash = 'flashcards';
         }}, 'All ' + id + ' cards', icon('arrow'))),
+      id === '3B2' && h('a.ink-action',{href:'#prepositions'},'Learn prepositions',icon('arrow')),
       h('ul', null, terms.map(fr => {
         const w = termIndex.get(fr);
         return h('li', null, h('span.ink-fr', {lang:'fr'},fr), ' — ', gloss(w));
