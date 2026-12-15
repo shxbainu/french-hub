@@ -1048,6 +1048,7 @@ body.printing .side { display: none; }
 .learn-list {list-style:none;margin:1em 0;padding:0;}
 .learn-list li {display:flex;align-items:baseline;gap:.25em 1em;flex-wrap:wrap;border-top:1px solid rgb(var(--line));padding:.6em 0;}
 .learn-list b {margin-left:auto;color:rgb(var(--good));font-size:.93em;}
+.learn-list .learn-later {color:rgb(var(--navy));}
 @container learn (max-width:36em) {
   .learn-page > .exam-line h1 {font-size:1.5em;}
   .learn-page > .exam-line .ghost {font-size:.9em;padding:.5em .25em;}
@@ -2616,9 +2617,30 @@ function deckPool(scope, query) {
 function pausedRound(c) {
   const s = store.get(learnKey(c),null);
   if (!s || s.reset !== (P.wordsReset || 0)) return null;
-  // Old rounds can include retired terms or words now taught in another lesson.
-  // Keep the remaining items, their retry counts and the current position.
-  const valid = new Set(deckPool(c.scope,c.query).map(w => w.id));
+  const valid = new Map(deckPool(c.scope,c.query).map(w => [w.id,w]));
+  // Older rounds queued completed cards as spacers and required a second
+  // correct answer after a miss. Retire those turns, keeping real retries.
+  if (!s.spaced && s.at >= s.intro.length) {
+    for (const item of s.items) {
+      if (item.tried && item.left === 1) item.left = 0;
+      if (item.left === 2) item.left = 1;
+    }
+    s.queue = s.queue.filter(i => s.items[i].left && !s.items[i].known);
+    if (!s.queue.length) return null;
+  }
+  if (!s.spaced) {
+    // Keep work already done. Unattempted variants can wait for another set.
+    const seen = new Set();
+    for (const item of s.items) {
+      const word = valid.get(item.id);
+      if (!word || item.known) continue;
+      const meaning = cardTranslation(word).toLowerCase();
+      if (seen.has(meaning) && !item.tried && !item.errors) valid.delete(item.id);
+      seen.add(meaning);
+    }
+    s.spaced = true;
+  }
+  // Remap after dropping retired terms or words now in another lesson.
   const items = [], index = new Map();
   s.items.forEach((item,i) => {
     if (valid.has(item.id)) {
@@ -2654,7 +2676,17 @@ function learnPlan(c, pool = deckPool(c.scope,c.query), now = Date.now()) {
     const practice = [...due,...missed];
     group = [...practice.slice(0,2),...unseen,...practice.slice(2),...pending.filter(w => state(w) === 'known')];
   }
-  return {batch:group.slice(0,5), due:due.length, next:Math.min(...pool.map(w => card(w)?.due ?? Infinity))};
+  // Four different French greetings can all ask “how are you”. Keep one
+  // per round. The others stay eligible, in class order, for later rounds.
+  const batch = [], meanings = new Set();
+  for (const w of group) {
+    const meaning = cardTranslation(w).toLowerCase();
+    if (meanings.has(meaning)) continue;
+    meanings.add(meaning);
+    batch.push(w);
+    if (batch.length === 5) break;
+  }
+  return {batch, due:due.length, next:Math.min(...pool.map(w => card(w)?.due ?? Infinity))};
 }
 function newLearnRound(c, batch) {
   const intro = [], items = batch.map((w,i) => {
@@ -2663,16 +2695,25 @@ function newLearnRound(c, batch) {
     return {id:w.id, match, errors:0, left:1, tried:false};
   });
   const queue = shuffle(items.map((_,i) => i));
-  // Avoid asking for the last term on the very next screen.
-  if (queue.length > 1 && queue[0] === intro.at(-1)) queue.push(queue.shift());
-  return {items, intro, queue, at:0, reset:P.wordsReset || 0};
+  return {items, intro, queue, at:0, spaced:true, reset:P.wordsReset || 0};
 }
 // Keep the choice reversible with Previous until the last introduction.
 // A self-rating schedules a check without recording a correct quiz answer.
 function finishLearnIntro(s,c,now = Date.now()) {
   const skipped = s.items.filter(i => i.known);
-  if (!skipped.length) return;
   s.queue = s.queue.filter(i => !s.items[i].known);
+  // Match new words as a group, then write them. With just one new word,
+  // put reviews first and go directly to writing instead of asking it twice.
+  const matches = s.queue.filter(i => s.items[i].match);
+  const reviews = s.queue.filter(i => !s.items[i].match);
+  if (matches.length === 1) {
+    s.items[matches[0]].match = false;
+    s.queue = reviews.concat(matches);
+  } else {
+    if (matches.length && matches[0] === s.intro.at(-1)) matches.push(matches.shift());
+    s.queue = matches.concat(reviews);
+  }
+  if (!skipped.length) return;
   for (const item of skipped) {
     const id = cardId(item,c.reverse);
     // A previous miss still needs a successful written review.
@@ -2681,37 +2722,36 @@ function finishLearnIntro(s,c,now = Date.now()) {
   }
   save();
 }
-// A wrong match must be matched again. A miss at either stage also requires
-// two unaided recalls. Copying or recognizing a term cannot clear a spelling.
+// A written success finishes the card for this round. On a miss, allow
+// one spaced retry, or let the scheduled review handle it if the set is short.
 function learnAdvance(s, ok) {
   const index = s.queue.shift(), item = s.items[index];
-  if (!ok) {
-    item.errors++;
-    item.left = 2;
-  } else if (item.match) item.match = false;
-  else if (item.left) item.left--;
-  if (item.left) {
-    // Near the end, use completed words as intervening questions. A mistake
-    // on one of these puts it back into active practice too.
-    if ((item.errors || !s.queue.length) && s.queue.length < 2) {
-      const rest = s.items.map((_,i) => i).filter(i => !s.items[i].known && i !== index && !s.queue.includes(i));
-      s.queue.push(...shuffle(rest).slice(0,2-s.queue.length));
-    }
-    s.queue.splice(ok ? s.queue.length : Math.min(3,s.queue.length),0,index);
+  if (!ok) item.errors++;
+  if (item.match) {
+    item.match = false;
+    s.queue.push(index);
+  } else if (ok) {
+    item.left = 0;
+  } else if (!item.retry && s.queue.length >= 2) {
+    item.retry = true;
+    s.queue.splice(Math.min(3,s.queue.length),0,index);
+  } else {
+    item.deferred = true;
   }
 }
 function learnScore(s,c,w,q,ok) {
   const item = s.items[s.queue[0]];
   if (!item.match) {
     const id = learnId(w,c), now = Date.now();
-    // Use a separate FSRS card per writing direction. Repetitions within
-    // this round never stretch an interval or clear a first-attempt miss.
+    // Each writing direction has its own review. A retry cannot turn a
+    // first-attempt miss into a correct review.
     const prev = P.cards[id], early = prev && prev.due > now;
     if (ok && !item.tried && !early) P.cards[id] = review(prev,item.errors ? 2 : 3,now);
-    if (!ok && (!item.tried || prev?.g !== 1)) {
-      const lapse = review(prev,1,now);
-      if (early) lapse.due = Math.min(lapse.due,prev.due);
-      P.cards[id] = lapse;
+    if (!ok && (!item.tried || prev?.g !== 1)) P.cards[id] = review(prev,1,now);
+    // A long round can outlast the original one-minute review timer.
+    // Keep the miss due later without counting a retry as a new review.
+    if (item.tried && prev?.g === 1 && prev.due < now + MIN) {
+      P.cards[id] = {...prev, last:now, due:now + MIN};
     }
     q.again = item.tried || !!early;
     record(q,ok);
@@ -2825,23 +2865,27 @@ function learnFix(q, given, result) {
     diff(gold,given,q.lang === 'en'));
 }
 function learnReport(s,c,leave) {
-  const plan = learnPlan(c), retry = s.items.filter(i => i.errors);
+  const plan = learnPlan(c), deferred = s.items.filter(i => i.deferred).length;
   const skipped = s.items.filter(i => i.known).length, tested = s.items.length - skipped;
+  const recalled = tested - deferred, recovered = s.items.filter(i => i.errors && !i.left).length;
   const next = plan.batch.length && (c.focus === 'mix' || c.focus === 'new' || c.focus === 'due');
   const again = next ? c : {...c,focus:'mix'};
   if (!next && c.focus !== 'mix') store.set('learnLast',again);
   const nextN = next ? plan.batch.length : learnPlan(again).batch.length;
   return h('section.learn-board',null,
     h('div.learn-label',null,icon('check'),'Round complete'),
-    h('h2',null,tested ? learnCount(tested) + ' recalled' : learnCount(skipped) + ' already known'),
-    h('p',null,!tested ? 'You skipped the quiz for this round.' : retry.length ? 'You got ' + retry.length + ' right after extra practice.' :
+    h('h2',null,recalled ? learnCount(recalled) + ' recalled' :
+      deferred ? learnCount(deferred) + ' to review' : learnCount(skipped) + ' already known'),
+    h('p',null,deferred ? (recalled ? learnCount(deferred) + ' saved for later.' : '') :
+      !tested ? 'You skipped the quiz for this round.' : recovered ? 'You got ' + recovered + ' right after extra practice.' :
       skipped ? 'You skipped ' + learnCount(skipped) + ' you already knew.' : 'You got every term on the first try.',
       Number.isFinite(plan.next) ? ' Next review ' + when(plan.next) + '.' : ''),
-    s.items.some(i=>wstate({id:cardId(learnIndex.get(i.id),c.reverse)}) === 'missed')
+    !deferred && s.items.some(i=>wstate({id:cardId(learnIndex.get(i.id),c.reverse)}) === 'missed')
       ? h('p.note',null,'Missed terms stay on your list until you recall them on a later review.') : null,
     h('ul.learn-list',null,s.items.map(i=>{
       const w = learnIndex.get(i.id);
-      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,cardTranslation(w)),h('b',null,i.known ? 'Already known' : i.errors ? 'Recovered' : 'First try'));
+      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,cardTranslation(w)),h(i.deferred ? 'b.learn-later' : 'b',null,
+        i.known ? 'Already known' : i.deferred ? 'Review later' : i.errors ? 'Recovered' : 'First try'));
     })),
     h('div.learn-foot',null,nextN ? h('button.btn.primary',{type:'button',onclick:()=>openLearn(again)},
       next ? 'Next ' + learnCount(nextN) : 'Continue mixed practice',icon('arrow')) : null,
@@ -2879,9 +2923,10 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       return display(h('div.learn-board',null,h('h2',null,Number.isFinite(t) ? 'Next review ' + when(t) : 'No terms in this set'),
         h('p',null,'Choose another lesson or shuffle all to keep practising.'),action('Back to flashcards',leave,true)));
     }
-    store.set(key,s);
     const meeting = s.at < s.intro.length;
     const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnIndex.get(item.id);
+    if (!meeting && s.queue.length === 1) item.match = false;
+    store.set(key,s);
     const options = !meeting && item.match ? learnOptions(w,s.items) : [];
     // If there are no other visible meanings in this lesson, go straight to recall.
     if (!meeting && options.length < 2) item.match = false;
@@ -2898,7 +2943,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       h('div.learn-meta',null,h('span.learn-label',null,icon(meeting?'open':item.match?'quiz':'pen'),label),counter),bar,
       h('div.learn-topic',null,w.sec + ' · ' + w.topic,
         meeting && item.known && h('b.learn-skip-label',null,'Already known'),
-        !meeting && (item.errors && item.left ? h('b',null,'Try again') : !item.left || !item.match && !item.tried && !s.intro.includes(s.queue[0]) ? h('b',null,'Review') : null)));
+        !meeting && (item.errors ? h('b',null,'Try again') : !item.match && !item.tried && !s.intro.includes(s.queue[0]) ? h('b',null,'Review') : null)));
     const prompt = h('h2',{id:'learn-prompt',tabindex:'-1'});
     board.append(prompt);
     if (meeting) {
@@ -2935,7 +2980,6 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       answered = true;
       const result = match ? {ok:chosen?.id === w.id} : learnGrade(q,value);
       const ok = result.ok;
-      const extra = !item.left;
       learnScore(s,c,w,q,ok);
       counter.textContent = count();
       bar.childNodes.forEach((segment,i) => {segment.className = done(marks[i]) ? 'done' : 'empty';});
@@ -2943,8 +2987,9 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       form.hidden = true;
       ask.hidden = true;
       const next = action(s.queue.length?'Continue':'See results',draw,true);
-      const follow = !ok ? (match ? 'You’ll match this one again.' : 'You’ll write this twice from memory.') :
-        match ? 'You’ll write it from memory later.' : item.left ? 'One more recall to go for this term.' : extra ? 'Review complete.' : 'Recalled from memory.';
+      const follow = item.deferred ? 'Saved for a later review.' :
+        match ? 'You’ll write this from memory later.' :
+        !ok ? 'Try again after a few other words.' : 'Done for this round.';
       feedback.append(h('div.learn-feedback.'+(ok?'right':'wrong'),null,
         h('div.learn-label',null,icon(ok?'check':'alert'),ok ? 'Correct' : 'Let’s fix it'),
         match ? [h('div.learn-solution',null,cardTranslation(w)),chosen && !ok ? h('div',null,'You picked ',cardTranslation(chosen),' → ',h('b',{lang:'fr'},chosen.fr)) : null] :
@@ -3047,7 +3092,7 @@ function Flashcards() {
       h('button.btn',{type:'button',onclick:() => round(true,batch())}, 'Flip ' + n + (n===1?' card':' cards'), icon('arrow')),
       h('button.btn',{type:'button',onclick:() => round(false,batch())},reverse?'Type the English':'Type the French')
     ] : launch ? [] : [h('p',null,pool.length ? 'No ' + (target === 'new' ? 'unseen' : 'missed') + ' terms here. Change Focus to shuffle all.' : 'No matches in this lesson.')]));
-    info.textContent = launch ? 'Learn in small rounds. Match each meaning, then write in ' + (reverse ? 'English' : 'French') + '. Misses come back until you recall them twice.' : n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
+    info.textContent = launch ? 'Write each answer in ' + (reverse ? 'English' : 'French') + '. Missed words come back after other cards or in a later review.' : n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
       'Misses come back after a few cards. Get them right in a fresh round to mark them known.') : '';
     let limit = 20;
     const list = () => {

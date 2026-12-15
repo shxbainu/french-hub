@@ -313,29 +313,39 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
 // Run the inline Learn scheduler with a small deck, without a DOM or browser storage.
 {
   const html = require('fs').readFileSync(require.resolve('./index.html'), 'utf8');
-  const code = html.slice(html.indexOf('function learnPlan('), html.indexOf('function learnOptions('));
+  const code = html.slice(html.indexOf('function pausedRound('), html.indexOf('function learnOptions('));
   const context = {
     P: { cards: {}, words: {} }, shuffle: xs => xs.slice(), review: FR.review, DAY: FR.DAY, save: () => {},
+    MIN: FR.MIN, cardTranslation: w => w.en[0],
     learnId: (w,c) => (c.reverse ? 'read:' : '') + w.id,
     cardId: (w,reverse) => (reverse ? 'read:' : '') + w.id, wstate: () => 'new', record: () => {}
   };
   require('vm').runInNewContext(code, context);
   const { learnPlan, newLearnRound, learnAdvance, learnScore } = context;
-  const config = {focus:'mix'}, pool = FR.WORDS.slice(0,12);
+  const config = {focus:'mix'}, pool = FR.WORDS.slice(0,20);
   const first = learnPlan(config,pool).batch;
   assert.equal(first.length,5);
   const s = newLearnRound(config,first);
+  context.finishLearnIntro(s,config);
+  // Missing a match leads to writing, without another matching loop.
   learnAdvance(s,false);
-  assert.equal(s.queue.indexOf(0),3);
-  assert.equal(s.items[0].left,2);
-  const attempts = Array(5).fill(0);
+  assert.equal(s.queue.indexOf(0),4);
+  assert.ok(!s.items[0].match);
+  for (let i=1; i<5; i++) learnAdvance(s,true);
+  const attempts = [];
   while (s.queue.length) {
     const i = s.queue[0];
-    if (!s.items[i].match) attempts[i]++;
-    assert.ok(attempts[i] < 5, 'round should end after recovery');
-    learnScore(s,config,first[i],{},true);
+    assert.ok(!s.items[i].match);
+    attempts.push(i);
+    assert.ok(attempts.length <= 6);
+    learnScore(s,config,first[i],{},attempts.length !== 1);
   }
-  assert.ok(attempts[0] >= 2 && attempts.every(n=>n>=1));
+  assert.deepEqual(attempts,[0,1,2,3,0,4]);
+  assert.equal(context.P.cards[first[0].id].g,1,'the later review stays scheduled');
+  assert.equal(context.P.cards[first[0].id].reps,1);
+  const greetings = learnPlan(config,pool).batch;
+  assert.equal(greetings.length,5);
+  assert.equal(new Set(greetings.map(w=>w.en[0])).size,5,'avoid identical English prompts');
   assert.equal(learnPlan(config,pool).batch[0].id,pool[5].id);
   const before = context.P.cards[first[0].id];
   const early = newLearnRound(config,first.slice(0,1));
@@ -348,20 +358,56 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.equal(learnPlan({...config,reverse:true},pool,later).due,0);
   const single = newLearnRound(config,first.slice(0,1));
   assert.equal(single.intro.length,0,'reviews start with unaided recall');
-  for (const ok of [false,true,false,true]) learnAdvance(single,ok);
-  assert.equal(single.items[0].left,1,'another miss resets the streak');
-  learnAdvance(single,true);
-  assert.equal(single.queue.length,0);
+  learnScore(single,config,first[0],{},false);
+  assert.ok(single.items[0].deferred);
+  assert.equal(single.queue.length,0,'a lone miss waits for a later round');
+  assert.equal(learnPlan(config,[first[0]]).batch.length,0);
+  assert.equal(learnPlan(config,[first[0]],Date.now()+11*60000).batch.length,1);
+
+  const tail = newLearnRound(config,first);
+  for (let i=0; i<4; i++) learnAdvance(tail,true);
+  learnAdvance(tail,false);
+  assert.equal(tail.queue.length,0,'no completed words as fillers');
+  assert.ok(tail.items[4].deferred);
+  const hard = newLearnRound(config,first);
+  for (let count=0; hard.queue.length; count++) {
+    assert.ok(count < 10,'even an all-miss review must end');
+    const id = hard.queue[0];
+    learnAdvance(hard,false);
+    assert.ok(!hard.queue.includes(id) || hard.queue.indexOf(id)>=2);
+  }
+  assert.ok(hard.items.every(i => i.deferred));
+
+  // Older saves may still have completed words in the queue.
+  context.learnKey = ()=>'test';
+  context.deckPool = ()=>first;
+  context.store = {get:()=>({items:first.map((w,i)=>({id:w.id,tried:true,left:[0,0,1,2,0][i]})),
+    queue:[0,1,2,3],intro:[],at:0,reset:0})};
+  const restored = context.pausedRound(config);
+  assert.deepEqual([...restored.queue],[3]);
+  learnAdvance(restored,true);
+  assert.equal(restored.queue.length,0);
+
+  const similar = pool.slice(5,10);
+  context.deckPool = ()=>similar;
+  context.store = {get:()=>({items:similar.map(w=>({id:w.id,match:true,left:1})),
+    queue:[2,1,0,4,3],intro:[0,1,2,3,4],at:1,reset:0})};
+  const resumed = context.pausedRound(config);
+  assert.deepEqual([...resumed.queue],[0,1]);
+  assert.equal(resumed.at,1);
+  assert.deepEqual([...resumed.items.map(i=>i.id)],[pool[5].id,pool[9].id]);
 
   // Self-ratings never earn a quiz point, overwrite a miss or return as a filler.
-  const easy = pool.slice(5,10), now = Date.now();
+  const easy = greetings, now = Date.now();
   const partial = newLearnRound(config,easy);
   partial.items.slice(1).forEach(i => { i.known = true; });
   const missed = context.P.words[easy[2].id] = {n:1,r:0,s:0,e:0};
   context.finishLearnIntro(partial,config,now);
   assert.deepEqual([...partial.queue],[0]);
+  assert.equal(partial.items[0].match,false,'skip the matching step for a lone word');
   learnAdvance(partial,false);
-  assert.deepEqual([...partial.queue],[0]);
+  assert.ok(partial.items[0].deferred);
+  assert.equal(partial.queue.length,0);
   assert.equal(context.P.words[easy[1].id].e,1);
   assert.equal(context.P.words[easy[1].id].n,0);
   assert.equal(context.P.words[easy[2].id],missed);
