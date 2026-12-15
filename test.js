@@ -240,8 +240,8 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
 {
   const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
   const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-  const code = slice('const handoutGlosses =','const ALLW_ALL =') + slice('const ART =','const flat =') +
-    slice('const L_FEM =','const gEl =') + slice('function collectTerms()', '/* ---------- Learn a few');
+  const code = slice('const handoutGlosses =','const ALLW_ALL =') + slice('const flat =','// fr: show French') +
+    slice('const GNAME =','const gEl =') + slice('function articleSlip','function wordQ') + slice('function collectTerms()', '/* ---------- Learn a few');
   const ctx = {...FR, window: { FR }};
   require('vm').runInNewContext(code + '\nthis.cards = classCards; this.examples = classExamples; this.rows = quizletRows(classCards);',ctx);
   const cards = new Map(ctx.cards.map(w=>[w.fr,w]));
@@ -331,7 +331,7 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   ]) {
     assert.ok(!cards.has(term) && !exported.has(term),term);
   }
-  for (const term of ['dernier','le cours','premier','le jour','la semaine','prochain','le mois','poser','une question','passer','préparer','un examen'])
+  for (const term of ['dernier','le cours','premier','le jour','la semaine','prochain','le mois',"poser","la question","passer","préparer","l'examen"])
     assert.ok(cards.has(term) && exported.has(term),term);
   for (const phrase of ['poser une question','passer un examen','préparer un examen'])
     assert.equal(cards.get(phrase.split(' ')[0]).id,FR.WORDS.find(w=>w.fr===phrase).id);
@@ -348,6 +348,26 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(!cards.has('te'));
   assert.ok(ctx.examples.get('Je te présente').fr.includes('Je [vous] présente'));
   assert.equal(new Set(ctx.cards.map(w=>w.id)).size,ctx.cards.length);
+  // Canonical headwords stay consistent across Learn, Flashcards and export.
+  for (const word of ctx.cards.filter(w=>w.kind==='noun')) {
+    if (/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|midi|minuit)$/.test(word.fr)) continue;
+    assert.match(word.fr,/^(le |la |les |l')/);
+    assert.ok(exported.has(word.fr));
+    const q = ctx.cardQuestion(word,false,false);
+    assert.deepEqual(Array.from(q.answers),[word.fr]);
+    assert.ok(check(q,word.fr).ok,word.fr);
+    assert.ok(ctx.cardQuestion(word,true,false).show===word.fr);
+  }
+  for (const [name,gender] of [['la question','f.'],["l'horloge",'f.'],["l'université",'f.'],["l'année",'f.'],["l'heure",'f.'],["l'histoire",'f.'],["l'épouse",'f.'],["l'oiseau",'m.'],["l'homme",'m.'],['les mathématiques','f. pl.']]) {
+    const q=ctx.cardQuestion(cards.get(name),false,false);
+    assert.equal(q.g,gender,name);
+  }
+  const question=ctx.cardQuestion(cards.get('la question'),false,false);
+  assert.equal(question.termId,'v:une question');
+  assert.ok(!check(question,'une question').ok);
+  assert.equal(question.slip('une question')[0],'Use the definite article');
+  assert.ok(check(ctx.cardQuestion(cards.get("l'école"),false,false),'l’école').ok);
+  assert.ok(cards.has('un million') && !cards.has('le million'));
   // A shared prompt must accept the same responses in either order.
   const prompts = new Map();
   for (const word of ctx.cards) {

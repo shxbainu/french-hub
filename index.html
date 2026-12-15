@@ -1976,14 +1976,31 @@ const verbCues = {
   'préparer un examen':['préparer','to prepare','to prepare for'],
   'passer un examen':['passer','to take (an exam)','to take']
 };
+const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
+const L_FEM = ['Italie', 'Allemagne', 'Angleterre', 'informatique', 'architecture', 'économie', 'éducation physique', 'école', 'horloge', 'université', 'histoire', 'année', 'heure', 'épouse']; // l' hides the gender
+function nounForms(fr) {
+  if (fr === 'le lundi') return null;
+  const m = fr.match(ART); if (!m) return null;
+  const a = m[0].trim().toLowerCase().replace('’', "'"), bare = fr.slice(m[0].length);
+  if (a === 'les' || a === 'des') return { g: 'les', bare, definite: 'les ' + bare };
+  const g = a === 'le' || a === 'un' ? 'le' : a === 'la' || a === 'une' ? 'la' : L_FEM.includes(bare) ? 'la' : 'le';
+  const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare) || /^(homme|histoire|heure|horloge|hôpital)\b/i.test(bare);
+  return { g, bare, elide, definite: elide ? "l'" + bare : g + ' ' + bare };
+}
+// Change only vocab headwords. Keep the original IDs for saved rounds and progress.
+function vocabWord(w) {
+  if (w.kind !== 'noun') return w;
+  const n = nounForms(w.fr);
+  return n && n.definite !== w.fr ? {...w, fr:n.definite} : w;
+}
 const classWords = WORDS.filter(isVocab).map(w => {
   const base = verbCues[w.fr];
   if (base) return {...w, fr:base[0], en:base.slice(1)};
   const extra = handoutGlosses[w.fr];
   if (extra) return {...w,en:[...new Set([...w.en,...extra])]};
   return w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w;
-});
-const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
+}).map(vocabWord);
+const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.group === 'job' ? 'le ' + a.f[0] : a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })).map(vocabWord));
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
 const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id) && !FEM_DUP.has(w.id));
@@ -2008,24 +2025,11 @@ function removeFromPractice(id, notice, onUndo) {
 const wstate = (w) => { const x = P.words[w.id]; return !x || (x.e == null && !x.n) ? 'new' : (x.e != null ? x.e : x.s > 0) ? 'known' : 'missed'; };
 const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length }; ws.forEach((w) => t[wstate(w)]++); return t; };
 KIND.vocab = 'Vocab';
-const ART = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/, '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// Nouns: the article is part of the answer, so you learn the gender (the user asked). le or un for a masculine word, la or une for a feminine one, l' before a vowel; shown with le / la.
 // fr: show French, type the meaning. en: show English, type the French (accents count).
 // Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
 const SAME_EN = {};
 ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
-const L_FEM = ['Italie', 'Allemagne', 'Angleterre', 'informatique', 'architecture', 'économie', 'éducation physique', 'école']; // l' hides the gender
-function nounForms(fr) {
-  if (fr === 'le lundi') return null;
-  const m = fr.match(ART); if (!m) return null;
-  const a = m[0].trim().toLowerCase().replace('’', "'"), bare = fr.slice(m[0].length);
-  if (a === 'les' || a === 'des') return { g: 'les', bare, forms: ['les ' + bare, 'des ' + bare] };
-  const g = a === 'le' || a === 'un' ? 'le' : a === 'la' || a === 'une' ? 'la' : L_FEM.includes(bare) ? 'la' : 'le';
-  const elide = a === "l'" || /^[aeiouyéèêàâîïôûœ]/i.test(bare) || /^(homme|histoire|heure|horloge|hôpital)\b/i.test(bare);
-  // The user wants the gender actually learned: l' hides it, so a noun starting with a vowel needs un / une.
-  return { g, bare, elide, forms: elide ? [(g === 'le' ? 'un ' : 'une ') + bare] : [g + ' ' + bare, (g === 'le' ? 'un ' : 'une ') + bare] };
-}
 const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
 // Gender label shown next to every noun (the user asked for it on all). Article-less nouns (days, months, jobs) are masculine.
 const PL_FEM = ['structures', 'infos', 'mathématiques', 'sciences politiques', 'lettres', 'langues étrangères', 'études supérieures'];
@@ -2035,7 +2039,6 @@ function gTag(fr, kind) {
   return kind === 'noun' ? 'm.' : '';
 }
 const gEl = (g) => g ? h('span.gt.' + g[0], { title: g[0] === 'm' ? 'masculine' : 'feminine' }, g) : null;
-const withArt = (fr) => { const n = nounForms(fr); return n ? n.forms : [fr]; };
 // The user wants the base masculine singular asked: a feminine form (étudiante, copine, chatte) of a masculine word with the same English
 // is not asked on its own; it still counts as a right answer. Different words that happen to be feminine (la journée, une année) stay.
 const FEM_DUP = new Set();
@@ -2053,23 +2056,21 @@ const FEM_DUP = new Set();
 }
 function articleSlip(fr, v) {
   const n = nounForms(fr); if (!n) return null;
-  const x = flat(v), bare = flat(n.bare), m = x.match(/^(le|la|les|un|une|des|l')\s*(.*)$/);
-  if (x === bare) return ['Article missing', 'Write ' + (n.elide ? 'un / une' : 'le / la') + ' with it, that’s the gender: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
-  if (m && n.elide && flat(m[2]) === bare) {
-    const said = m[1] === "l'" ? null : m[1] === 'le' || m[1] === 'un' ? 'le' : 'la';
-    if (!said) return ['l’ hides the gender', 'Before a vowel, write un / une so the gender shows: ' + n.forms[0] + ' (' + GNAME[n.g] + ').'];
-    if (said === n.g) return ['Use un / une', 'Right gender, but before a vowel le / la turns into l’ and hides it. Write ' + n.forms[0] + '.'];
-  }
-  if (m && flat(m[2]) === bare) return ['Wrong gender', n.bare + ' is ' + GNAME[n.g] + ': ' + n.forms[0] + '.'];
-  return null;
+  const x = flat(v), bare = flat(n.bare);
+  if (x === bare) return ['Article missing', 'Include the article in ' + n.definite + '.'];
+  const article = x.match(ART);
+  if (!article || x.slice(article[0].length) !== bare || x === flat(n.definite)) return null;
+  if (/^(un|une|des) /.test(x)) return ['Use the definite article', 'This card asks for “the”. Write ' + n.definite + '.'];
+  if (n.elide) return ['Use l’', 'Before a vowel or silent h, write ' + n.definite + '.'];
+  return ['Check the article', n.bare + ' is ' + GNAME[n.g] + '. Write ' + n.definite + '.'];
 }
 function wordQ(w, dir) {
   const sec = SEC[w.sec];
   const focused = cardContext[w.fr] || w.kind === 'adj';
   const also = dir === 'en' && !focused ? SAME_EN[w.en[0].toLowerCase()].filter((f) => f !== w.fr) : [];
-  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? (nounForms(w.fr).elide ? 'In French, with un / une' : 'In French, with le / la') : 'In French', show: focused ? cardTranslation(w) : w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also].flatMap(withArt), g: gTag(w.fr, w.kind),
+  if (dir === 'en') return { wrote: true, topic: 'vocab', word: w.id, ask: nounForms(w.fr) ? 'In French, with the definite article' : 'In French', show: focused ? cardTranslation(w) : w.en[0], showLang: 'en', sub: w.topic, lang: 'fr', answers: [w.fr, ...also], g: gTag(w.fr, w.kind),
     slip: (v) => articleSlip(w.fr, v),
-    why: w.en[0] + ' = ' + withArt(w.fr)[0] + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).map((f) => withArt(f)[0]).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
+    why: w.en[0] + ' = ' + w.fr + (gTag(w.fr, w.kind) ? ' (' + gTag(w.fr, w.kind) + ')' : '') + (also.filter((f) => !FEM_DUP.has('v:' + f)).length ? ' (or ' + also.filter((f) => !FEM_DUP.has('v:' + f)).join(', ') + ')' : '') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.fr.slice(0, w.fr.indexOf(' ') > 0 && w.fr.indexOf(' ') < 4 ? w.fr.indexOf(' ') + 2 : 2) + '…”' };
   return { topic: 'vocab', word: w.id, ask: 'What does it mean?', show: w.fr, g: gTag(w.fr, w.kind), showLang: 'fr', sub: w.topic, lang: 'en', answers: w.en,
     why: w.fr + ' = ' + w.en.join(', ') + (sec ? ' (' + w.sec + ', ' + sec.title + ').' : '.'), hint: 'Starts with “' + w.en[0].slice(0, 2) + '…”' };
 }
@@ -2104,7 +2105,6 @@ const practiceSet = (pool) => { const missed = shuffle(pool.filter((w) => wstate
 const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) => wstate(w) === 'new')); const pickd = (fresh.length ? fresh : shuffle(ws)).slice(0, n); go('vocab', VocabRun(pickd, flip ? 'Quick check' : 'Vocab check', false, undefined, ws, 'en', flip)); };
 /* The complete reading deck keeps the exam sampler, hidden words and SRS sets independent. */
 function collectTerms() {
-  const jobs = {"avocat": "un avocat", "médecin": "le médecin", "ingénieur": "un ingénieur", "architecte": "un architecte", "homme d'affaires": "un homme d'affaires", "coiffeur": "le coiffeur", "musicien": "le musicien", "journaliste": "le journaliste", "artiste": "un artiste", "athlète": "un athlète", "dentiste": "le dentiste"};
   const extra = [
     ["2A.1", "Questions", [["une question", "question"]]],
     ["1B.2", "Personality adjectives", [
@@ -2137,7 +2137,8 @@ function collectTerms() {
     ]],
   ];
   const cards = new Map();
-  const add = (w) => {
+  const add = (source) => {
+    const w = vocabWord(source);
     const key = w.fr.toLowerCase().replace(/[’]/g, "'").replace(/[?!. ]+$/g, '');
     if (!cards.has(key)) cards.set(key, w);
   };
@@ -2148,7 +2149,7 @@ function collectTerms() {
     const job = a.group === 'job';
     const sec = ['nat', 'cog'].includes(a.group) ? '1B.2' :
       ['bon','mauvais'].includes(a.id) ? '2B.1' : a.lesson === '3A1' ? '3A.1' : '3B';
-    add({id:a.id, sec, fr: job ? jobs[a.id] || 'un ' + a.f[0] : a.f[0], en: a.id === 'travailleur' ? ['worker'] : a.id === "homme d'affaires" ? ['businessman', 'business person'] : a.en,
+    add({id:a.id, sec, fr: job ? 'le ' + a.f[0] : a.f[0], en: a.id === 'travailleur' ? ['worker'] : a.id === "homme d'affaires" ? ['businessman', 'business person'] : a.en,
       forms:a.f, topic:GROUPS[a.group], kind:job ? 'noun' : 'adj'});
   }
   add({id:'v:travailleur', sec:'3B', fr:'travailleur', en:['hardworking','hard-working'], kind:'adj', topic:'Personality adjectives'});
@@ -2177,14 +2178,14 @@ const cardContext = {
   'Excuse-moi':'one friend', 'Excusez-moi':'teacher or group',
   "Comment t'appelles-tu?":'one friend', 'Comment vous appelez-vous?':'teacher or group',
   'Je te présente':'one friend', 'Je vous présente':'teacher or group',
-  'le copain':'male, informal', 'un ami':'male',
-  'un enseignant':'male', 'le professeur':'classroom title',
-  'le mari':'everyday', 'un époux':'formal', 'le français':'language', 'français':'nationality',
+  'le copain':'male, informal', "l'ami":'male',
+  "l'enseignant":'male', 'le professeur':'classroom title',
+  'le mari':'everyday', "l'époux":'formal', 'le français':'language', 'français':'nationality',
   'le matin':'time of day', 'la matinée':'whole morning', 'le soir':'time of day', 'la soirée':'evening event',
-  'le jour':'calendar day', 'une journée':'whole day', 'un an':'counting years', 'une année':'duration or description',
+  'le jour':'calendar day', "la journée":'whole day', "l'an":'counting years', "l'année":'duration or description',
   'tard':'time of day', 'tôt':'time of day', 'en retard':'for an event', 'en avance':'for an event',
   'en face de':'facing', 'devant':'directly ahead', 'dans':'physical location',
-  'gros':'size', 'grand':'height', 'le bac':'short form', 'une histoire':'school subject or story'
+  'gros':'size', 'grand':'height', 'le bac':'short form', "l'histoire":'school subject or story'
 };
 const cardNoun = (w) => w.kind === 'noun' ? nounForms(w.fr) : null;
 const cardGender = (w) => w.kind === 'noun' ? gTag(w.fr, w.kind) : '';
@@ -2210,11 +2211,7 @@ const cardAnswers = (w) => {
   // The August 27 page prints plait and gives enchanté(e).
   if (w.fr === "S'il te plaît" || w.fr === "S'il vous plaît") return [w.fr,w.fr.replace('plaît','plait')];
   if (w.fr === 'enchanté') return [w.fr,'enchantée'];
-  const n = cardNoun(w);
-  // A school subject needs the definite article on the card.
-  if (!n || (w.topic === 'School subjects' && w.fr !== 'une histoire')) return [w.fr];
-  if (n.elide) return [...new Set([w.fr, ...n.forms, "l'" + n.bare])];
-  return [...new Set([w.fr, ...n.forms])];
+  return [w.fr];
 };
 const cardDefinition = (w,brief = false) => {
   const meaning = brief ? cardTranslation(w) : cardMeanings(w).join(' / ');
@@ -2271,20 +2268,20 @@ handout('IMG_3824','Mots importants',[
   ['ici|là|là-bas','ici · là · là-bas','here · there · over there']
 ]);
 handout('IMG_3809','Counting',[
-  ["un objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
+  ["l'objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
   ['soixante','vingt · trente · quarante · cinquante · [soixante]','20 · 30 · 40 · 50 · 60. Build the 70s from 60.']
 ]);
 handout('IMG_3810','Counting',[
   ['la télévision','Il y a [combien de] télévisions dans le lycée ?','How many televisions are there in the high school?'],
-  ['un ordinateur|la bibliothèque','Il y a combien [d’]ordinateurs dans la bibliothèque ?','How many computers are there in the library?']
+  ["l'ordinateur|la bibliothèque",'Il y a combien [d’]ordinateurs dans la bibliothèque ?','How many computers are there in the library?']
 ]);
 handout('IMG_3808','Articles and plurals',[
-  ['un étudiant','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
-  ['un ami','un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
-  ['un acteur','l’act[eur] · une act[rice]','the actor · an actress'],
+  ["l'étudiant",'[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
+  ["l'ami",'un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
+  ["l'acteur",'l’act[eur] · une act[rice]','the actor · an actress'],
   ['le chanteur','le chant[eur] · la chant[euse]','the male singer · the female singer'],
   ['le bureau','le bureau → les bureau[x]','the desk → the desks'],
-  ['un animal','un anim[al] → des anim[aux]','an animal → some animals']
+  ["l'animal",'un anim[al] → des anim[aux]','an animal → some animals']
 ]);
 handout('IMG_3866','Être',[
   ['être','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
@@ -2310,7 +2307,7 @@ handout('IMG_3850','Le lycée',[
   ['être reçu','ils sont [reçus] au bac','they pass the bac']
 ]);
 handout('IMG_3862','Les cours',[
-  ['une histoire','[l’]histoire','History as a school subject. Une histoire means a story.'],
+  ["l'histoire",'[l’]histoire','History as a school subject. Une histoire means a story.'],
   ['facile|difficile','facile(s) · difficile(s)','easy · difficult'],
   ["le français|parce que|utile",'J’aime bien le français [parce que] c’est utile.','I like French because it’s useful.'],
   ["les mathématiques",'Je [n’]aime [pas tellement] les mathématiques parce que c’est difficile.','I don’t like math very much because it’s difficult.'],
@@ -2338,7 +2335,8 @@ handout('IMG_3848','Expressions importantes',[
   ['qui|rencontrer','[Qui] rencontrez-vous ?','Who are you meeting?'],
 ]);
 handout('IMG_3863','Asking a question',[
-  ['poser|une question','[poser] des questions','to ask questions']
+  ['poser','[poser] des questions','to ask questions'],
+  ["la question",'poser des [questions]','to ask questions']
 ]);
 handout('IMG_3863','Réponses possibles',[
   ['oui|non|mais non','oui · non · mais non','yes · no · of course not'],
@@ -2370,12 +2368,12 @@ handout('IMG_3884','Les heures',[
 ]);
 handout('IMG_3885','Les heures',[
   ['minuit|midi','Il est [midi]. · Il est [minuit].','It’s noon. · It’s midnight.'],
-  ['une heure','Il est une heure [et quart].','It’s 1:15.'],
+  ["l'heure",'Il est une heure [et quart].','It’s 1:15.'],
 ]);
 handout('IMG_3901','Adjectifs possessifs',[
   ['marié|divorcé|séparé|fiancé','divorcé(e) · fiancé(e) · marié(e) · séparé(e)','divorced · engaged · married · separated'],
   ['le père|la mère','[mon] père · [ma] mère · [mes] cousins','my father · my mother · my cousins'],
-  ['un oncle|la tante','[ton] oncle · [ta] tante · [tes] cousines','your uncle · your aunt · your cousins'],
+  ["l'oncle|la tante",'[ton] oncle · [ta] tante · [tes] cousines','your uncle · your aunt · your cousins'],
   ['le neveu|la nièce','[son] neveu · [sa] nièce · [ses] neveux','his or her nephew · niece · nephews'],
   ['les grands-parents','[notre] grand-père · [nos] grands-parents','our grandfather · our grandparents'],
   ['le frère|la sœur','[votre] frère · [vos] sœurs','your brother · your sisters'],
@@ -2388,7 +2386,7 @@ handout('IMG_3881','La famille',[
   ['le beau-frère','un beau-frère → des beau[x]-frère[s]','one brother-in-law → several brothers-in-law'],
   ['la demi-sœur','une demi-sœur → des demi-sœur[s]','one half sister → several half sisters'],
   ['la belle-sœur','une belle-sœur → des belle[s]-sœur[s]','one sister-in-law → several sisters-in-law'],
-  ['un oiseau','un oiseau → des oiseau[x]','a bird → some birds']
+  ["l'oiseau",'un oiseau → des oiseau[x]','a bird → some birds']
 ]);
 handout('15','Before a vowel or silent h',[
   ['beau','un [beau] lycée · un [bel] homme','a beautiful high school · a handsome man'],
@@ -2403,11 +2401,11 @@ handout('16','Les cheveux',[
 ]);
 handout('17','Les professions',[
   ['le médecin','C’est [un médecin] intellectuel.','She’s an intellectual doctor.'],
-  ['un avocat','un avoca[t] · une avoca[te]','lawyer · masculine and feminine'],
-  ['un ingénieur','un ingénieur · une ingénieur[e]','engineer · masculine and feminine'],
+  ["l'avocat",'un avoca[t] · une avoca[te]','lawyer · masculine and feminine'],
+  ["l'ingénieur",'un ingénieur · une ingénieur[e]','engineer · masculine and feminine'],
   ['le coiffeur','un coiff[eur] · une coiff[euse]','hairdresser · masculine and feminine'],
   ['le musicien','un music[ien] · une music[ienne]','musician · masculine and feminine'],
-  ['un travailleur','un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
+  ["le travailleur",'un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
 ]);
 handout('IMG_3891','Number patterns',[
   ['soixante-dix','soixante-[dix] · soixante-[douze]','70 = 60 + 10. For 72, add 12 instead.'],
@@ -2452,7 +2450,7 @@ function cardQuestion(w, reverse, flip) {
   const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
   const note = classExamples.get(w.fr);
   const example = note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w);
-  const task = reverse ? 'What does it mean?' : noun ? (fr.length === 1 && /^(le |la |les |l')/.test(w.fr) ? 'Give the French with its definite article' : 'Give the French with its article') : 'Give the French';
+  const task = reverse ? 'What does it mean?' : noun ? 'Give the French with its definite article' : 'Give the French';
   const use = !reverse && (cardHint(w) || (w.kind === 'adj' && fr.length === 1 ? 'masculine singular' : ''));
   const ask = use ? task + ' · ' + use : task;
   const answers = reverse ? en : fr;
@@ -2461,7 +2459,7 @@ function cardQuestion(w, reverse, flip) {
     show:reverse ? w.fr : cardTranslation(w), showLang:reverse ? 'fr' : 'en', lang:reverse ? 'en' : 'fr',
     answers, hint:'Starts with “' + answers[0].slice(0,2) + '…”',
     why:[flip ? example || extraMeaning : example || w.fr + '  ·  ' + cardDefinition(w), forms].filter(Boolean).join('  —  '),
-    slip:!reverse && noun && fr.length > 1 ? (v) => articleSlip(w.fr, v) : null
+    slip:!reverse && noun ? (v) => articleSlip(w.fr, v) : null
   };
 }
 /* ---------- Learn a few class terms, then recall them without clues ---------- */
@@ -2698,8 +2696,6 @@ function learnUsage(w) {
     return h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title),source),body);
   }
   if (w.forms) return line('Forms',h('span',{lang:'fr'},w.forms.slice(0,2).join(' / ')), '  →  ',h('span',{lang:'fr'},w.forms.slice(2).join(' / ')));
-  if (cardNoun(w)) return line('Article',cardAnswers(w).length === 1 ? 'Keep the definite article when you write this term.' :
-    h('span',{lang:'fr'},cardAnswers(w).join('  /  ')));
   const number = numberNote(w);
   return number ? line('Number pattern', number) : null;
 }
@@ -3050,7 +3046,7 @@ function CheckTab() {
       h('td', { style: 'text-align:right' }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { setHidden(w.id, false); store.set('vtab', 'check'); go('vocab'); } }, 'Put back'))))))))) : null;
   return h('div.stack', null,
     h('section.panel', null,
-      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Core vocabulary, 1A to 3B2. You see the English and write the French, the way the exam asks: nouns with le / la (that’s the gender; un / une before a vowel, since l’ hides it), and accents count. Each word is marked known or missed, and the map below fills in as you go.')),
+      h('div.panel-head', null, h('div', null, h('h2', null, 'What vocab do you know?'), h('p.note', { style: 'margin:0' }, 'Write the French with le, la, l’ or les where needed. Accents count. Each word is marked known or missed, and the map below fills in as you go.')),
         h('label.partsel', { style: 'margin-left:auto' }, h('span.muted', null, 'Check'), sel)),
       h('p.note', { style: 'margin:0.4rem 0 0' }, h('b', null, 'Quick check: '), 'see the English, say the French in your head, Space to see it, then → knew it or ← didn’t. A few seconds a word: use it to find what you don’t know. Then type the missed ones in “Practise”, that’s where you learn them.'),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
@@ -3279,7 +3275,7 @@ function Study(print, reading = false) {
       ["Ask your teacher politely", "S’il vous plaît.", "", "~Vous~ fits a teacher or a group. With one friend, use ~s’il te plaît~."],
       ["See you tomorrow", "[Bonne journée] !", "[À demain] !", "~Demain~ means tomorrow. ~Bonne journée~ wishes someone a good day."]
     ] },
-    "1A.2": { terms: ["un objet", "la télévision"], rows: [
+    "1A.2": { terms: ["l'objet", "la télévision"], rows: [
       ["Ask how many", "Il y a combien de télévision[] ?", "Il y a combien de télévision[s] ?", "After ~combien de~, put a countable noun in the plural. The final ~s~ is silent."],
       ["Write 34", "trente [et] quatre", "[trente-quatre]", "Below 60, only 21, 31, 41 and 51 use ~et~. Link the other compound numbers with a hyphen."],
       ["Count 21 girls", "vingt et [un] filles", "vingt et [une] filles", "~Filles~ is feminine, so the last part of 21 becomes ~une~."],
@@ -3583,7 +3579,7 @@ function Study(print, reading = false) {
     const sw = allw().filter((w) => w.sec === x.id), vt = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
     const steps = [];
     if (sw.length) steps.push(['Check the ' + sw.length + ' words', vt.known + ' known · ' + vt.missed + ' missed · ' + vt.new + ' to check', Math.round((vt.known / vt.all) * 100), vt.known / vt.all >= 0.8, () => startCheck(sw, 40), vt.known / vt.all]);
-    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French; nouns with le / la or un / une', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
+    if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French with le, la, l’ or les', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
     if (x.groups && practiceForms().some(a=>x.groups.includes(a.group))) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = practiceForms().filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
@@ -3701,10 +3697,9 @@ function Study(print, reading = false) {
   };
   const egList = (pairs) => h('ul.sg-eg', null, pairs.map(([en, fr]) => h('li', null, h('span.fr', { lang: 'fr' }, fr), h('span.gloss', null, ' — ' + en))));
   // Self-test: the lesson's words (not printed anywhere else in the guide) and sentences to correct from your mistake drills.
-  const answerOf = (w) => { const n = w.kind === 'noun' ? nounForms(w.fr) : null; return n && n.elide ? n.forms[0] : w.fr; };
   const testOf = (x, as) => {
     const sw = allw().filter((w) => w.sec === x.id && !phraseIds.has(w.id)), step = Math.max(1, Math.floor(sw.length / 5));
-    const words = sw.filter((_, i) => i % step === 0).slice(0, 5).map((w) => ({ q: 'In French' + (w.kind === 'noun' ? ', with the article' : '') + ': ' + w.en[0], a: answerOf(w) }));
+    const words = sw.filter((_, i) => i % step === 0).slice(0, 5).map((w) => ({ q: 'In French' + (cardNoun(w) ? ', with the definite article' : '') + ': ' + w.en[0], a: w.fr }));
     const fix = as.flatMap((a) => (a.items || []).slice(a.items.length > 9 ? 8 : 0).slice(0, 2)).slice(0, 3).map((it) => ({ q: 'Correct it: ' + it[0], a: it[1].split('|')[0] }));
     return words.concat(fix);
   };
