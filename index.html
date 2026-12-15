@@ -1954,11 +1954,31 @@ const SEC = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
 const handoutGlosses = {
   'le stylisme':['fashion'],                                      // IMG_3862
   'regarder':['to look'], 'rencontrer':['to meet with'],          // IMG_3872
-  'retrouver':['to find again'], "n'est-ce pas?":["aren't you"]   // IMG_3872, IMG_3834
+  'retrouver':['to find again']                                  // IMG_3872
 };
-const classWords = WORDS.filter(w => w.fr !== 'le nom').map(w => {
-  // IMG_3810 distinguishes the full question from combien de.
-  if (w.fr === 'Il y a combien de...?') return {...w,en:[...new Set(['how many are there',...w.en])]};
+// Keep class content intact for grammar practice. These are not standalone vocab targets.
+const outsideVocab = new Set([
+  "il y a", "Il y a combien de...?", "Qu'est-ce que c'est?", "Qui est-ce?", // 1A.2
+  "un ordinateur portable", "le téléphone portable", "la copine", "une amie", "une étudiante", "une enseignante", "une actrice", "la chanteuse", // 1B
+  "les États-Unis", "l'Angleterre", "l'Allemagne", "l'Italie", "la Suisse", "le Mexique", "le Japon", "le Canada", "le Québec", "le Sénégal", // 1B.2
+  "Puis-je...?", "que", "n'est-ce pas?", "si", // 2A.2
+  "le lundi", "ce soir", "ce matin", "ce mois-ci", "cette année", "Bonne année!", "quel", "quoi", "Quel jour sommes-nous?", // 2B
+  "avoir de bonnes notes", "avoir de mauvaises notes", "avoir 15 ans", "Quel âge as-tu?", // 2B.1
+  "Quelle heure est-il?", "À quelle heure?", "du matin", "de l'après-midi", "du soir", "et quart", "et demie", "moins le quart", // 2B.2
+  "la cousine", "la belle-fille", "le fils unique", "la voisine", "la chatte", "la chienne", // 3A
+  "un appartement", // 3A.1
+  "une avocate", "une ingénieure", "la coiffeuse", "la musicienne", "un hôpital", "une entreprise", "préféré", "la justice", "les criminels", "les structures", "les bâtiments", "les investissements", "la guitare", "les infos", "le sport", "la chanson", // 3B
+  'le nom'
+]);
+const isVocab = w => !outsideVocab.has(w.fr);
+const verbCues = {
+  'poser une question':['poser','to ask (a question)','to ask'],
+  'préparer un examen':['préparer','to prepare','to prepare for'],
+  'passer un examen':['passer','to take (an exam)','to take']
+};
+const classWords = WORDS.filter(isVocab).map(w => {
+  const base = verbCues[w.fr];
+  if (base) return {...w, fr:base[0], en:base.slice(1)};
   const extra = handoutGlosses[w.fr];
   if (extra) return {...w,en:[...new Set([...w.en,...extra])]};
   return w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w;
@@ -2086,24 +2106,13 @@ const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) =
 function collectTerms() {
   const jobs = {"avocat": "un avocat", "médecin": "le médecin", "ingénieur": "un ingénieur", "architecte": "un architecte", "homme d'affaires": "un homme d'affaires", "coiffeur": "le coiffeur", "musicien": "le musicien", "journaliste": "le journaliste", "artiste": "un artiste", "athlète": "un athlète", "dentiste": "le dentiste"};
   const extra = [
+    ["2A.1", "Questions", [["une question", "question"]]],
     ["1B.2", "Personality adjectives", [
       ["dépendant", "dependent"]
     ]],
     ["1B.2", "Synonyms and antonyms", [
       ["crucial", "crucial"],
       ["vulgaire", "vulgar", "crude"]
-    ]],
-    ["1B.2", "Countries", [
-      ["les États-Unis", "united states", "usa", "us", "america"],
-      ["l'Angleterre", "england"],
-      ["l'Allemagne", "germany"],
-      ["l'Italie", "italy"],
-      ["la Suisse", "switzerland"],
-      ["le Mexique", "mexico"],
-      ["le Japon", "japan"],
-      ["le Canada", "canada"],
-      ["le Québec", "quebec"],
-      ["le Sénégal", "senegal"]
     ]],
     ["2A", "School subjects", [
       ["l'espagnol", "spanish"],
@@ -2115,124 +2124,17 @@ function collectTerms() {
       ["le baccalauréat", "baccalaureate (full name)", "baccalaureate"],
       ["la spécialisation", "specialization", "specialisation"]
     ]],
-    ["3B", "Profession clues", [
-      ["la justice", "justice"],
-      ["les criminels", "criminals"],
-      ["les structures", "structures"],
-      ["les bâtiments", "buildings"],
-      ["les investissements", "investments"],
-      ["la guitare", "guitar"],
-      ["les infos", "news", "the news"],
-      ["le sport", "sport", "sports"]
-    ]],
-    ["3B", "Synonyms and antonyms", [
-      ["la chanson", "song"]
-    ]],
     ["1A.2", "Counting", [
-      ["Il n'y a pas de", "there is no", "there are no"],
-      ["combien de", "how many"],
       ["la télévision", "television", "TV"],
       ["un objet", "object"]
-    ]],
-    ["1B.1", "Être", [
-      ["c'est", "it is", "this is"],
-      ["ce sont", "these are", "those are", "they are"]
     ]],
     ["1B.2", "Adjectives", [
       ["sympa", "nice (short form)", "nice", "friendly"]
     ]],
-    ["2A", "Giving reasons", [
-      ["parce qu'il", "because he"]
-    ]],
-    ["2A.2", "Classroom phrases", [
-      ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"],
-      ["Puis-je parler anglais ?", "May I speak English?"]
-    ]],
-    ["2A.2", "Questions", [
-      ["est-ce que", "yes or no question starter"],
-      ["qu'est-ce que", "what (before a subject and verb)"],
-      ["y a-t-il", "is there", "are there"],
-      ["ne ... pas", "not (around a verb)"]
-    ]],
-    ["2B", "Pointing and asking", [
-      ["ce", "this (masculine, consonant)"],
-      ["cet", "this (masculine, vowel or silent h)"],
-      ["cette", "this (feminine)"],
-      ["ces", "these", "those"],
-      ["quelle", "which (feminine singular)"],
-      ["quels", "which (masculine plural)"],
-      ["quelles", "which (feminine plural)"],
-      ["le premier jour", "the first day"],
-      ["la semaine prochaine", "next week"],
-      ["le dernier cours", "the last class", "the last course"],
-      ["le mois prochain", "next month"]
-    ]],
-    ["2B.1", "Avoir expressions", [
-      ["De quoi as-tu besoin ?", "what do you need?"],
-      ["À qui parles-tu ?", "to whom do you speak?", "who are you talking to?"]
-    ]],
-    ["2B.2", "Time", [
-      ["Il est midi.", "It is noon", "it's noon", "12:00 PM"],
-      ["Il est minuit.", "It is midnight", "it's midnight", "12:00 AM"],
-      ["trois heures et demie", "3:30", "half past three"],
-      ["six heures moins le quart", "5:45", "quarter to six"],
-      ["seize heures quarante-deux", "16:42", "4:42 PM"]
-    ]],
-    ["3A", "Possessives", [
-      ["mon", "my (masculine or before a vowel sound)"],
-      ["ma", "my (feminine, consonant)"],
-      ["mes", "my (plural)"],
-      ["ton", "your (one friend, masculine or before a vowel sound)"],
-      ["ta", "your (one friend, feminine, consonant)"],
-      ["tes", "your (one friend, plural things)"],
-      ["son", "his or her (masculine or before a vowel sound)"],
-      ["sa", "his or her (feminine, consonant)"],
-      ["ses", "his or her (plural)"],
-      ["notre", "our (one thing)"],
-      ["nos", "our (plural)"],
-      ["votre", "your (polite or group, one thing)"],
-      ["vos", "your (polite or group, plural things)"],
-      ["leur", "their (one thing)"],
-      ["leurs", "their (plural)"]
-    ]],
-    ["3A.1", "Descriptions", [
-      ["bel", "beautiful (masculine before a vowel sound)"],
-      ["nouvel", "new (masculine before a vowel sound)"],
-      ["vieil", "old (masculine before a vowel sound)"]
-    ]],
-    ["3B", "Professions", [
-      ["une travailleuse", "worker (female)", "worker"]
-    ]],
-    ["3B2", "Prepositions and pronouns", [
-      ["en", "in (time taken or a country like France)"],
-      ["moi", "me (stressed)", "me"],
-      ["toi", "you (one friend, stressed)"],
-      ["lui", "him (stressed)", "him"],
-      ["elle", "her (stressed)", "her", "she"],
-      ["nous", "us (stressed)", "us", "we"],
-      ["eux", "them (masculine or mixed)", "them"],
-      ["elles", "them (feminine)", "them", "they"],
-      ["chez moi", "at my house", "at my place"],
-      ["en face d'eux", "in front of them (masculine)", "opposite them", "facing them"],
-      ["à gauche de toi", "to the left of you (one friend)", "to your left (one friend)"],
-      ["sans lui", "without him"],
-      ["pour elle", "for her"],
-      ["après nous", "after us"],
-      ["à côté de vous", "next to you (polite or plural)"],
-      ["loin d'elles", "far from them (feminine)"]
-    ]],
-    ["1B.1", "Subject pronouns", [
-      ["je", "I"],
-      ["tu", "you (one friend, subject)"],
-      ["vous", "you (polite or plural)"],
-      ["il", "he", "it (masculine)"],
-      ["on", "one (subject)", "we", "one"],
-      ["ils", "they (masculine or mixed)", "they"]
-    ]],
     ["3A", "Family", [
       ["la famille", "family"],
       ["le petit-enfant", "grandchild"]
-    ]]
+    ]],
   ];
   const cards = new Map();
   const add = (w) => {
@@ -2253,16 +2155,10 @@ function collectTerms() {
   for (const [sec,topic,rows] of extra) {
     for (const [fr,...en] of rows) add({id:'v:' + fr, fr, en, sec, topic,
       kind:['dépendant','crucial','vulgaire'].includes(fr) ? 'adj' :
-        ART.test(fr) && !["l'",'le premier jour','la semaine prochaine','le dernier cours','le mois prochain'].includes(fr) ? 'noun' : 'phrase'});
+        ART.test(fr) ? 'noun' : 'phrase'});
   }
-  // One example or contrast per spelling pattern. The Numbers drill still
-  // covers the full range. Keep count:<n> IDs for existing review histories.
-  const numberPatterns = [
-    17, 21, 22, 60,             // 1A.2 · teens, et un, hyphens and the tens
-    70, 71, 80, 81, 90, 91,    // 3B1 · 60 + 10, 4 × 20 and 80 + 10
-    100, 101, 300, 303,        // cent, cents and what follows
-    1000, 1000000              // mille and un million
-  ];
+  // Keep the building blocks. Practise spelling changes in Numbers and the guide.
+  const numberPatterns = [60, 70, 80, 90, 100, 1000, 1000000];
   for (const n of numberPatterns) {
     const fr = frNum(n);
     add({id:'count:' + n, sec:n <= 60 ? '1A.2':'3B1', fr, en:[String(n)], kind:'number', topic:'Numbers'});
@@ -2281,11 +2177,9 @@ const cardContext = {
   'Excuse-moi':'one friend', 'Excusez-moi':'teacher or group',
   "Comment t'appelles-tu?":'one friend', 'Comment vous appelez-vous?':'teacher or group',
   'Je te présente':'one friend', 'Je vous présente':'teacher or group',
-  'le copain':'male, informal', 'la copine':'female, informal', 'un ami':'male', 'une amie':'female',
-  'un enseignant':'male', 'une enseignante':'female', 'le professeur':'classroom title',
+  'le copain':'male, informal', 'un ami':'male',
+  'un enseignant':'male', 'le professeur':'classroom title',
   'le mari':'everyday', 'un époux':'formal', 'le français':'language', 'français':'nationality',
-  'que':'before inversion', 'quoi':'after a preposition', 'quel':'masculine singular',
-  'oui':'answering a positive question', 'si':'contradicting a negative question',
   'le matin':'time of day', 'la matinée':'whole morning', 'le soir':'time of day', 'la soirée':'evening event',
   'le jour':'calendar day', 'une journée':'whole day', 'un an':'counting years', 'une année':'duration or description',
   'tard':'time of day', 'tôt':'time of day', 'en retard':'for an event', 'en avance':'for an event',
@@ -2308,7 +2202,7 @@ const cardHint = w => {
 // Accept equivalent answers to the same prompt. Keep the current card first for feedback.
 const samePrompt = [
   ['Ça va?', 'Comment ça va?'], ['De rien', "Il n'y a pas de quoi"],
-  ['brave','courageux'], ['ennuyant','ennuyeux'], ['favori','préféré']
+  ['brave','courageux'], ['ennuyant','ennuyeux']
 ];
 const cardAnswers = (w) => {
   const alternatives = samePrompt.find(group => group.includes(w.fr));
@@ -2317,8 +2211,8 @@ const cardAnswers = (w) => {
   if (w.fr === "S'il te plaît" || w.fr === "S'il vous plaît") return [w.fr,w.fr.replace('plaît','plait')];
   if (w.fr === 'enchanté') return [w.fr,'enchantée'];
   const n = cardNoun(w);
-  // A school subject or country needs the definite article on the card.
-  if (!n || w.topic === 'Countries' || (w.topic === 'School subjects' && w.fr !== 'une histoire')) return [w.fr];
+  // A school subject needs the definite article on the card.
+  if (!n || (w.topic === 'School subjects' && w.fr !== 'une histoire')) return [w.fr];
   if (n.elide) return [...new Set([w.fr, ...n.forms, "l'" + n.bare])];
   return [...new Set([w.fr, ...n.forms])];
 };
@@ -2377,30 +2271,23 @@ handout('IMG_3824','Mots importants',[
   ['ici|là|là-bas','ici · là · là-bas','here · there · over there']
 ]);
 handout('IMG_3809','Counting',[
-  ['il y a','[Il y a] onze étudiants ici.','There are eleven students here.'],
-  ["Il n'y a pas de|un objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
-  ["Qu'est-ce que c'est?",'Qu’est-ce que c’est ? → C’est [un / une]… · Ce sont [des]…','What is it? → It’s a… · They’re…'],
-  ['dix-sept','dix-[sept] · dix-[huit] · dix-[neuf]','17–19 start with dix and a hyphen.'],
-  ['vingt et un','vingt et [un] étudiants · vingt et [une] étudiantes','21 uses et. Match un or une to the noun.'],
-  ['vingt-deux','vingt [et] un → vingt[-]deux','21 uses et with spaces. Use a hyphen for 22–29.'],
+  ["un objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
   ['soixante','vingt · trente · quarante · cinquante · [soixante]','20 · 30 · 40 · 50 · 60. Build the 70s from 60.']
 ]);
 handout('IMG_3810','Counting',[
-  ['Il y a combien de...?|combien de|la télévision','Il y a [combien de] télévisions dans le lycée ?','How many televisions are there in the high school?'],
+  ['la télévision','Il y a [combien de] télévisions dans le lycée ?','How many televisions are there in the high school?'],
   ['un ordinateur|la bibliothèque','Il y a combien [d’]ordinateurs dans la bibliothèque ?','How many computers are there in the library?']
 ]);
 handout('IMG_3808','Articles and plurals',[
-  ['un étudiant|une étudiante','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
-  ['un ami|une amie','un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
-  ['un acteur|une actrice','l’act[eur] · une act[rice]','the actor · an actress'],
-  ['le chanteur|la chanteuse','le chant[eur] · la chant[euse]','the male singer · the female singer'],
+  ['un étudiant','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
+  ['un ami','un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
+  ['un acteur','l’act[eur] · une act[rice]','the actor · an actress'],
+  ['le chanteur','le chant[eur] · la chant[euse]','the male singer · the female singer'],
   ['le bureau','le bureau → les bureau[x]','the desk → the desks'],
   ['un animal','un anim[al] → des anim[aux]','an animal → some animals']
 ]);
 handout('IMG_3866','Être',[
-  ['être|je|tu|il|on|ils|vous','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
-  ["c'est",'Il est chanteur. → C’est [un] chanteur.','Both mean “He’s a singer.”'],
-  ['ce sont','Ce sont [des] acteurs.','They’re actors.']
+  ['être','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
 ]);
 handout('IMG_3870','Professions',[
   ['le professeur','Je suis professeur.','I’m a teacher.'],
@@ -2440,78 +2327,63 @@ handout('IMG_3872','Verbs in context',[
   ['manger|partager|voyager','nous mang[e]ons · nous partag[e]ons','For -ger verbs, keep the e before -ons so the g stays soft.'],
   ['commencer','commencer → nous commen[ç]ons','Use ç before -ons so the c keeps its s sound.']
 ]);
-handout('IMG_3834','Questions and negatives',[
-  ['ne ... pas','Je mange. → Je [ne] mange [pas].','I eat. → I don’t eat.'],
-  ['est-ce que','[Est-ce que] tu manges ? · Manges-tu ?','Two ways to ask “Are you eating?”'],
-  ["n'est-ce pas?",'Tu manges, [n’est-ce pas] ?','You’re eating, aren’t you?']
-]);
 handout('IMG_3848','Expressions importantes',[
   ['parler','Puis-je [parler] anglais ?','May I speak English?'],
   ['quand','[Quand] … ?','When … ?'],
-  ['Puis-je...?|Puis-je aller aux toilettes ?|Puis-je parler anglais ?','[Puis-je] aller aux toilettes ? · [Puis-je] parler anglais ?','May I go to the bathroom? · May I speak English?'],
   ['Je ne sais pas|Je ne comprends pas','Je ne [sais] pas. · Je ne [comprends] pas.','I don’t know. · I don’t understand.'],
   ['Comment dis-tu ... en français?','Comment dis-tu _____ en français ?','How do you say _____ in French?'],
   ['comment|étudier','[Comment] étudiez-vous ?','How do you study?'],
   ['pourquoi','[Pourquoi] est-ce que vous étudiez ?','Why do you study?'],
   ['où','[Où] habitez-vous ?','Where do you live?'],
-  ["que|qu'est-ce que",'[Qu’]aimes-tu ? · [Qu’est-ce que] tu aimes ?','Two ways to ask “What do you like?”'],
   ['qui|rencontrer','[Qui] rencontrez-vous ?','Who are you meeting?'],
-  ['Qui est-ce?','Qui est-ce ? · Qui est-ce que c’est ?','Two ways to ask “Who is it?”']
+]);
+handout('IMG_3863','Asking a question',[
+  ['poser|une question','[poser] des questions','to ask questions']
 ]);
 handout('IMG_3863','Réponses possibles',[
   ['oui|non|mais non','oui · non · mais non','yes · no · of course not'],
   ['bien sûr|peut-être|pas du tout','bien sûr · peut-être · pas du tout','of course · maybe · not at all'],
   ['moi non plus|toi non plus','[Moi] non plus. · [Toi] non plus.','Me neither. · You neither.'],
-  ['si','[Si], je suis étudiant à RL.','Yes, I’m a student at RL. Use si to contradict a negative question.']
 ]);
 handout('IMG_3873','Expressions avec avoir',[
   ["avoir",'[J’ai] de la chance.','I’m lucky.'],
-  ['avoir 15 ans','avoir 15 [ans]','to be 15 years old'],
   ['avoir chaud|avoir froid','avoir [chaud] · avoir [froid]','to be hot · to be cold'],
   ['avoir faim|avoir soif|avoir sommeil','avoir [faim] · avoir [soif] · avoir [sommeil]','to be hungry · to be thirsty · to be sleepy'],
   ['avoir raison|avoir tort','avoir [raison] · avoir [tort]','to be right · to be wrong'],
   ['avoir honte de|avoir envie de','avoir honte [de] · avoir envie [de]','to be ashamed of · to feel like'],
   ['avoir peur de','Nous avons peur [du] Grinch.','We’re afraid of the Grinch.'],
   ["avoir de la chance",'J’ai [de la] chance. → Je n’ai pas [de] chance.','I’m lucky. → I’m unlucky.'],
-  ['De quoi as-tu besoin ?|quoi','[De quoi] as-tu besoin ? · De quoi est-ce que tu as besoin ?','What do you need?'],
-  ['À qui parles-tu ?','[À qui] parles-tu ? · À qui est-ce que tu parles ?','Who are you talking to?'],
-  ['Quel âge as-tu?','Quel âge as-tu ? → J’ai 13 [ans].','How old are you? → I’m 13.'],
   ['avec','Je travaille [avec] des amis.','I work with friends.']
 ]);
 handout('IMG_3877','Expressions avec avoir',[
   ["avoir besoin de",'J’ai besoin [d’]étudier.','I need to study.'],
-  ['avoir de bonnes notes|avoir de mauvaises notes','avoir [de] bonnes notes · avoir [de] mauvaises notes','to get good grades · to get bad grades'],
   ['bon|mauvais','J’ai [de] bons amis. · J’ai [de] mauvais professeurs.','I have good friends. · I have bad teachers.'],
-  ['Quel jour sommes-nous?|quel|mardi','[Quel] jour sommes-nous ? → Nous sommes mardi.','What day is it? → It’s Tuesday.']
+  ['mardi','[Quel] jour sommes-nous ? → Nous sommes mardi.','What day is it? → It’s Tuesday.']
 ]);
 handout('IMG_3884','Les heures',[
-  ['tard|du soir','Il est dix heures du soir. Il est [tard].','It’s 10 p.m. It’s late.'],
+  ['tard','Il est dix heures du soir. Il est [tard].','It’s 10 p.m. It’s late.'],
   ['tôt','Il est 5:00 AM. Il est [tôt].','It’s 5 a.m. It’s early.'],
   ['en avance','Il arrive à 8:45 PM, donc il est [en avance].','He arrives at 8:45 p.m., so he’s early for the 9 p.m. film.'],
   ['pile','Il arrive à huit heures [pile].','He arrives at eight on the dot.'],
   ['presque','Il est [presque] dix heures.','It’s almost ten.'],
-  ['vers|À quelle heure?','À quelle heure arrive-t-il à RL ? → Il arrive [vers] huit heures.','What time does he get to RL? → Around eight.']
+  ['vers','À quelle heure arrive-t-il à RL ? → Il arrive [vers] huit heures.','What time does he get to RL? → Around eight.']
 ]);
 handout('IMG_3885','Les heures',[
-  ['seize heures quarante-deux','[4:42 PM]','Convert the afternoon hour to 16. Keep the 42 minutes.'],
-  ["du matin|de l'après-midi",'du matin · de l’après-midi · du soir','in the morning · in the afternoon · in the evening'],
-  ['minuit|midi|Il est midi.|Il est minuit.','Il est [midi]. · Il est [minuit].','It’s noon. · It’s midnight.'],
-  ['et quart|une heure','Il est une heure [et quart].','It’s 1:15.'],
-  ['et demie|trois heures et demie','Il est trois heures [et demie].','It’s 3:30.'],
-  ['moins le quart|six heures moins le quart|Quelle heure est-il?','Quelle heure est-il ? → Il est six heures [moins le quart].','What time is it? → It’s 5:45.']
+  ['minuit|midi','Il est [midi]. · Il est [minuit].','It’s noon. · It’s midnight.'],
+  ['une heure','Il est une heure [et quart].','It’s 1:15.'],
 ]);
 handout('IMG_3901','Adjectifs possessifs',[
   ['marié|divorcé|séparé|fiancé','divorcé(e) · fiancé(e) · marié(e) · séparé(e)','divorced · engaged · married · separated'],
-  ['mon|ma|mes|le père|la mère','[mon] père · [ma] mère · [mes] cousins','my father · my mother · my cousins'],
-  ['ton|ta|tes|un oncle|la tante','[ton] oncle · [ta] tante · [tes] cousines','your uncle · your aunt · your cousins'],
-  ['son|sa|ses|le neveu|la nièce','[son] neveu · [sa] nièce · [ses] neveux','his or her nephew · niece · nephews'],
-  ['notre|nos|les grands-parents','[notre] grand-père · [nos] grands-parents','our grandfather · our grandparents'],
-  ['votre|vos|le frère|la sœur','[votre] frère · [vos] sœurs','your brother · your sisters'],
-  ['leur|leurs|le chien|la chatte','[leur] chien · [leur] chatte · [leurs] animaux','their dog · their cat · their animals'],
+  ['le père|la mère','[mon] père · [ma] mère · [mes] cousins','my father · my mother · my cousins'],
+  ['un oncle|la tante','[ton] oncle · [ta] tante · [tes] cousines','your uncle · your aunt · your cousins'],
+  ['le neveu|la nièce','[son] neveu · [sa] nièce · [ses] neveux','his or her nephew · niece · nephews'],
+  ['les grands-parents','[notre] grand-père · [nos] grands-parents','our grandfather · our grandparents'],
+  ['le frère|la sœur','[votre] frère · [vos] sœurs','your brother · your sisters'],
+  ['le chien','[leur] chien · [leur] chatte · [leurs] animaux','their dog · their cat · their animals'],
   ['aîné|cadet','un frère [aîné] · un frère [cadet]','an older brother · a younger brother']
 ]);
 handout('IMG_3881','La famille',[
-  ['le voisin|la voisine|veuf','Le voisin est [veuf]. · La voisine est [veuve].','The neighbor is widowed. Masculine and feminine forms.'],
+  ['le voisin|veuf','Le voisin est [veuf]. · La voisine est [veuve].','The neighbor is widowed. Masculine and feminine forms.'],
   ['le demi-frère','un demi-frère → des demi-frère[s]','one half brother → several half brothers'],
   ['le beau-frère','un beau-frère → des beau[x]-frère[s]','one brother-in-law → several brothers-in-law'],
   ['la demi-sœur','une demi-sœur → des demi-sœur[s]','one half sister → several half sisters'],
@@ -2519,9 +2391,9 @@ handout('IMG_3881','La famille',[
   ['un oiseau','un oiseau → des oiseau[x]','a bird → some birds']
 ]);
 handout('15','Before a vowel or silent h',[
-  ['beau|bel','un [beau] lycée · un [bel] homme','a beautiful high school · a handsome man'],
-  ['nouveau|nouvel','un [nouveau] livre · un [nouvel] ami','a new book · a new friend'],
-  ['vieux|vieil','un [vieux] sac à dos · un [vieil] oiseau','an old backpack · an old bird']
+  ['beau','un [beau] lycée · un [bel] homme','a beautiful high school · a handsome man'],
+  ['nouveau','un [nouveau] livre · un [nouvel] ami','a new book · a new friend'],
+  ['vieux','un [vieux] sac à dos · un [vieil] oiseau','an old backpack · an old bird']
 ]);
 handout('16','Les cheveux',[
   ['brun|les cheveux','Il est [brun]. → Il a les cheveux [bruns].','He has dark hair.'],
@@ -2531,19 +2403,17 @@ handout('16','Les cheveux',[
 ]);
 handout('17','Les professions',[
   ['le médecin','C’est [un médecin] intellectuel.','She’s an intellectual doctor.'],
-  ['un avocat|une avocate','un avoca[t] · une avoca[te]','lawyer · masculine and feminine'],
-  ['un ingénieur|une ingénieure','un ingénieur · une ingénieur[e]','engineer · masculine and feminine'],
-  ['le coiffeur|la coiffeuse','un coiff[eur] · une coiff[euse]','hairdresser · masculine and feminine'],
-  ['le musicien|la musicienne','un music[ien] · une music[ienne]','musician · masculine and feminine'],
-  ['un travailleur|une travailleuse','un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
+  ['un avocat','un avoca[t] · une avoca[te]','lawyer · masculine and feminine'],
+  ['un ingénieur','un ingénieur · une ingénieur[e]','engineer · masculine and feminine'],
+  ['le coiffeur','un coiff[eur] · une coiff[euse]','hairdresser · masculine and feminine'],
+  ['le musicien','un music[ien] · une music[ienne]','musician · masculine and feminine'],
+  ['un travailleur','un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
 ]);
 handout('IMG_3891','Number patterns',[
   ['soixante-dix','soixante-[dix] · soixante-[douze]','70 = 60 + 10. For 72, add 12 instead.'],
-  ['soixante et onze','soixante [et] onze → soixante-douze','71 = 60 + 11. Only 71 takes et in the 70s.'],
-  ['quatre-vingts|quatre-vingt-un','quatre-vingt[s] → quatre-vingt-[un]','80 = 4 × 20. At 81 drop the s and skip et.'],
-  ['quatre-vingt-dix|quatre-vingt-onze','quatre-vingt-[dix] → quatre-vingt-[onze]','90 = 80 + 10. For 91 add 11 without et.'],
-  ['cent|cent un','[cent] → cent [un]','100 is cent alone. Use a space for 101.'],
-  ['trois cents|trois cent trois','trois cent[s] → trois cent [trois]','At 300, cent is multiplied and final. At 303 it loses the s.'],
+  ['quatre-vingts','quatre-vingt[s] → quatre-vingt-[un]','80 = 4 × 20. At 81 drop the s and skip et.'],
+  ['quatre-vingt-dix','quatre-vingt-[dix] → quatre-vingt-[onze]','90 = 80 + 10. For 91 add 11 without et.'],
+  ['cent','[cent] → cent [un]','100 is cent alone. Use a space for 101.'],
   ['mille','[mille] trois cents · trois [mille] quatre cent quatre-vingts','1,300 and 3,480 both use mille. It never takes an s.']
 ]);
 handout('IMG_3892','Millions',[
@@ -2556,7 +2426,7 @@ handout('IMG_3892','Opérations',[
   ['divisé par','deux [par] deux font un','2 ÷ 2 = 1']
 ]);
 handout('13','Les prépositions',[
-  ['en|dans','Je suis [dans] la classe. · Je suis [en] France.','I’m in the classroom. · I’m in France.'],
+  ['dans','Je suis [dans] la classe. · Je suis [en] France.','I’m in the classroom. · I’m in France.'],
   ['sous|sur','sous · sur','under · on top of'],
   ['près de|loin de','près de · loin de','close to · far from'],
   ['devant|derrière','devant · derrière','in front of · behind'],
@@ -2564,10 +2434,10 @@ handout('13','Les prépositions',[
   ['avant|après','avant · après','before · after']
 ]);
 handout('13','Les pronoms disjoints',[
-  ['chez|chez moi|moi|toi|à gauche de toi','chez [moi] · à gauche de [toi]','at my house · to the left of you'],
-  ['lui|elle|sans|pour|sans lui|pour elle','sans [lui] · pour [elle]','without him · for her'],
-  ['nous|à côté de|après nous|à côté de vous','après [nous] · à côté de [vous]','after us · next to you'],
-  ["eux|elles|en face de|en face d'eux|loin d'elles",'en face d’[eux] · loin d’[elles]','in front of them (masculine) · far from them (feminine)']
+  ['chez','chez [moi] · à gauche de [toi]','at my house · to the left of you'],
+  ['sans|pour','sans [lui] · pour [elle]','without him · for her'],
+  ['à côté de','après [nous] · à côté de [vous]','after us · next to you'],
+  ["en face de",'en face d’[eux] · loin d’[elles]','in front of them (masculine) · far from them (feminine)']
 ]);
 const cleanExample = fr => fr.replace(/[\[\]]/g,'');
 const numberNote = w => w.kind === 'number' && +w.en[0] >= 20 ? window.FR.whyNum(+w.en[0]) : '';
@@ -2576,11 +2446,6 @@ function cardQuestion(w, reverse, flip) {
   const noun = cardNoun(w), g = cardGender(w);
   const fr = cardAnswers(w);
   const en = [...new Set([...cardMeanings(w), ...w.en])];
-  // IMG_3901 labels each of these possessives HIS/HER. Either is correct.
-  if (['son','sa','ses'].includes(w.fr)) en.push('his','her','his/her');
-  for (const time of w.en) {
-    if (/^\d+:\d+ [AP]M$/.test(time)) en.push(time.replace(' ',''));
-  }
   if (w.kind === 'number') en.push(Number(w.en[0]).toLocaleString('en-US'));
   const forms = w.forms ? 'Singular ' + w.forms.slice(0,2).join(' / ') + '  ·  Plural ' + w.forms.slice(2).join(' / ') : '';
   const related = cardMeanings(w).slice(1);
@@ -2612,7 +2477,7 @@ const learnKey = (c) => 'learnRound:' + JSON.stringify([c.scope,c.reverse,c.focu
 const learnId = (w,c) => 'learn:' + cardId(w,c.reverse);
 const learnCount = n => n + (n === 1 ? ' term' : ' terms');
 function deckPool(scope, query) {
-  const reviewIn = {'3B2':['vous','avec','sans','dans','sous'], '2B.1':['qui','quoi','avoir'], '2B':['que','quoi',"qu'est-ce que"], '3B1':['soixante']};
+  const reviewIn = {'3B2':['avec','sans','dans','sous'], '2B.1':['qui','avoir'], '3B1':['soixante']};
   return classCards.filter(w => !isHidden(w.id) && (scope === 'all' || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
     Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope) && terms.includes(w.fr)))
     && (!query || flat([w.fr,...w.en,...(w.forms || [])].join(' ')).replace(/œ/g,'oe').includes(query)));
@@ -2819,6 +2684,8 @@ function showClassPaper(sheet, section) {
 }
 function learnUsage(w) {
   const line = (title,...content) => h('div.learn-use',null,h('b',null,title),h('div',null,...content));
+  if (w.fr === 'passer' || w.fr === 'préparer')
+    return line('In class', h('span',{lang:'fr'},w.fr + ' un examen'), w.fr === 'passer' ? ' — take an exam' : ' — prepare for an exam');
   const note = classExamples.get(w.fr);
   if (note) {
     const sheet = WS.find(s => s.id === note.id);
@@ -3228,7 +3095,7 @@ function Study(print, reading = false) {
       caption: "How many computers?",
       models: [["Ask", "Il y a combien [d’]ordinateurs ?"], ["Count", "Il y a [trois] ordinateurs.", "Three computers."], ["None", "Il n’y a [pas d’]ordinateurs.", "There aren’t any computers."]],
       forms: [],
-      topics: [["There is or there are", "Use ~il y a~ with ~un / une / des~ or replace the article with a number.", ["Il y a [des] livres. → Il y a [deux] livres."], "~Combien de~ takes a plural count noun. After ~pas~, use ~de~ too. Both become ~d’~ before a vowel or silent h."], ["When does one change?", "Use ~et~ in 21, 31, 41 and 51. Match ~un / une~ to the noun. Hyphenate other compounds like ~trente-quatre~.", ["vingt et [un] étudiants → vingt et [une] étudiantes"]]],
+      topics: [["There is or there are", "Use ~il y a~ with ~un / une / des~ or replace the article with a number.", ["Il y a [des] livres. → Il y a [deux] livres."], "~Combien de~ takes a plural count noun. After ~pas~, use ~de~ too. Both become ~d’~ before a vowel or silent h."], ["When does one change?", "Use ~et~ in 21, 31, 41 and 51. Match ~un / une~ to the noun. Use a hyphen for ~dix-sept~ (17), ~vingt-deux~ (22) and ~trente-quatre~ (34).", ["vingt et [un] étudiants → vingt et [une] étudiantes"]]],
       notes: [["warn", "Who or what?", "~Qui est-ce ?~ → ~C’est Léa.~  ·  ~Qu’est-ce que c’est ?~ → ~C’est un stylo.~"], ["tip", "Remember", "Write ~zéro~ with an accent. ~Il y a~ works for one object or many."]]
     },
     "1B": {
@@ -3236,7 +3103,7 @@ function Study(print, reading = false) {
       caption: "Which article belongs here?",
       models: [["Before a vowel or silent h", "une horloge → [l’]horloge", "The clock is still feminine."], ["With a number", "des amis → [trois] amis"]],
       forms: [["Forms", "Masculine", "Feminine", "Plural"], ["a / some", "un", "une", "des"], ["the", "le", "la", "les"]],
-      topics: [["Learn the noun with its article", "Keep the article for a general statement, even if English drops it.", ["J’aime [les] livres.", "I like books."], "~Le sac à dos~ and ~le problème~ are masculine. ~La bibliothèque~ (library) and ~la librairie~ (bookstore) are feminine."], ["Change the ending", "Usually add ~-e~ for feminine, ~-s~ for plural. Mixed groups take masculine plural.", ["étudiant → étudiant[e] → étudiant[es]"], ["acteur → act[rice]  ·  chanteur → chant[euse]"], ["un bureau → des bureau[x]  ·  un animal → des anim[aux]"]]],
+      topics: [["Learn the noun with its article", "Keep the article for a general statement, even if English drops it.", ["J’aime [les] livres.", "I like books."], "~Le sac à dos~ and ~le problème~ are masculine. ~La bibliothèque~ (library) and ~la librairie~ (bookstore) are feminine."], ["Change the ending", "Usually add ~-e~ for feminine, ~-s~ for plural. Mixed groups take masculine plural.", ["étudiant → étudiant[e] → étudiant[es]"], ["un ami → une ami[e]  ·  un copain → une cop[ine]"], ["un enseignant → une enseignant[e]"], ["acteur → act[rice]  ·  chanteur → chant[euse]"], ["un bureau → des bureau[x]  ·  un animal → des anim[aux]"]]],
       notes: [["warn", "Fixed gender", "~Une personne~ stays feminine even for a man. Your sheet uses ~un professeur~ and ~une professeur~."]]
     },
     "1B.1": {
@@ -3252,7 +3119,7 @@ function Study(print, reading = false) {
       caption: "One adjective, four endings",
       models: [["One student", "Elle est canadienne."], ["Two students", "Elles sont canadiennes."], ["A mixed group", "Ils sont canadiens."]],
       forms: [["Forms", "Masculine", "Feminine"], ["Sing.", "canadien", "canadi[enne]"], ["Pl.", "canadien[s]", "canadi[ennes]"]],
-      topics: [["Make it feminine first", "Keep a final ~-e~. Add ~e~ after most consonants or accented ~-é~. Double the n in ~-ien~.", ["russe → russe  ·  occupé → occupé[e]  ·  italien → itali[enne]"]], ["Then check the number", "Add ~-s~ unless it’s already there. Use masculine plural for a mixed group.", ["anglais → anglais  ·  anglaise → anglaise[s]"], ["amical → amic[aux]  ·  amicale → amicale[s]"]], ["Place it after the noun", "Nationality adjectives stay lowercase. Match the noun you’re describing.", ["un étudiant [français]  ·  des étudiantes [françaises]"]]],
+      topics: [["Make it feminine first", "Keep a final ~-e~. Add ~e~ after most consonants or accented ~-é~. Double the n in ~-ien~.", ["russe → russe  ·  occupé → occupé[e]  ·  italien → itali[enne]"]], ["Then check the number", "Add ~-s~ unless it’s already there. Use masculine plural for a mixed group.", ["anglais → anglais  ·  anglaise → anglaise[s]"], ["amical → amic[aux]  ·  amicale → amicale[s]"]], ["Place it after the noun", "Nationality adjectives stay lowercase. Match the noun you’re describing.", ["un étudiant [français]  ·  des étudiantes [françaises]"], ["le Canada → canadien → canadien[ne]", "The country has a capital letter. The adjective agrees with the person."]]],
       notes: [["warn", "Whose gender?", "~Je suis de nationalité canadienne.~ The word ~nationalité~ is feminine whoever is speaking."], ["tip", "Word pairs", "Same meaning  ~honnête = sincère~. Opposites  ~généreux ≠ égoïste~."]]
     },
     "2A": {
@@ -3268,7 +3135,7 @@ function Study(print, reading = false) {
       caption: "Parler → parl- + ending",
       models: [["Same sound, different spelling", "parle · parles · parlent", "The endings are silent here."], ["The two nous patterns", "Nous mang[e]ons.", "We eat."], [" ", "Nous commen[ç]ons.", "We start."]],
       forms: [["Singular", "Plural"], ["je parl[e]", "nous parl[ons]"], ["tu parl[es]", "vous parl[ez]"], ["il / elle / on parl[e]", "ils / elles parl[ent]"]],
-      topics: [["Drop -er and add the ending", "Before a vowel or silent h, ~je~ becomes ~j’~. A time word can give the present a future meaning.", ["[J’]habite ici.  ·  Je retrouve mes amis demain."]], ["A noun or another verb?", "After ~aimer, aimer mieux, adorer~ or ~détester~, use an article with a general noun. Leave a second verb in the infinitive.", ["J’aime [le dessin]. → J’aime [dessiner].", "I like drawing. → I like to draw."]], ["Which verbs need a link?", "~Chercher, écouter, regarder, retrouver~ take objects directly. ~Oublier de~ takes an infinitive and ~penser que~ introduces a clause.", ["J’écoute la radio.  ·  Elle cherche un livre."], ["J’oublie [de] parler.  ·  Je pense [qu’]il travaille."]]],
+      topics: [["The verb changes the meaning", ["[préparer] un examen → [passer] un examen", "Prepare for an exam → take an exam."], ["[poser] une question → [demander] un livre", "Ask a question → ask for a book."]], ["Drop -er and add the ending", "Before a vowel or silent h, ~je~ becomes ~j’~. A time word can give the present a future meaning.", ["[J’]habite ici.  ·  Je retrouve mes amis demain."]], ["A noun or another verb?", "After ~aimer, aimer mieux, adorer~ or ~détester~, use an article with a general noun. Leave a second verb in the infinitive.", ["J’aime [le dessin]. → J’aime [dessiner].", "I like drawing. → I like to draw."]], ["Which verbs need a link?", "~Chercher, écouter, regarder, retrouver~ take objects directly. ~Oublier de~ takes an infinitive and ~penser que~ introduces a clause.", ["J’écoute la radio.  ·  Elle cherche un livre."], ["J’oublie [de] parler.  ·  Je pense [qu’]il travaille."]]],
       notes: [["warn", "Soft sounds", "Keep ~e~ in ~mangeons, partageons, voyageons~. Write ~ç~ in ~commençons~."], ["tip", "Exam phrases", "~Passer un examen~ means take a test. ~Poser une question~ means ask a question. ~Demander~ means ask for. Use ~visiter~ for a place."]]
     },
     "2A.2": {
@@ -3276,7 +3143,7 @@ function Study(print, reading = false) {
       caption: "Are you eating?",
       models: [["Raise your voice", "Tu manges ?"], ["Keep the statement in order", "[Est-ce que] tu manges ?"], ["Invert with a hyphen", "[Manges-tu] ?"], ["Ask the negative", "[Ne] manges-tu [pas] ?", "Aren’t you eating?"], ["Contradict it", "[Si], je mange !", "Yes, I am!"]],
       forms: [],
-      topics: [["Wrap the conjugated verb", "Put ~ne~ (or ~n’~ before a vowel or silent h) and ~pas~ around the conjugated verb. Leave any infinitive outside.", ["Il aime étudier. → Il [n’]aime [pas] étudier."], "~Un / une / des~ usually become ~de / d’~. Keep definite articles and keep the article after ~être~.", ["Je n’ai pas [d’]amis.  ·  Ce n’est pas [un] problème."], ["Je n’aime pas [les] maths."]], ["Pick one question pattern", "Keep statement order after ~est-ce que~. Use ~est-ce qu’~ before a vowel. With ~je~, use this pattern in class except for ~Puis-je… ?~", ["Est-ce [qu’]elle arrive ?  ·  Tu viens, n’est-ce pas ?"]], ["Invert the pronoun", "Keep a noun subject and repeat it as a pronoun. Add ~-t-~ between a vowel ending and ~il / elle / on~.", ["Le professeur parle[-t-il] ?  ·  Les élèves parlent[-ils] ?"], ["Il y a → [Y a-t-il]… ?  ·  C’est → [Est-ce]… ?"]]],
+      topics: [["Wrap the conjugated verb", "Put ~ne~ (or ~n’~ before a vowel or silent h) and ~pas~ around the conjugated verb. Leave any infinitive outside.", ["Il aime étudier. → Il [n’]aime [pas] étudier."], "~Un / une / des~ usually become ~de / d’~. Keep definite articles and keep the article after ~être~.", ["Je n’ai pas [d’]amis.  ·  Ce n’est pas [un] problème."], ["Je n’aime pas [les] maths."]], ["Pick one question pattern", "Keep statement order after ~est-ce que~. Use ~est-ce qu’~ before a vowel. With ~je~, use this pattern in class except for ~Puis-je… ?~", ["Est-ce [qu’]elle arrive ?  ·  Tu viens, n’est-ce pas ?"], ["Puis-je [aller] aux toilettes ?  ·  Puis-je [parler] anglais ?", "May I…? Leave the next verb in the infinitive."], ["Tu n’aimes pas ça ? → [Si], j’aime ça !", "Use si to contradict a negative question."]], ["Invert the pronoun", "Keep a noun subject and repeat it as a pronoun. Add ~-t-~ between a vowel ending and ~il / elle / on~.", ["Le professeur parle[-t-il] ?  ·  Les élèves parlent[-ils] ?"], ["Il y a → [Y a-t-il]… ?  ·  C’est → [Est-ce]… ?"]]],
       notes: [["warn", "Negative inversion", "Wrap the entire verb and pronoun. ~Ne parles-tu pas ?~ means “Don’t you speak?”"], ["tip", "Agreeing", "~Je n’aime pas ça.~ → ~Moi non plus.~ I don’t like that. → Me neither."]]
     },
     "IMP": {
@@ -3292,7 +3159,7 @@ function Study(print, reading = false) {
       caption: "Four ways to ask “what”",
       models: [["Inversion", "[Que] lis-tu ?", "What are you reading?"], ["Statement order", "[Qu’est-ce que] tu lis ?"], ["Before a noun", "[Quelles] notes as-tu ?", "What grades do you have?"], ["After a preposition", "De [quoi] parles-tu ?", "What are you talking about?"]],
       forms: [],
-      topics: [["One day or every week?", "The week starts on Monday. ~Lundi~ means on Monday, ~le lundi~ means every Monday. Count ~trois ans~, but say ~cette année~. Compare ~ce matin / ce soir~ with a whole ~matinée~ or an evening event, ~une soirée~.", ["Je travaille lundi. → Je travaille [le] lundi.", "I work this Monday. → I work every Monday."], ["le [premier] jour  ·  le [dernier] cours  ·  la semaine [prochaine]"]], ["Look at the noun", "Use ~ce~ for masculine, ~cet~ before a masculine vowel or silent h, ~cette~ for feminine and ~ces~ for all plurals. Match ~quel~ to gender and number too.", ["ce livre  ·  cet ami  ·  cette amie  ·  ces amis"], ["[quel] jour  ·  [quelle] heure  ·  [quels] cours  ·  [quelles] notes"]], ["Combine à or de with le and les", ["à + le → [au]  ·  à + les → [aux]"], ["Je parle [au] professeur. → Je parle [aux] élèves.", "I’m speaking to the teacher. → I’m speaking to the students."], ["de + le → [du]  ·  de + les → [des]"], ["Le livre [du] professeur. → Les livres [des] élèves.", "The teacher’s book. → The students’ books."]]],
+      topics: [["One day or every week?", "The week starts on Monday. ~Lundi~ means on Monday, ~le lundi~ means every Monday. Count ~trois ans~, but say ~cette année~. Compare ~ce matin / ce soir~ with a whole ~matinée~ or an evening event, ~une soirée~.", ["Je travaille lundi. → Je travaille [le] lundi.", "I work this Monday. → I work every Monday."], ["le [premier] jour  ·  le [dernier] cours", "First day · last class. Put premier and dernier before these nouns."], ["le mois [prochain] → la semaine [prochaine]", "Next month → next week. Put prochain after the time word. Add e for semaine."]], ["This or these", ["[ce] livre → [cet] ami", "Use cet before a masculine vowel sound or silent h."], ["[cette] amie → [ces] amis", "Cette is feminine singular. Ces works for any plural."]], ["Which one? Match quel to the noun", "Find the gender first. Add ~s~ for more than one.", ["quel jour → quel[s] jours", "Masculine · which day or days?"], ["quel[le] note → quel[les] notes", "Feminine · which grade or grades?"], ["[Quel] jour sommes-nous ?", "What day is it? Jour is masculine singular."]], ["What are you reading?", ["[Que] lis-tu ? → [Qu’est-ce que] tu lis ?", "Invert after que. Keep subject first after qu’est-ce que."]], ["Combine à or de with le and les", ["à + le → [au]  ·  à + les → [aux]"], ["Je parle [au] professeur. → Je parle [aux] élèves.", "I’m speaking to the teacher. → I’m speaking to the students."], ["de + le → [du]  ·  de + les → [des]"], ["Le livre [du] professeur. → Les livres [des] élèves.", "The teacher’s book. → The students’ books."]]],
       notes: [["warn", "Keep la and l’", "~Je parle au professeur, à la classe et à l’élève.~ Also keep ~de la~ and ~de l’~."]]
     },
     "2B.1": {
@@ -3300,7 +3167,7 @@ function Study(print, reading = false) {
       caption: "Keep the preposition",
       models: [["Start with a need", "J’ai besoin [de] mon livre.", "I need my book."], ["Ask about a thing", "[De quoi] as-tu besoin ?", "What do you need?"], ["Ask about a person", "[À qui] parles-tu ?", "Who are you talking to?"], ["Keep statement order", "À qui [est-ce que] tu parles ?"]],
       forms: [],
-      topics: [["Use avoir for age and feelings", ["Quel âge as-tu ? → J’ai quinze [ans]."], "~J’ai~ + ~faim, soif, chaud, froid, sommeil~ expresses a feeling. Use ~avoir raison / tort~ for being right or wrong."], ["Add de before a noun or infinitive", "Use ~de / d’~ after ~avoir besoin~ (need), ~envie~ (feel like), ~peur~ (fear) or ~honte~ (shame).", ["J’ai envie [de] sortir.  ·  J’ai besoin [d’]étudier.", "I feel like going out. · I need to study."]], ["Describe the person or the action", "~Bon / mauvais~ describe nouns. ~Bien / mal~ describe how you do something.", ["Un [bon] élève travaille [bien].  ·  J’ai [de] bonnes notes."]]],
+      topics: [["Use avoir for age and feelings", ["Quel âge as-tu ? → J’ai quinze [ans]."], "~J’ai~ + ~faim, soif, chaud, froid, sommeil~ expresses a feeling. Use ~avoir raison / tort~ for being right or wrong."], ["Add de before a noun or infinitive", "Use ~de / d’~ after ~avoir besoin~ (need), ~envie~ (feel like), ~peur~ (fear) or ~honte~ (shame).", ["J’ai envie [de] sortir.  ·  J’ai besoin [d’]étudier.", "I feel like going out. · I need to study."]], ["Ask about a thing or a person", "Keep the preposition at the front.", ["[De quoi] as-tu besoin ?", "What do you need? Besoin de takes de."], ["[À qui] parles-tu ?", "Who are you talking to? Parler à takes à."]], ["Describe the person or the action", "~Bon / mauvais~ describe nouns. ~Bien / mal~ describe how you do something.", ["Un [bon] élève travaille [bien]."], ["J’ai des notes. → J’ai [de] bonnes notes.", "Use de before a plural adjective, as in de mauvaises notes."]]],
       notes: [["warn", "In the negative", "~Je n’ai pas [de] chance.~ Compare ~Je n’ai pas raison.~ Hear the z in ~ils ont~ and the s in ~ils sont~."]]
     },
     "2B.2": {
@@ -3308,7 +3175,7 @@ function Study(print, reading = false) {
       caption: "Three ways to say 5:45",
       models: [["Minutes past five", "Il est cinq heures [quarante-cinq].", "", "clock"], ["Count back from six", "Il est six heures [moins quinze]."], ["Use a quarter", "Il est six heures [moins le quart]."]],
       forms: [],
-      topics: [["What time is it?", "~Quelle heure est-il ?~ → ~Il est~ + hour + ~heure(s)~ + minutes. Use ~midi~ at noon, ~minuit~ at midnight. Add ~du matin, de l’après-midi~ or ~du soir~ if needed.", ["une heure [et quart]  ·  trois heures [et demie]"], ["deux heures quarante = trois heures [moins vingt]"]], ["Read a 24-hour schedule", "Use numbers only with ~heure(s)~. Skip ~quart, demie, moins~ and time of day.", ["16 h 42 → seize heures quarante-deux  ·  21 h → vingt et [une] heures"]], ["At what time?", "~À quelle heure arrives-tu ?~ → ~J’arrive à huit heures pile.~ (At eight sharp.) ~Vers~ means around and ~presque~ means almost."]],
+      topics: [["What time is it?", "~Quelle heure est-il ?~ → ~Il est~ + hour + ~heure(s)~ + minutes. Use ~midi~ at noon, ~minuit~ at midnight. Add ~du matin, de l’après-midi~ or ~du soir~ if needed.", ["Il est [midi].  ·  Il est [minuit].", "Noon and midnight take no heures."], ["une heure [et quart]  ·  trois heures [et demie]", "1:15 and 3:30. Add a quarter or half an hour."], ["deux heures quarante = trois heures [moins vingt]"]], ["Read a 24-hour schedule", "Use numbers only with ~heure(s)~. Skip ~quart, demie, moins~ and time of day.", ["16 h 42 → seize heures quarante-deux  ·  21 h → vingt et [une] heures"]], ["At what time?", "~À quelle heure arrives-tu ?~ → ~J’arrive à huit heures pile.~ (At eight sharp.) ~Vers~ means around and ~presque~ means almost."]],
       notes: [["warn", "Late for class?", "~Il est tard.~ It’s late.  ·  ~Je suis en retard.~ I’m late. For early use ~tôt~ or ~en avance~."], ["tip", "Pronunciation", "~Il est onze heures.~ Keep the t in ~est~ silent before the number."]]
     },
     "3A": {
@@ -3316,7 +3183,7 @@ function Study(print, reading = false) {
       caption: "Match the thing owned",
       models: [["One owner, two relatives", "[Son] frère et [sa] sœur.", "His or her brother and sister."], ["One or more possessions", "[leur] chat → [leurs] chats", "Their cat → their cats."]],
       forms: [["Owner", "Masc.", "Fem.", "Plural"], ["my", "mon", "ma", "mes"], ["your (tu)", "ton", "ta", "tes"], ["his / her", "son", "sa", "ses"], ["our", "notre", "notre", "nos"], ["your (vous)", "votre", "votre", "vos"], ["their", "leur", "leur", "leurs"]],
-      topics: [["Check the very next sound", "Use ~mon, ton, son~ even with a feminine noun before a vowel or silent h. An adjective in between can change the choice.", ["[ton] amie → [ta] vieille amie  ·  [son] histoire"]], ["Put the owner second", "Replace English ’s with ~de~. Identify family using ~c’est~ or ~ce sont~. Switch perspective when you answer.", ["la sœur [de] Léa  ·  le chien [du] voisin"], ["Ce sont [tes] cousins ? → Oui, ce sont [mes] cousins."]], ["Check both halves of a family word", "~Beau-père~ can mean stepfather or father-in-law. ~Demi-~ means half and stays unchanged in the plural.", ["beau[x]-frère[s]  ·  belle[s]-sœur[s]  ·  demi-frère[s]"], ["grand[s]-parents  ·  petit[s]-enfants  ·  demi-sœur[s]"]]],
+      topics: [["Check the very next sound", "Use ~mon, ton, son~ even with a feminine noun before a vowel or silent h. An adjective in between can change the choice.", ["[ton] amie → [ta] vieille amie  ·  [son] histoire"]], ["Change the noun too", ["le cousin → la cousin[e]  ·  le voisin → la voisin[e]"], ["le chat → la cha[tte]  ·  le chien → la chie[nne]", "Double the final consonant in these two animal names."]], ["Put the owner second", "Replace English ’s with ~de~. Identify family using ~c’est~ or ~ce sont~. Switch perspective when you answer.", ["la sœur [de] Léa  ·  le chien [du] voisin"], ["Ce sont [tes] cousins ? → Oui, ce sont [mes] cousins."]], ["Check both halves of a family word", "~Beau-père~ can mean stepfather or father-in-law. ~Demi-~ means half and stays unchanged in the plural.", ["beau[x]-frère[s]  ·  belle[s]-sœur[s]  ·  demi-frère[s]"], ["grand[s]-parents  ·  petit[s]-enfants  ·  demi-sœur[s]"]]],
       notes: [["warn", "Class spelling", "Your handout uses ~grand-mères~. Keep the hyphen in ~petits-enfants~ (grandchildren)."], ["tip", "Older or younger", "~mon frère aîné~ → ~ma sœur aînée~  ·  ~cadet~ → ~cadette~. Both follow the noun."]]
     },
     "3A.1": {
@@ -3332,7 +3199,7 @@ function Study(print, reading = false) {
       caption: "Change gender and use a synonym",
       models: [["Start with the sentence", "Le dentiste est brave."], ["Keep the same meaning", "[La] dentiste est courage[use].", "The dentist is brave."], ["Make it plural", "[Les] dentistes sont courage[uses]."]],
       forms: [],
-      topics: [["Name the profession", "~Elle est avocate.~ Add a description → ~C’est une avocate brillante.~ The title ~dentiste~ stays the same. Your sheet uses ~un médecin~.", ["musici[enne]  ·  coiff[euse]  ·  ingénieur[e]  ·  femme d’affaires"]], ["Match the adjective", ["Il est sportif. → Elle est sport[ive]."], ["-eux → -euse  ·  -if → -ive  ·  veuf → veuve  ·  génial → géniaux"], ["gentil → gentille  ·  cruel → cruelle  ·  secret → secrète"], ["fou → folle  ·  doux → douce  ·  fier → fière"], ["inquiet → inquiète  ·  paresseux → paresseuse"]], ["Read the clue", "~Les bâtiments~ point to ~un architecte~, ~les cheveux~ to ~un coiffeur~ and ~la justice~ to ~un avocat~."]],
+      topics: [["Name the profession", "~Elle est avocate.~ Add a description → ~C’est une avocate brillante.~ The title ~dentiste~ stays the same. Your sheet uses ~un médecin~.", ["un avocat → une avocat[e]  ·  un ingénieur → une ingénieur[e]"], ["musicien → musicie[nne]  ·  coiffeur → coiff[euse]"], ["un travailleur → une travaill[euse]  ·  une femme d’affaires"]], ["Match the adjective", ["Il est sportif. → Elle est sport[ive]."], ["-eux → -euse  ·  -if → -ive  ·  veuf → veuve  ·  génial → géniaux"], ["gentil → gentille  ·  cruel → cruelle  ·  secret → secrète"], ["fou → folle  ·  doux → douce  ·  fier → fière"], ["inquiet → inquiète  ·  paresseux → paresseuse"]], ["Read the clue", "~Les bâtiments~ point to ~un architecte~, ~les cheveux~ to ~un coiffeur~ and ~la justice~ to ~un avocat~."]],
       notes: [["warn", "Synonym or opposite?", "~Brave = courageux.~ For an opposite, change the meaning too. ~Elles sont fortes~ → ~Elles sont faibles.~"], ["tip", "Other endings", "~favori → favorite~. Keep ~drôle, triste, rapide~ unchanged in the feminine."]]
     },
     "3B1": {
@@ -3348,7 +3215,7 @@ function Study(print, reading = false) {
       caption: "Where is the book?",
       models: [["On the desk", "Le livre est [sur] le bureau.", "", "desk"], ["Next to the bag", "Il est à côté [du] sac.", "de + le → du"], ["Near the windows", "Il est près [des] fenêtres.", "de + les → des"]],
       forms: [],
-      topics: [["Place or time?", "Spell ~devant~ without a final e. ~Devant / derrière~ mean in front of / behind. ~Avant / après~ mean before / after. Use ~dans~ for inside and ~en~ for a country like France or time taken.", ["devant la classe  ·  avant le cours  ·  dans la classe  ·  en dix minutes"]], ["After a preposition", "~Moi, toi, lui, elle, nous, vous, eux, elles.~ Use ~eux~ for masculine or mixed groups and ~elles~ for all female. ~Chez~ + person means at their place.", ["chez [moi]  ·  sans [lui]  ·  en face [d’eux]  ·  loin [d’elles]"], ["Le sac est [sous] la table.", "The bag is under the table."]], ["Two subjects or emphasis", ["[Lui et moi], nous sommes amis.", "He and I are friends."], ["[Moi], j’ai raison.", "As for me, I’m right."]]],
+      topics: [["Place or time?", "Spell ~devant~ without a final e. ~Devant / derrière~ mean in front of / behind. ~Avant / après~ mean before / after. Use ~dans~ for inside and ~en~ for a country like France or time taken.", ["devant la classe  ·  avant le cours  ·  dans la classe  ·  en dix minutes"]], ["After a preposition", "~Moi, toi, lui, elle, nous, vous, eux, elles.~ Use ~eux~ for masculine or mixed groups and ~elles~ for all female. ~Chez~ + person means at their place.", ["chez [moi]  ·  à gauche de [toi]  ·  sans [lui]  ·  pour [elle]", "At my place · to your left · without him · for her"], ["après [nous]  ·  à côté de [vous]  ·  en face [d’eux]  ·  loin [d’elles]", "After us · beside you · opposite them · far from them"], ["Le sac est [sous] la table.", "The bag is under the table."]], ["Two subjects or emphasis", ["[Lui et moi], nous sommes amis.", "He and I are friends."], ["[Moi], j’ai raison.", "As for me, I’m right."]]],
       notes: [["warn", "Directions", "~à gauche de~ (left of) and ~à droite de~ (right of) keep ~de la / de l’~.  ~À droite de l’école.~"]]
     }
   };
@@ -3412,7 +3279,7 @@ function Study(print, reading = false) {
       ["Ask your teacher politely", "S’il vous plaît.", "", "~Vous~ fits a teacher or a group. With one friend, use ~s’il te plaît~."],
       ["See you tomorrow", "[Bonne journée] !", "[À demain] !", "~Demain~ means tomorrow. ~Bonne journée~ wishes someone a good day."]
     ] },
-    "1A.2": { terms: ["un objet", "la télévision", "combien de"], rows: [
+    "1A.2": { terms: ["un objet", "la télévision"], rows: [
       ["Ask how many", "Il y a combien de télévision[] ?", "Il y a combien de télévision[s] ?", "After ~combien de~, put a countable noun in the plural. The final ~s~ is silent."],
       ["Write 34", "trente [et] quatre", "[trente-quatre]", "Below 60, only 21, 31, 41 and 51 use ~et~. Link the other compound numbers with a hyphen."],
       ["Count 21 girls", "vingt et [un] filles", "vingt et [une] filles", "~Filles~ is feminine, so the last part of 21 becomes ~une~."],
@@ -3424,7 +3291,7 @@ function Study(print, reading = false) {
       ["Count three singers", "Il y a trois [des] chanteurs.", "Il y a [trois chanteurs].", "A number replaces ~des~ when you give a simple count. Put the noun right after ~trois~."],
       ["Describe a man", "C’est une personne gentille.", "", "~Personne~ is feminine even when it refers to a man. Both ~une~ and ~gentille~ agree with it."]
     ] },
-    "1B.1": { terms: ["être", "c'est", "ce sont"], rows: [
+    "1B.1": { terms: ["être", "le problème"], rows: [
       ["Introduce your sister", "[Elle est] ma sœur.", "[C’est] ma sœur.", "Spot the possessive ~ma~ before a noun. Use ~c’est~ to identify her, then ~elle est~ to describe her."],
       ["Say what she does", "Elle est actrice.", "", "A job alone can follow ~elle est~. With an article, say ~C’est une actrice.~"],
       ["Identify two friends", "[C’est] mes amis.", "[Ce sont] mes amis.", "~Mes amis~ is plural. For the written form in class, match it with ~ce sont~."],
@@ -3651,7 +3518,7 @@ function Study(print, reading = false) {
   // A lesson step: [title, sub, value %, done, run].
   const drillStep = (t, title, sub) => { const x = P.topics[t], v = acc(t); return [title, sub, v, !!(x && x.n >= 10 && v >= 80), drillIt([t], title), x && x.n ? Math.min(1, x.n / 10) * (v / 100) : 0]; };
   // Set phrases: English → French only, since that's what the exam asks you to write.
-  const PH_ALL = PHRASES.flatMap((g) => g.words).filter((w) => !isHidden(w.id));
+  const PH_ALL = PHRASES.flatMap((g) => g.words).filter((w) => isVocab(w) && !isHidden(w.id));
   const phDrill = (ws, label) => () => go('vocab', VocabRun(shuffle(ws), label, true, back, undefined, 'en'));
   const phKnown = (ws) => ws.filter((w) => wstate(w) === 'known').length;
   const allT = tally(allw());
@@ -4031,7 +3898,7 @@ function Study(print, reading = false) {
         PH_ALL.length ? more('Drill ' + Math.min(25, PH_ALL.length) + ' phrases', phDrill(
           PH_ALL.filter((w) => wstate(w) !== 'known').concat(PH_ALL.filter((w) => wstate(w) === 'known')).slice(0, 25), 'Set phrases')) : null),
       h('div.ph-grid', null, PHRASES.map((g) => {
-        const ws = g.words.filter((w) => !isHidden(w.id));
+        const ws = g.words.filter((w) => isVocab(w) && !isHidden(w.id));
         if (!ws.length) return null;
         return h('details.gl.exam-more', null,
           h('summary', null, g.title, h('span.muted', null, phKnown(ws) + ' / ' + ws.length)),

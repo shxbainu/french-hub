@@ -263,7 +263,7 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   }
   // Vocab and the class export teach patterns. The dedicated Numbers drill
   // still handles arbitrary values, including those omitted from this deck.
-  const patterns = [17,21,22,60,70,71,80,81,90,91,100,101,300,303,1000,1000000];
+  const patterns = [60,70,80,90,100,1000,1000000];
   const numbers = ctx.cards.filter(w=>w.kind==='number');
   assert.deepStrictEqual(Array.from(numbers,w=>+w.en[0]),patterns);
   const exported = new Map(ctx.rows.trim().split('\n').map(row=>row.split('\t')));
@@ -275,7 +275,7 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   // Test articles in context and teach contractions as grammar.
   for (const term of ['au','aux','du','des','le','la',"l'",'les','une'])
     assert.ok(!cards.has(term) && !exported.has(term),term);
-  for (const term of ['le livre','la chaise','du matin','Puis-je aller aux toilettes ?'])
+  for (const term of ['le livre','la chaise','le cours','dernier'])
     assert.ok(cards.has(term) && exported.has(term),term);
   // Learn, Flashcards and the export share one card per verb.
   for (const verb of ['être','avoir','parler','manger','partager','voyager','commencer','penser','oublier','aimer']) {
@@ -310,7 +310,34 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(!exported.has(FR.frNum(48)));
   assert.equal(FR.frNum(48),'quarante-huit');
   assert.ok(!check(ctx.cardQuestion(cards.get('quatre-vingts'),false,false),'quatre-vingt').ok);
-  assert.ok(!check(ctx.cardQuestion(cards.get('quatre-vingt-un'),false,false),'quatre-vingts-un').ok);
+  // An example belongs in the guide, not in Learn, Flashcards or the export.
+  for (const term of [
+    "un ordinateur portable", "le téléphone portable", "la belle-fille", "le fils unique", "préféré", "Bonne année!", "ce mois-ci",
+    "les États-Unis", "l'Angleterre", "l'Allemagne", "l'Italie", "la Suisse", "le Mexique", "le Japon", "le Canada", "le Québec", "le Sénégal",
+    "la justice", "les criminels", "les structures", "les bâtiments", "les investissements", "la guitare", "les infos", "le sport", "la chanson", "un hôpital", "une entreprise", "une avocate", "une ingénieure", "la coiffeuse", "la musicienne", "une travailleuse",
+    "un appartement", "bel", "nouvel", "vieil",
+    "il y a", "Il y a combien de...?", "Qu'est-ce que c'est?", "Qui est-ce?", "Il n'y a pas de", "combien de", "vingt et un", "vingt-deux", "dix-sept",
+    "une amie", "une étudiante", "une enseignante", "une actrice", "la chanteuse", "la copine",
+    "c'est", "ce sont", "je", "tu", "vous", "il", "on", "ils",
+    "parce qu'il",
+    "est-ce que", "qu'est-ce que", "y a-t-il", "ne ... pas", "n'est-ce pas?", "Puis-je...?", "si", "Puis-je aller aux toilettes ?", "Puis-je parler anglais ?",
+    "que", "quoi", "quel", "quelle", "quels", "quelles", "ce", "cet", "cette", "ces", "Quel jour sommes-nous?", "le lundi", "ce soir", "ce matin", "cette année", "le premier jour", "la semaine prochaine", "le dernier cours", "le mois prochain",
+    "avoir 15 ans", "Quel âge as-tu?", "De quoi as-tu besoin ?", "À qui parles-tu ?", "avoir de bonnes notes", "avoir de mauvaises notes",
+    "Quelle heure est-il?", "À quelle heure?", "du matin", "de l'après-midi", "du soir", "et quart", "et demie", "moins le quart", "Il est midi.", "Il est minuit.", "trois heures et demie", "six heures moins le quart", "seize heures quarante-deux",
+    "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "notre", "nos", "votre", "vos", "leur", "leurs", "la cousine", "la voisine", "la chatte", "la chienne",
+    "soixante et onze", "quatre-vingt-un", "quatre-vingt-onze", "cent un", "trois cents", "trois cent trois",
+    "en", "moi", "toi", "lui", "elle", "nous", "eux", "elles", "chez moi", "en face d'eux", "à gauche de toi", "sans lui", "pour elle", "après nous", "à côté de vous", "loin d'elles",
+    "poser une question", "passer un examen", "préparer un examen",
+  ]) {
+    assert.ok(!cards.has(term) && !exported.has(term),term);
+  }
+  for (const term of ['dernier','le cours','premier','le jour','la semaine','prochain','le mois','poser','une question','passer','préparer','un examen'])
+    assert.ok(cards.has(term) && exported.has(term),term);
+  for (const phrase of ['poser une question','passer un examen','préparer un examen'])
+    assert.equal(cards.get(phrase.split(' ')[0]).id,FR.WORDS.find(w=>w.fr===phrase).id);
+  assert.ok(html.includes('Which one? Match quel to the noun'));
+  assert.ok(html.includes('le [dernier] cours'));
+  assert.ok(html.includes('seize heures quarante-deux'));
 
   const first = ctx.cards.filter(w=>w.sec==='1A');
   assert.equal(first.length,41);
@@ -320,10 +347,6 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   }
   assert.ok(!cards.has('te'));
   assert.ok(ctx.examples.get('Je te présente').fr.includes('Je [vous] présente'));
-  assert.equal(cards.get('Puis-je aller aux toilettes ?').sec,'2A.2');
-  assert.equal(cards.get('toi').sec,'3B2');
-  assert.equal(cards.get('le dernier cours').sec,'2B');
-  assert.equal(cards.get('le mois prochain').sec,'2B');
   assert.equal(new Set(ctx.cards.map(w=>w.id)).size,ctx.cards.length);
   // A shared prompt must accept the same responses in either order.
   const prompts = new Map();
@@ -343,23 +366,18 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(accepts("S'il te plaît","S'il te plait"));
   assert.ok(accepts('enchanté','enchantée'));
   assert.ok(!accepts('Comment allez-vous?','Comment vas-tu?'));
-  assert.ok(!accepts('mes','mon'));
+  assert.ok(!accepts('dernier','le dernier cours'));
   // The answer key must also accept the language used on the class papers.
   const glosses = {
-    'être':['to be'], 'avoir':['to have'], 'ce sont':['they are'],
+    'être':['to be'], 'avoir':['to have'], 'le cours':['class','course'],
     'le stylisme':['fashion'], regarder:['to look'], rencontrer:['to meet with'],
-    retrouver:['to find again'], "n'est-ce pas?":["aren't you"],
-    'À qui parles-tu ?':['to whom do you speak?'], 'parler':['to speak','to talk'],
-    'Il est midi.':['12:00PM'], 'Il est minuit.':['12:00 AM'], 'seize heures quarante-deux':['4:42PM','16:42'],
-    'à gauche de toi':['to the left of you'], "en face d'eux":['in front of them','facing them'],
-    son:['his','her'], sa:['his','her'], ses:['his','her']
+    retrouver:['to find again'], parler:['to speak','to talk'],
+    passer:['to take'], poser:['to ask'], préparer:['to prepare']
   };
   for (const [fr,answers] of Object.entries(glosses)) {
     const q = ctx.cardQuestion(cards.get(fr),true,false);
     for (const answer of answers) assert.ok(check(q,answer).ok,fr+' = '+answer);
   }
-  assert.ok(!check(ctx.cardQuestion(cards.get('sa'),true,false),'their').ok);
-  assert.ok(!check(ctx.cardQuestion(cards.get('Il est midi.'),true,false),'12:00 AM').ok);
   console.log('class examples ok',ctx.examples.size,'linked terms');
 }
 
