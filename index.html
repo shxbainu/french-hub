@@ -1150,6 +1150,32 @@ body.printing .side { display: none; }
   .tricky .ink-side, .tricky .ink-proof { width: 41%; }
   .tricky .ink-model .ink-fr { font-size: 1.08em; }
 }
+.practice-exam header {max-width:52rem;}
+.practice-exam .reader-tools {flex-wrap:nowrap;max-width:100%;}
+.practice-exam .exam-jump {width:17rem;min-width:0;}
+.practice-exam .learn-feedback .gold {display:block;font:bold 1.27rem/1.45 Georgia,serif;color:rgb(var(--navy));}
+.practice-exam .gold span {display:inline;white-space:normal;}
+.practice-exam .gold .diff {color:rgb(var(--ink));border-radius:0;}
+.practice-exam .learn-list .miss-count {color:rgb(var(--bad));}
+.practice-exam .reader-back {white-space:nowrap;margin:0;}
+.practice-exam .learn-board {margin:1.3rem 0 0;max-width:52rem;}
+.practice-exam h1 {font-size:clamp(1.95rem,3.6vw,2.7rem);}
+.practice-exam h2 {font-size:clamp(1.5rem,2.2vw,2rem);line-height:1.24;margin:.65em 0 .4em;}
+.practice-exam progress {width:100%;height:.5rem;accent-color:rgb(var(--gm));}
+.practice-exam .prompt {font-size:1rem;line-height:1.45;margin:.5em 0 1em;}
+.practice-exam .answer {font:600 max(1.1rem,16px)/1.35 Manrope, system-ui, sans-serif;}
+.practice-exam .row {margin-top:1rem;}
+.practice-exam .btn {border-radius:.52rem;}
+.practice-exam .learn-feedback p {margin:.25rem 0 0;}
+.practice-exam .learn-list li {display:flex;justify-content:space-between;gap:1rem;}
+.practice-exam .learn-list b {white-space:nowrap;}
+.practice-exam .learn-list li span {font:inherit;color:inherit;}
+.practice-exam .ink-topic p {margin:.3rem 0;}
+@container exam (max-width:42rem) {
+  .practice-exam .reader-tools {width:100%;gap:.6rem;}
+  .practice-exam .exam-jump {flex:1;min-width:0;}
+  .practice-exam .keys button {min-width:2rem;}
+}
 </style>
 </head>
 <body>
@@ -1431,7 +1457,7 @@ function Papers() {
       h('div.paper-key', null, h('span', null, h('span.paper', { style: 'padding:0 0.3rem;box-shadow:none' }, h('span.ill', null, 'highlighted')), ' = hard to read on the photo, best guess')))));
 }
 const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find((w) => w.unit === u) || {}).id); store.set('rview', 'papers'); go('rules'); };
-const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'easy-to-miss': () => Study(false, 'tricky'), 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, sheet: Sheet, endings: Endings, rules: Rules };
+const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'easy-to-miss': () => Study(false, 'tricky'), 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, 'midyear-quiz': MidyearQuiz, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
   [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['easy-to-miss', 'Tricky grammar', 'bulb'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
@@ -1439,7 +1465,7 @@ let lessonDeck = null; // Return from lesson vocabulary to the same example and 
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : current === 'midyear-quiz' ? 'sheet' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
@@ -3159,6 +3185,7 @@ function CheckTab() {
 // Ranked by what cost the most points on your graded papers (and how often it came back).
 const IMPORTANT = ['imper', 'cestil', 'nums', 'elide', 'prep', 'place', 'neg', 'fem', 'famille', 'nouns', 'avoir', 'si', 'verbs', 'ce', 'words', 'accents'];
 const UNIT_NAMES = { 1: 'Unité 1', 2: 'Unité 2', 3: 'Unité 3' };
+const examLink = () => h('a.reader-open',{href:'#midyear-quiz'},icon('quiz'),'Mid-year practice',icon('arrow'));
 const shortLink = () => h('a.reader-open',{href:'#easy-to-miss'},'Tricky grammar',icon('arrow'));
 
 function Study(print, reading = false) {
@@ -3668,7 +3695,7 @@ function Study(print, reading = false) {
     return h('div.exam.reader.tricky',null,
       h('header.exam-line',null,h('div',null,h('a.reader-back',{href:'#study-guide'},'← Full study guide'),
         h('h1',null,'Tricky grammar')),
-        h('div.reader-tools',null,jumpTo([...sections,practice], 'Jump to a topic'))),
+        h('div.reader-tools',null,examLink(),jumpTo([...sections,practice], 'Jump to a topic'))),
       h('section.reader-unit',{'aria-label':'Grammar contrasts'},
         sections.map(part => lesson(part,lessonContent(part.id,part))),
         lesson(practice,h('div.sg-glance',null,h('div.ink-spread',null,
@@ -4272,7 +4299,7 @@ function Study(print, reading = false) {
   if (target) requestAnimationFrame(() => document.getElementById('g-' + target.x.id)?.scrollIntoView());
   return h('div.exam', { onclick: (e) => { if (!files.contains(e.target)) files.open = false; } },
     h('header.exam-line', null, h('h1', null, 'Mid-year exam'),
-      h('div.exam-docs', null, printableGuide(), files)), tabs, body);
+      h('div.exam-docs', null, examLink(), printableGuide(), files)), tabs, body);
 }
 
 /* ---------- numbers: any number, weighted toward the traps ---------- */
@@ -4344,7 +4371,7 @@ function Grammar() {
     h('button', { type: 'button', 'aria-pressed': String(n === len), onclick: (e) => { len = n; store.set('len', n); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, l)));
   sync();
   return h('div', null,
-    h('div.exam-line',null,h('h1',null,'Grammar'),shortLink()),
+    h('div.exam-line',null,h('h1',null,'Grammar'),h('div.reader-tools',null,shortLink(),examLink())),
     h('p.lede', null, 'Tick what to practise. The rule for each question stays open beside it, and after each answer you see the whole sentence and its translation.'),
     h('div.with-help', null,
       h('div.stack', null,
@@ -4368,6 +4395,309 @@ function startGrammar(topics, len, words, page = 'grammar', title = 'Grammar', o
     aside: (q) => { if (q.topic !== lastTopic) { lastTopic = q.topic; help.replaceChildren(helpFor([q.topic])); } }, back: () => go(page) });
   go(page, h('div.with-help', null, run, help));
 }
+
+/* Cumulative practice. Each slot tests the same skill on every run.
+   Class formats: correction if needed, N / INV / INT, time in different
+   registers, Devoir 3B transformations, and translation. */
+function midyearQuestions() {
+  const parts = [];
+  let part;
+  function section(name, short = name) {
+    part = {name, short, questions:[]};
+    parts.push(part);
+  }
+  function add(lesson, topic, ask, ...variants) {
+    const [show, key, why] = pick(variants);
+    const answers = key.split('|');
+    part.questions.push({lesson, topic, word:'midyear:' + topic, part:part.name,
+      show, ask, answers, why, lang:'fr'});
+  }
+
+  section('Corrigez la faute si nécessaire','Corrections');
+  const fix = 'Rewrite the sentence correctly. If it’s already right, type “correct”.';
+  add('1B.1','m-cestil',fix,
+    ['Elle est ma sœur.','C’est ma sœur.','Ma sœur identifies her. Use c’est before the possessive.'],
+    ['C’est mes cousins.','Ce sont mes cousins.','Mes cousins is plural. Use ce sont in written French.']);
+  add('2A','m-elide',fix,
+    ['Je adore la chimie.','J’adore la chimie.','Je loses its e before the vowel in adore.'],
+    ['J’aime ce cours parce que il est utile.','J’aime ce cours parce qu’il est utile.','Que becomes qu’ before il, including in parce que.']);
+  add('2B','m-ce',fix,
+    ['Quels notes as-tu ?','Quelles notes as-tu ?','Note is feminine and notes is plural, so use quelles.'],
+    ['Je travaille ce après-midi.','Je travaille cet après-midi.','Après-midi is masculine in your class notes. Use cet before the vowel.']);
+  add('3A.1','m-neg',fix,
+    ['J’ai des bons amis.','J’ai de bons amis.','In written French, des becomes de before a plural adjective.'],
+    ['Il y a des petits animaux.','Il y a de petits animaux.','Petits comes before animaux, so change des to de.']);
+  add('3B2','m-place',fix,
+    ['La statue est devante l’école.','La statue est devant l’école.','Devant is a preposition. It never takes a feminine e.'],
+    ['Le livre est près de le sac.','Le livre est près du sac.','Près de + le sac contracts to près du sac.']);
+  add('3A','m-elide',fix,
+    ['C’est ma vieille amie.','C’est ma vieille amie.|correct','Vieille begins with a consonant. Compare ma vieille amie with mon amie.'],
+    ['C’est mon amie.','C’est mon amie.|correct','Use mon directly before amie, even though amie is feminine.']);
+  part.questions = shuffle(part.questions);
+
+  section('Verbs and commands');
+  add('2A.1','m-verbs','N · Make the full sentence negative.',
+    ['Nous écoutons le professeur.','Nous n’écoutons pas le professeur.','Écouter takes a direct object. Put n’ and pas around écoutons and keep le.'],
+    ['Nous cherchons la calculatrice.','Nous ne cherchons pas la calculatrice.','Keep la in the negative. Chercher already means “look for”.']);
+  add('2A.1','exam-spelling','Rewrite with nous. Keep the rest of the sentence.',
+    ['Je commence après le cours.','Nous commençons après le cours.','Use ç before -ons to preserve the soft c sound.'],
+    ['Je mange à midi.','Nous mangeons à midi.','Keep the e before -ons to preserve the soft g sound.']);
+  add('2A.2','exam-inversion','INV · Turn this into a question using inversion. Keep the noun.',
+    ['Le professeur parle français.','Le professeur parle-t-il français ?','Keep the noun first. Add -t- between parle and il.'],
+    ['Marie aime la musique.','Marie aime-t-elle la musique ?','Keep Marie first. Link aime and elle with -t-.']);
+  add('2A.2','m-neg','N + INT · Make a negative question with est-ce que.',
+    ['Il a des crayons.','Est-ce qu’il n’a pas de crayons ?','Keep normal word order after est-ce qu’il. Des becomes de after pas.'],
+    ['Elle a une calculatrice.','Est-ce qu’elle n’a pas de calculatrice ?','Use qu’elle, then n’a pas. Une becomes de after pas.']);
+  add('IMP','m-imper','Give one friend this command in French. Use tu.',
+    ['Call the teacher! Use téléphoner and le professeur.','Téléphone au professeur !','Drop the subject and final s. Téléphoner takes à, so à + le gives au.'],
+    ['Come home! Use rentrer.','Rentre à la maison !','The tu command of rentrer loses the s. Keep à before la maison.']);
+  add('IMP','m-imper','Write the negative command in French.',
+    ['Don’t be afraid! Use vous.','N’ayez pas peur !','The vous command of avoir is ayez. Add n’ and pas around it.'],
+    ['Let’s not be late!','Ne soyons pas en retard !','Use soyons for a nous command with être. En retard means late for something.']);
+
+  section('Questions and replies');
+  add('1A','exam-register','Ask for the person’s name using s’appeler and inversion.',
+    ['One friend','Comment t’appelles-tu ?','One friend takes te and tu. Te shortens to t’ before appelles.'],
+    ['Your teacher','Comment vous appelez-vous ?','Use vous twice, once before appelez and once after the hyphen.']);
+  add('1A.2','exam-quantity','Write the entire quantity in French words.',
+    ['31 female students · use étudiante','trente et une étudiantes','31 uses et. Match une to the feminine noun, then make the noun plural.'],
+    ['21 female students · use étudiante','vingt et une étudiantes','21 uses et. Use une for the last digit before a feminine noun.']);
+  add('2B.1','m-prep','Ask what the person needs. Use avoir besoin and inversion.',
+    ['Tu as besoin d’un livre.','De quoi as-tu besoin ?','Avoir besoin de keeps its de in a question. Move de quoi to the front.'],
+    ['Vous avez besoin de crayons.','De quoi avez-vous besoin ?','The object of de becomes quoi. Keep de in front of quoi.']);
+  add('2A.2','m-si','Contradict the question. Give a full affirmative reply using je.',
+    ['Tu ne parles pas français ?','Si, je parle français.','Use si to contradict a negative question, then answer in the affirmative.'],
+    ['Tu n’aimes pas les maths ?','Si, j’aime les maths.|Si, j’aime les mathématiques.','Si contradicts a negative. Keep les when talking about the subject in general.']);
+  add('2B.1','m-avoir','Translate the whole sentence using an expression with avoir.',
+    ['My friends are thirsty.','Mes amis ont soif.|Mes amies ont soif.','Use avoir soif with no article. The plural subject needs ont.'],
+    ['My sister is cold.','Ma sœur a froid.|Ma soeur a froid.','For the feeling of being cold, use avoir froid without an article.']);
+  add('2B','exam-days','Write the complete sentence. Use the singular day of the week.',
+    ['I work every Monday.','Je travaille le lundi.|Le lundi je travaille.','Le lundi describes a repeated event. Lundi alone means one Monday.'],
+    ['I study every Saturday.','J’étudie le samedi.|Le samedi j’étudie.','Le samedi means every Saturday. No preposition is needed.']);
+
+  section('Time and military time');
+  // 2B.2 handout: ordinary and military equivalents, then a second way to say a time.
+  const [display,ordinary,period,military] = pick([
+    ['8:15 PM','huit heures et quart|huit heures quinze','du soir','vingt heures quinze'],
+    ['4:30 PM','quatre heures et demie|quatre heures trente','de l’après-midi','seize heures trente'],
+    ['10:25 PM','dix heures vingt-cinq','du soir','vingt-deux heures vingt-cinq'],
+    ['4:14 PM','quatre heures quatorze','de l’après-midi','seize heures quatorze'],
+    ['9:45 PM','neuf heures quarante-cinq|dix heures moins quinze|dix heures moins le quart','du soir','vingt et une heures quarante-cinq'],
+    ['6:30 AM','six heures et demie|six heures trente','du matin','six heures trente'],
+    ['7:57 AM','sept heures cinquante-sept|huit heures moins trois','du matin','sept heures cinquante-sept']
+  ]);
+  const clockAnswers = forms => forms.split('|').flatMap(t=>['Il est ' + t + '.',t]).join('|');
+  add('2B.2','exam-clock','Write the ordinary time in French words. Include the time of day.',
+    [display,clockAnswers(ordinary.split('|').map(t=>t+' '+period).join('|')),'Use the 12-hour clock with ' + period + ' for this time.']);
+  add('2B.2','exam-military','Now give the same time in French words using the 24-hour clock.',
+    [display,clockAnswers(military),(display.endsWith('PM') ? 'Add twelve to the hour here.' : 'Keep this morning hour.') + ' Give the exact minutes and leave out the time of day.']);
+  add('2B.2','exam-clock','Say it another way using moins. Use ordinary time.',
+    ['Il est deux heures quarante.',clockAnswers('trois heures moins vingt'),'Count back twenty minutes from three.'],
+    ['Il est cinq heures quarante-cinq.',clockAnswers('six heures moins le quart|six heures moins quinze'),'Count back a quarter of an hour from six.'],
+    ['Il est huit heures cinquante.',clockAnswers('neuf heures moins dix'),'Count back ten minutes from nine.']);
+  add('2B.2','exam-military','Rewrite this in correct military time. Use words.',
+    ['Il est dix-neuf heures et demie.',clockAnswers('dix-neuf heures trente'),'The 24-hour clock uses trente for the minutes, without et demie.'],
+    ['Il est vingt et une heures et quart.',clockAnswers('vingt et une heures quinze'),'Keep une because heure is feminine. Replace et quart with quinze.'],
+    ['Il est seize heures quinze de l’après-midi.',clockAnswers('seize heures quinze'),'Seize heures already specifies the afternoon.']);
+  add('2B.2','exam-clock','Ask for the start time using inversion. Keep the noun.',
+    ['L’examen commence à neuf heures.','À quelle heure l’examen commence-t-il ?','Use à quelle heure for an event, then repeat the masculine subject with -t-il.'],
+    ['La classe commence à huit heures.','À quelle heure la classe commence-t-elle ?','Use à quelle heure for an event, then repeat the feminine subject with -t-elle.']);
+
+  section('Family and agreement');
+  add('3A','exam-owner','Translate the phrase. Use de or its contraction.',
+    ['the neighbour’s dog · use le voisin','le chien du voisin','Put the owner second. De + le becomes du.'],
+    ['Éric’s book','le livre d’Éric','Put the owner second and shorten de to d’ before Éric.']);
+  add('3A','m-famille','Translate the whole phrase.',
+    ['my half-sisters','mes demi-sœurs|mes demi-soeurs','Demi stays unchanged. Only sœurs takes the plural s.'],
+    ['my brothers-in-law','mes beaux-frères','Beau becomes beaux in the plural. Demi would mean half.']);
+  add('3A','exam-possessive','Fill in only the missing possessive.',
+    ['Paul parle à ___ amie. (his)','son','Amie is feminine, but its opening vowel requires son.'],
+    ['Marie parle à ___ vieux amis. (her)','ses','The friends are plural. Choose ses regardless of the owner’s gender.']);
+  add('1B.2','m-fem','Rewrite the entire sentence in the plural.',
+    ['Elle est canadienne.','Elles sont canadiennes.','Change the subject, verb and adjective. Keep the double n and add s.'],
+    ['Il est amical.','Ils sont amicaux.','The masculine plural of amical ends in -aux.']);
+  add('3A.1','bel','Insert both adjectives in the order shown. Write the full noun phrase.',
+    ['un appartement · beau, nouveau','un beau nouvel appartement','Nouvel touches appartement. Beau stays before the consonant in nouvel.'],
+    ['un ami · vieux, français','un vieil ami français','Vieil comes before a vowel. The nationality follows the noun.']);
+  add('3A.1','place','Add both adjectives. Write the complete phrase.',
+    ['des voitures · petit, rouge','de petites voitures rouges','Petit goes before voitures, so des becomes de. Both adjectives agree.'],
+    ['des maisons · grand, blanc','de grandes maisons blanches','Grand comes before maisons and blanc follows. Use de before the plural adjective.']);
+
+  section('Professions, adjectives and numbers','Jobs and numbers');
+  add('3B','prof','Name the profession in a sentence. Start with the name.',
+    ['Sophie · la musique','Sophie est musicienne.','A profession used alone after est has no article. Musicien doubles the n in the feminine.'],
+    ['Lucie · la coiffure','Lucie est coiffeuse.','Use coiffeuse after est with no article.']);
+  add('3B','syn','Rewrite in the feminine and replace the adjective with a synonym.',
+    ['Mon fils est brave.','Ma fille est courageuse.','Mon fils becomes ma fille. Courageux becomes courageuse.'],
+    ['Mon frère est inquiet.','Ma sœur est nerveuse.|Ma sœur est anxieuse.|Ma soeur est nerveuse.|Ma soeur est anxieuse.','Change mon frère to ma sœur and use a feminine synonym of inquiet.']);
+  add('3B','ant','Complete the blank with the opposite adjective. Match the subject.',
+    ['Ta sœur est travailleuse ? Mais non, elle est ___.','paresseuse','The opposite of travailleur is paresseux. Elle needs paresseuse.'],
+    ['Tes cousins sont faibles ? Mais non, ils sont ___.','forts','Fort is the opposite of faible. Ils requires the masculine plural.']);
+  add('3B1','numadj','Spell out the number and change the noun and adjective to feminine plural.',
+    ['81 étudiants sérieux','quatre-vingt-une étudiantes sérieuses','81 has no et or s on vingt. Une agrees with étudiantes.'],
+    ['200 musiciens courageux','deux cents musiciennes courageuses','Cent is multiplied and final, so it takes s. Make both words feminine plural.']);
+  add('3B1','num','Write the entire quantity in French words.',
+    ['2,000,000 students · use étudiant','deux millions d’étudiants','Millions takes s. Use d’ directly before étudiants.'],
+    ['2,000,006 students · use étudiant','deux millions six étudiants','Six follows millions, so there is no de before the noun.']);
+  add('3B1','numop','Write the full operation in French words. Use font for the equals sign.',
+    ['71 + 20 = 91','soixante et onze plus vingt font quatre-vingt-onze','71 uses et onze. 91 goes straight to onze.'],
+    ['100 − 20 = 80','cent moins vingt font quatre-vingts','Only the multiplied vingt at the end of 80 takes s.'],
+    ['4 × 50 = 200','quatre fois cinquante font deux cents','Use fois for multiplication. Deux cents ends in s.']);
+
+  section('Traduction');
+  add('1B','exam-articles','Translate the whole phrase in the plural.',
+    ['the desks · use bureau','les bureaux','Use les for the plural and change -eau to -eaux.'],
+    ['the animals','les animaux','Animal changes -al to -aux in the plural.']);
+  add('2A','exam-subjects','Translate the sentence using étudier and parler.',
+    ['I study French and I speak French.','J’étudie le français et je parle français.|J’étudie le français et parle français.','Studying a language takes its article. Speaking it usually drops the article.'],
+    ['I study English and I speak English.','J’étudie l’anglais et je parle anglais.|J’étudie l’anglais et parle anglais.','Use l’ before anglais after étudier. Drop it after parler.']);
+  add('2B','m-prep','Translate the sentence. Use parler.',
+    ['I speak to the students.','Je parle aux élèves.|Je parle aux étudiants.|Je parle aux étudiantes.','Parler à + les élèves gives parler aux élèves.'],
+    ['I speak to the teacher. Use le professeur.','Je parle au professeur.','Parler à + le professeur gives parler au professeur.']);
+  add('3B2','m-place','Translate the whole sentence. Use the location given.',
+    ['The bag is to the left of the books. Use le sac.','Le sac est à gauche des livres.','À gauche de ends in de. De + les becomes des.'],
+    ['The desk is next to the window. Use le bureau.','Le bureau est à côté de la fenêtre.','Keep de la before the feminine noun fenêtre.']);
+  add('3B2','m-place','Replace the names with one pronoun. Write the entire phrase.',
+    ['en face de Paul et Marie','en face d’eux','Use eux for a mixed group after a preposition. De becomes d’ before eux.'],
+    ['avec Léa et Anne','avec elles','After avec use the stressed form elles for an all-female group.']);
+  return parts;
+}
+
+function MidyearQuiz() {
+  onPage = false;
+  const sections = midyearQuestions();
+  const count = sections.reduce((n,part)=>n+part.questions.length,0);
+  const label = (title,n) => title + ' · ' + n;
+  const stage = h('div');
+  const menu = h('select.exam-jump',{'aria-label':'Choose practice set',onchange:()=>load()},
+    h('option',{value:'all'},label('Full quiz',count)),
+    sections.map((p,i)=>h('option',{value:i},label(p.short,p.questions.length))));
+  const exit = h('a.reader-back',{href:'#sheet'},'Pause & exit');
+  const root = h('div.exam.practice-exam',null,
+    h('header.exam-line',null,h('h1',null,'Mid-year practice'),h('div.reader-tools',null,menu,exit)),stage);
+  const key = () => 'midyearPractice:v1:' + menu.value;
+  const button = (title,click,primary=false) => h('button.btn.' + (primary ? 'primary' : 'ghost'),{type:'button',onclick:click},title);
+  let run;
+  function persist() {
+    store.set(key(),run);
+    store.set('midyearSet',menu.value);
+  }
+  function load(fresh=false) {
+    run = !fresh && store.get(key(),null);
+    if (!run || run.reset !== (P.wordsReset || 0)) {
+      const bank = fresh ? midyearQuestions() : sections;
+      const qs = menu.value === 'all' ? bank.flatMap(p=>p.questions) : bank[Number(menu.value)].questions;
+      run = {qs,at:0,reset:P.wordsReset || 0};
+    }
+    draw();
+  }
+  function results() {
+    const wrong = run.qs.filter(q=>!q.ok);
+    const retry = () => {
+      // Retrying a miss never changes the first-pass score or counts a second drill.
+      run.retry = wrong.filter(q=>!q.recovered).map(q=>run.qs.indexOf(q));
+      run.at = 0;
+      draw();
+    };
+    const left = wrong.filter(q=>!q.recovered).length;
+    const again = button('New quiz',()=>load(true),!left);
+    exit.textContent = 'Back to Quiz';
+    stage.replaceChildren(h('section.learn-board',null,
+      h('div.learn-label',null,'First attempt'),
+      h('h2',null,(run.qs.length-wrong.length) + ' of ' + run.qs.length + ' correct'),
+      run.retry ? h('p',null,(wrong.length-left) + ' of ' + wrong.length + ' missed questions corrected on retry.') : null,
+      h('div.row',null,left ? button('Retry missed ('+left+')',retry,true) : null,again,shortLink()),
+      h('ul.learn-list',null,sections.map(p=>{
+        const items=run.qs.filter(q=>q.part===p.name);
+        return items.length ? h('li',null,h('span',null,p.name),h(items.some(q=>!q.ok)?'b.miss-count':'b',null,items.filter(q=>q.ok).length+' / '+items.length)) : null;
+      })),
+      wrong.length ? h('details.vocab-extra',null,h('summary',null,'Review answers and rules'),
+        wrong.map(q=>h('section.ink-topic',null,h('h4',null,q.show),h('p',null,q.ask),
+          h('div.ink-fr',{lang:'fr'},q.answers[0]),h('p',null,q.why)))) : null));
+    renderNav();
+    stage.querySelector('button')?.focus({preventScroll:true});
+  }
+  function draw() {
+    persist();
+    const total = run.retry ? run.retry.length : run.qs.length;
+    if (run.at >= total) return results();
+    exit.textContent = 'Pause & exit';
+    const q = run.qs[run.retry ? run.retry[run.at] : run.at];
+    const input = textInput('fr','practice-answer',{'aria-labelledby':'practice-question practice-task',maxlength:220});
+    const feedback = h('div',{'aria-live':'polite'});
+    const task = h('p.prompt',{id:'practice-task'},q.ask);
+    const show = h('h2',{id:'practice-question'},q.show);
+    const advance = button(run.at+1===total?'See results':'Next question →',()=>{
+      run.at++; delete run.result; delete run.draft; draw();
+    },true);
+    const submit = button('Check answer',()=>grade(false),true);
+    const controls = h('div',null,accentKeys(),h('div.row',null,submit,button('I don’t know',()=>grade(true))));
+    const board = h('section.learn-board',null,
+      h('div.learn-meta',null,h('b',null,(run.retry?'Retry · ':'') + q.part),
+        h('span',null,q.lesson + ' · ' + (run.at+1) + ' of ' + total)),
+      h('progress',{'aria-label':'Questions checked',max:total,value:run.at}),
+      show,task,input,controls,feedback);
+    const progress = board.querySelector('progress');
+    function reveal() {
+      const {ok,accent,skipped} = run.result;
+      input.readOnly = true;
+      input.classList.add(ok?'ok':'no');
+      progress.value = run.at + 1;
+      controls.hidden = true;
+      const accept = button('Accept my answer',()=>{
+        if (run.result.ok) return;
+        if (run.retry) q.recovered = true;
+        else { q.ok = true; unrecord(q); }
+        run.result.ok = true;
+        input.classList.remove('no');
+        persist(); reveal();
+      });
+      const correct = skipped || q.answers.includes('correct') ? q.answers[0] : closest(q.answers,input.value);
+      // Only mark a localized change. A blank or unrelated guess needs a clean model.
+      const typed = input.value.replace(/[’‘]/g, "'").trim().toLowerCase();
+      const near = !skipped && editDist(correct.replace(/[’‘]/g, "'").toLowerCase(),typed) <= Math.max(1,correct.length/2);
+      feedback.replaceChildren(h('div.learn-feedback.'+(ok?'right':'wrong'),null,
+        h('b',null,ok?'Correct':accent?'Check the accents':skipped?'Model answer':'Correction'),
+        !ok ? diff(correct,near ? typed.replace(/'/g,'’') : '',false) : null,h('p',null,q.why)),
+        h('div.row',null,advance,!ok && !skipped ? accept : null));
+      advance.focus({preventScroll:true});
+      if (advance.getBoundingClientRect().bottom>window.innerHeight) advance.scrollIntoView({block:'nearest'});
+    }
+    function grade(skip) {
+      if (run.result || (!skip && !input.value.trim())) return;
+      const answer = skip ? '' : input.value.trim().normalize('NFC');
+      const result = check(q,answer);
+      if (run.retry) q.recovered = result.ok;
+      else { q.ok = result.ok; record(q,result.ok); }
+      run.result = {...result,skipped:skip};
+      persist(); reveal();
+    }
+    input.value = run.draft || '';
+    submit.disabled = !input.value.trim();
+    input.addEventListener('input',()=>{
+      submit.disabled = !input.value.trim();
+      run.draft = input.value; persist();
+    });
+    input.addEventListener('keydown',e=>{
+      if (e.isComposing || e.repeat || run.result) return;
+      if (e.key === 'Enter') { e.preventDefault(); grade(false); }
+      if (e.key === 'Escape') { e.preventDefault(); grade(true); }
+    });
+    stage.replaceChildren(board);
+    if (run.result) reveal();
+    requestAnimationFrame(()=>{
+      if (!board.isConnected) return;
+      if (run.result) advance.focus({preventScroll:true});
+      else if (!matchMedia('(pointer: coarse)').matches) input.focus({preventScroll:true});
+      if (board.getBoundingClientRect().top < 0) board.scrollIntoView({block:'start'});
+    });
+  }
+  const saved = store.get('midyearSet','all');
+  if ([...menu.options].some(o=>o.value===saved)) menu.value=saved;
+  load();
+  return root;
+}
+
 
 /* ---------- practice sheet ---------- */
 // A worksheet like the class handouts: every part at once, type all the answers, then check the whole sheet.
@@ -4427,9 +4757,9 @@ function Sheet() {
   const checkBtn = h('button.btn.primary', { type: 'button', onclick: grade }, 'Check my answers');
   const bar = h('div.sheet-bar', null, accentKeys(), h('div.row', null, score, h('button.btn', { type: 'button', onclick: () => go('sheet') }, 'New quiz')));
   parts.forEach((c, i) => fadeUp(c, 50 * i));
-  setTimeout(() => items[0] && items[0].inp.focus(), 60);
+  setTimeout(() => items[0]?.inp.focus({preventScroll:true}), 60);
   return h('div', null,
-    h('h1', null, 'Quiz'),
+    h('div.exam-line',null,h('h1', null, 'Quiz'),examLink()),
     h('p.lede', null, 'A quiz like the class handouts, with new questions every time. Press Enter to check each answer as you go, or fill them all in and check at the end: mistakes show the right answer and the rule.'),
     picker,
     h('div.note-box', null, h('b', null, 'Remember. '), REMIND[pick(only && only !== 'devoir' ? REMIND_OF[only.replace('d:', '')] || ['before'] : devoir ? ['cest', 'num'] : ['hair', 'colors', 'num', 'before'])][1]),

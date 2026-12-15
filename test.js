@@ -560,3 +560,43 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(FR.review(context.P.cards[easy[1].id],3,now+FR.DAY).due > now+FR.DAY);
   console.log('vocabulary learning ok');
 }
+
+// Exercise every alternative in the cumulative practice bank, including clock conversions.
+{
+  const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
+  const bank = html.slice(html.indexOf('function midyearQuestions()'),html.indexOf('function MidyearQuiz()'));
+  let variant = 0;
+  const build = require('vm').runInNewContext(bank + '\nmidyearQuestions', {
+    pick:xs=>xs[variant % xs.length], shuffle:xs=>xs
+  });
+  const military = new Map([
+    ['8:15 PM','vingt heures quinze'],['4:30 PM','seize heures trente'],
+    ['10:25 PM','vingt-deux heures vingt-cinq'],['4:14 PM','seize heures quatorze'],
+    ['9:45 PM','vingt et une heures quarante-cinq'],['6:30 AM','six heures trente'],['7:57 AM','sept heures cinquante-sept']
+  ]);
+  for (;variant<military.size;variant++) {
+    const parts = build(), all = parts.flatMap(p=>p.questions);
+    assert.equal(all.length,40);
+    assert.deepEqual(new Set(all.map(q=>q.lesson)),new Set(FR.SECTIONS.map(x=>x.id)));
+    assert.equal(new Set(all.map(q=>q.show + q.ask)).size,all.length);
+    for (const q of all) {
+      assert.ok(q.ask && q.show && q.why && q.answers.length && q.word && q.part);
+      if (q.topic.startsWith('m-')) assert.ok(FR.AREAS.some(a=>'m-'+a.id===q.topic));
+      for (const a of q.answers) assert.ok(check(q,a).ok,a);
+      assert.ok(!check(q,'').ok);
+    }
+    const fixes = parts[0].questions;
+    assert.equal(fixes.length,6);
+    assert.equal(fixes.filter(q=>check(q,'correct').ok).length,1);
+    for (const q of fixes) assert.equal(check(q,q.show).ok,check(q,'correct').ok);
+    const [standard,train,subtract,repair] = parts[3].questions;
+    assert.equal(standard.show,train.show);
+    assert.ok(check(train,'Il est '+military.get(train.show)).ok);
+    assert.ok(!check(train,standard.answers[0]).ok);
+    assert.ok(!check(standard,train.answers[0]).ok);
+    assert.ok(subtract.answers.every(a=>a.includes('moins')));
+    assert.ok(!check(repair,repair.show).ok);
+    if (standard.show==='9:45 PM') assert.equal(standard.answers.length,6);
+  }
+  console.log('mid-year practice ok');
+}
