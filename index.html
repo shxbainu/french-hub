@@ -990,17 +990,23 @@ body.printing .side { display: none; }
 .learn-page > .exam-line h1 {font-size:2.1em;}
 .learn-page .btn {padding:.55em 1em; font-size:1em;}
 .learn-page > .exam-line .ghost {padding-inline:.5em;}
-.learn-page .btn,.learn-entry .btn,.card-setup .btn {border-radius:.6rem; min-height:44px;}
+.learn-page .btn,.card-setup .btn {border-radius:.6rem; min-height:44px;}
 .btn.primary.learn-launch,.learn-page .btn.primary {background:rgb(var(--navy));color:rgb(var(--surface));border-color:transparent;}
 .btn.primary.learn-launch:hover,.learn-page .btn.primary:hover:not(:disabled) {background:rgb(var(--gm));}
-.learn-entry,.learn-board {background:rgb(var(--surface));border:1px solid rgb(var(--line));border-top:.25rem solid rgb(var(--navy));border-radius:.75rem;}
-.learn-entry {margin:1.5rem 0; display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:1.5rem;}
-.prep-entry {flex:1 0 100%;border-top:1px solid rgb(var(--line));padding-top:.8rem;display:flex;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;}
-.learn-entry h2,.learn-entry p {margin:0 0 .25rem;}
+.learn-board {background:rgb(var(--surface));border:1px solid rgb(var(--line));border-top:.25rem solid rgb(var(--navy));border-radius:.75rem;}
 .learn-board {width:min(100%,55em);margin:clamp(1em,4vh,2.5em) auto 0;padding:clamp(1em,3cqi,1.75em);overflow-wrap:anywhere;}
 .learn-meta,.learn-foot,.learn-term,.learn-label,.learn-sound,.learn-topic {display:flex;align-items:center;gap:.65em;flex-wrap:wrap;}
 .learn-meta,.learn-foot {justify-content:space-between;color:rgb(var(--muted));}
 .learn-meta {font-size:.95em;font-variant-numeric:tabular-nums;}
+
+.vocab-extra {border-top:1px solid rgb(var(--line));padding:1rem 0;}
+.vocab-extra > summary {cursor:pointer;font-weight:800;color:rgb(var(--navy));}
+.vocab-extra[open] > summary {margin-bottom:1rem;}
+.learn-home .card-setup {padding:clamp(1rem,2cqi,1.6rem);margin:1rem 0 1.5rem;}
+.learn-home .card-setup h2 {margin:0 0 1rem;}
+.learn-home .card-info {margin:1rem 0;max-width:65ch;}
+.learn-home .card-counts {margin:1rem 0;}
+.learn-home .card-counts b {font-size:1rem;}
 .learn-label {font-weight:800;font-size:.86em;letter-spacing:.085em;text-transform:uppercase;color:rgb(var(--navy));}
 .learn-progress {display:flex;gap:.4em;margin:.55em 0 1.25em;}
 .learn-progress i {flex:1;height:.32em;background:rgb(var(--line));border-radius:2px;}
@@ -1717,11 +1723,12 @@ function Vocab() {
     body.replaceChildren(el); fadeUp(el);
   }
   setTab(tab);
-  return h('div', null,
-    h('div.exam-line', null, h('h1', null, 'Vocab'), h('a.reader-open', {href:'#flashcards'}, icon('book'), 'Class flashcards · 1A–3B2',icon('arrow'))),
-    vocabEntry(),
-    h('p.lede', null, l + ' of ' + ADJ.length + ' adjectives and jobs learned · ' + due.length + ' due for forms review.'),
-    tabs, body);
+  return h('div',null,Flashcards(true),
+    h('details.vocab-extra',{open:store.get('extraPractice',false),
+      ontoggle:e=>{if(e.target.isConnected) store.set('extraPractice',e.target.open);}},
+      h('summary',null,'Extra practice · forms and vocabulary checks'),
+      h('p.lede',null,l + ' of ' + ADJ.length + ' adjectives and jobs learned · ' + due.length + ' due for forms review.'),
+      tabs,body));
 }
 function LearnTab() {
   const group = nextGroup().map((id) => byId[id]);
@@ -2503,7 +2510,15 @@ let learnReturn = null;
 const learnDefaults = {scope:'all', reverse:false, focus:'mix', query:''};
 const prepDefaults = {...learnDefaults,scope:'prepositions'};
 const learnKey = (c) => 'learnRound:' + JSON.stringify([c.scope,c.reverse,c.focus,c.query]);
-const learnId = (w,c) => (c.scope === 'prepositions' ? 'learn:prepositions:' : 'learn:') + cardId(w,c.reverse);
+// Every lesson filter uses the same schedule. Keep the newest pre-split review on sync too.
+function learnId(w,c) {
+  const key = cardId(w,c.reverse), shared = 'learn:' + key, legacy = 'learn:prepositions:' + key;
+  if (P.cards[legacy]) {
+    if (!P.cards[shared] || P.cards[legacy].last > P.cards[shared].last) P.cards[shared] = P.cards[legacy];
+    delete P.cards[legacy];
+  }
+  return shared;
+}
 const learnCount = n => n + (n === 1 ? ' term' : ' terms');
 function deckPool(scope, query) {
   const reviewIn = {'3B2':['avec','sans','dans','sous'], '2B.1':['qui','avoir'], '3B1':['soixante']};
@@ -2559,6 +2574,15 @@ function filterLearnRound(s, keep) {
 }
 // Keep the class order for introductions. In mixed rounds, make room for older
 // recall prompts without letting a large review backlog block all new terms.
+// A guided pass tracks coverage locally. It never resets scores or review dates.
+function guidedSeen(c, completed = []) {
+  const key = 'seen:' + learnKey(c), reset = P.wordsReset || 0;
+  const saved = store.get(key,null);
+  const ids = new Set(saved?.reset === reset ? saved.ids : []);
+  for (const item of completed) ids.add(item.id);
+  if (completed.length) store.set(key,{reset,ids:[...ids]});
+  return ids;
+}
 function learnPlan(c, pool = deckPool(c.scope,c.query), now = Date.now()) {
   const card = w => P.cards[learnId(w,c)];
   const state = w => wstate({id:cardId(w,c.reverse)});
@@ -2567,11 +2591,13 @@ function learnPlan(c, pool = deckPool(c.scope,c.query), now = Date.now()) {
   const unseen = pending.filter(w => state(w) === 'new');
   const missed = pending.filter(w => state(w) === 'missed');
   let group;
-  if (c.focus === 'all') group = shuffle(pool).sort((a,b) => (card(a)?.last || 0) - (card(b)?.last || 0));
+  if (c.focus === 'guided') {
+    const seen = guidedSeen(c);
+    group = pool.filter(w => !seen.has(w.id));
+  } else if (c.focus === 'all') group = shuffle(pool).sort((a,b) => (card(a)?.last || 0) - (card(b)?.last || 0));
   else if (c.focus === 'due') group = due;
   else if (c.focus === 'missed') group = pool.filter(w => state(w) === 'missed').sort((a,b) => (card(a)?.due || 0) - (card(b)?.due || 0));
   else if (c.focus === 'new') group = unseen;
-  else if (c.scope === 'prepositions') group = [...due,...pending];
   else {
     const practice = [...due,...missed];
     group = [...practice.slice(0,2),...unseen,...practice.slice(2),...pending.filter(w => state(w) === 'known')];
@@ -2590,7 +2616,7 @@ function learnPlan(c, pool = deckPool(c.scope,c.query), now = Date.now()) {
 }
 function newLearnRound(c, batch) {
   const intro = [], items = batch.map((w,i) => {
-    const match = !P.cards[learnId(w,c)] || c.focus === 'all';
+    const match = c.focus === 'guided' || c.focus === 'all' || !P.cards[learnId(w,c)];
     if (match) intro.push(i);
     return {id:w.id, match, errors:0, left:1, tried:false};
   });
@@ -2683,6 +2709,10 @@ function learnLaunch(c, pool) {
   const saved = pausedRound(c), plan = learnPlan(c,pool);
   const n = saved?.items.length || plan.batch.length;
   if (!n) {
+    if (c.focus === 'guided' && (pool || deckPool(c.scope,c.query)).length)
+      return h('button.btn.primary.learn-launch',{type:'button',onclick:()=>{
+        store.set('seen:' + learnKey(c),null); openLearn(c);
+      }},'Learn again',icon('arrow'));
     if (c.focus !== 'mix' || !Number.isFinite(plan.next)) return null;
     return h('button.btn.primary.learn-launch',{type:'button',onclick:()=>openLearn({...c,focus:'all'})},icon('book'),'Learn again');
   }
@@ -2690,20 +2720,8 @@ function learnLaunch(c, pool) {
   return h('button.btn.primary.learn-launch',{type:'button',onclick:()=>openLearn(c)},icon('book'),label,icon('arrow'));
 }
 function openLearn(c) {
-  if (c.scope !== 'prepositions') store.set('learnLast',c);
-  go(c.scope === 'prepositions' ? 'prepositions' : 'learn',ClassLearn(c));
-}
-function vocabEntry() {
-  let c = store.get('learnLast',learnDefaults);
-  if (!pausedRound(c) && !learnPlan(c).batch.length) c = learnDefaults;
-  const plan = learnPlan(c), start = learnLaunch(c);
-  const scope = c.scope === 'all' ? 'All lessons' : SEC[c.scope]?.title || 'Unité ' + c.scope.slice(1);
-  return h('section.learn-entry',null,h('div',null,h('h2',null,'Learn vocabulary'),h('p',null,
-    scope + (c.query ? ' · “' + c.query + '”' : ''), ' · ', c.reverse ? 'Write in English' : 'Write in French',
-    plan.due ? ' · ' + plan.due + ' due' : ''), h('a.reader-open',{href:'#flashcards'}, 'Choose a lesson',icon('arrow'))),
-    start || h('a.reader-open',{href:'#flashcards'},'Study flashcards'),
-    h('div.prep-entry',null,h('a.reader-open',{href:'#prepositions'},'Learn prepositions',icon('arrow')),
-      h('span.note',null,'3B2 · ' + deckPool('prepositions').length + ' terms · 5 at a time')));
+  store.set('learnLast',c);
+  go('learn',ClassLearn(c));
 }
 function showClassPaper(sheet, section) {
   const article = h('article.paper',{lang:'fr'},paperNodes(sheet.html));
@@ -2767,12 +2785,13 @@ function learnFix(q, given, result) {
     diff(gold,given,q.lang === 'en'));
 }
 function learnReport(s,c,leave) {
+  if (c.focus === 'guided') guidedSeen(c,s.items);
   const plan = learnPlan(c), deferred = s.items.filter(i => i.deferred).length;
   const skipped = s.items.filter(i => i.known).length, tested = s.items.length - skipped;
   const recalled = tested - deferred, recovered = s.items.filter(i => i.errors && !i.left).length;
-  const next = plan.batch.length && (c.focus === 'mix' || c.focus === 'new' || c.focus === 'due');
+  const next = plan.batch.length && ['guided','mix','new','due'].includes(c.focus);
   const again = next ? c : {...c,focus:'mix'};
-  if (!next && c.focus !== 'mix' && c.scope !== 'prepositions') store.set('learnLast',again);
+  if (!next && c.focus !== 'mix') store.set('learnLast',again);
   const nextN = next ? plan.batch.length : learnPlan(again).batch.length;
   return h('section.learn-board',null,
     h('div.learn-label',null,icon('check'),'Round complete'),
@@ -2791,7 +2810,7 @@ function learnReport(s,c,leave) {
     })),
     h('div.learn-foot',null,nextN ? h('button.btn.primary',{type:'button',onclick:()=>openLearn(again)},
       next ? 'Next ' + learnCount(nextN) : 'Continue mixed practice',icon('arrow')) : null,
-      h('button.btn',{type:'button',onclick:leave},'Back to flashcards')));
+      h('button.btn',{type:'button',onclick:leave},c.home ? 'Back to Vocab' : 'Back to flashcards')));
 }
 function ClassLearn(c = store.get('learnLast',learnDefaults)) {
   // A saved round may point to the retired test-direction cards.
@@ -2799,7 +2818,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
   onPage = false;
   const leave = () => {
     learnReturn = c;
-    go('flashcards');
+    go(c.home ? 'vocab' : 'flashcards');
   };
   let s = pausedRound(c) || newLearnRound(c,learnPlan(c).batch);
   let turn = 0;
@@ -2827,9 +2846,9 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
       }
       const plan = learnPlan(c), t = plan.next;
       if (plan.batch.length) return display(h('div.learn-board',null,h('h2',null,'No words left in this round'),
-        h('div.learn-foot',null,action('Back to flashcards',leave),learnLaunch(c))));
+        h('div.learn-foot',null,action(c.home ? 'Back to Vocab' : 'Back to flashcards',leave),learnLaunch(c))));
       return display(h('div.learn-board',null,h('h2',null,Number.isFinite(t) ? 'Next review ' + when(t) : 'No terms in this set'),
-        c.scope === 'prepositions' && Number.isFinite(t) ? learnLaunch(c) : h('p',null,'Choose another lesson or shuffle all to keep practising.'),action('Back to flashcards',leave,true)));
+        c.focus === 'guided' || (c.focus === 'mix' && Number.isFinite(t)) ? learnLaunch(c) : h('p',null,'Choose another lesson or shuffle all to keep practising.'),action(c.home ? 'Back to Vocab' : 'Back to flashcards',leave,true)));
     }
     const meeting = s.at < s.intro.length;
     const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnWord(c,item.id);
@@ -2955,15 +2974,16 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
   return wrap;
 }
 
-function Flashcards() {
-  const resume = learnReturn;
+function Flashcards(home = false) {
+  const last = store.get('learnLast',null);
+  const resume = learnReturn || (home && last && pausedRound(last) && last.scope === store.get('cardScope',last.scope) ? last : null);
   learnReturn = null;
   const restored = resume && {cardScope:resume.scope,cardDirection:resume.reverse?'fr':'en',cardFocus:resume.focus === 'due'?'mix':resume.focus};
   const notice = wordNotice(), removed = h('details.removed-words');
   let limit = 20;
   const menu = (label, options, key) => {
     const el = h('select', { 'aria-label':label }, options.map(([value,title]) => h('option', {value},title)));
-    const saved = restored?.[key] ?? lessonDeck?.filters[key] ?? store.get(key,'');
+    const saved = restored?.[key] ?? lessonDeck?.filters[key] ?? (home && key === 'cardFocus' ? 'guided' : store.get(key,''));
     if (options.some(([id]) => saved === id)) el.value = saved;
     el.onchange = () => {
       if (lessonDeck) lessonDeck.filters[key] = el.value;
@@ -2975,7 +2995,7 @@ function Flashcards() {
   const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ['prepositions','3B2 · Prepositions only'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
     ...SECTIONS.filter(x => classCards.some(w => w.sec === x.id)).map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
   const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
-  const selection = menu('Focus', [['mix','Missed + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
+  const selection = menu('Mode', [['guided','Learn from scratch'],['mix','Review + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
   const search = h('input', {type:'search', placeholder:'Find a term in either language', 'aria-label':'Find a term', oninput:paint});
   if (resume) search.value = resume.query;
   const tallyBox = h('div.card-counts', {'aria-live':'polite'}), actions = h('div.row');
@@ -2989,7 +3009,7 @@ function Flashcards() {
     const byState = (name) => pool.filter((w) => state(w) === name);
     const missed = byState('missed'), fresh = byState('new'), known = byState('known');
     const target = selection.value;
-    const selected = ['mix','all'].includes(target) ? pool : byState(target);
+    const selected = ['guided','mix','all'].includes(target) ? pool : byState(target);
     const stats = {known:known.length,missed:missed.length,new:fresh.length,all:pool.length};
     const counts = [[pool.length,'in set'], [fresh.length,'unseen'],[missed.length,'missed'],[known.length,'known']];
     tallyBox.replaceChildren(...counts.map(([n,label]) => h('span', null, h('b', null,String(n)), ' ' + label)), ...(pool.length ? [sbar(stats)] : []));
@@ -3012,16 +3032,25 @@ function Flashcards() {
       const m = shuffle(missed), f = shuffle(fresh);
       return shuffle([...m.slice(0,10),...f,...m.slice(10),...shuffle(known)].slice(0,n));
     };
-    const config = {scope:scope.value,reverse,focus:target,query};
-    const launch = learnLaunch(config,pool), due = learnPlan(config,pool).due;
+    const config = {scope:scope.value,reverse,focus:target,query,home};
+    const plan = learnPlan(config,pool), launch = learnLaunch(config,pool), due = plan.due;
     const doingReviews = pausedRound({...config,focus:'due'});
     const reviewDue = target === 'mix' && (due || doingReviews) ? h('button.btn',{type:'button',onclick:()=>openLearn({...config,focus:'due'})},doingReviews ? 'Resume review' : 'Review due · ' + due) : null;
-    actions.replaceChildren(...[launch,reviewDue].filter(Boolean),...(n ? [
+    const drills = n ? [
       h('button.btn',{type:'button',onclick:() => round(true,batch())}, 'Flip ' + n + (n===1?' card':' cards'), icon('arrow')),
       h('button.btn',{type:'button',onclick:() => round(false,batch())},reverse?'Type the English':'Type the French')
-    ] : launch ? [] : [h('p',null,pool.length ? 'No ' + (target === 'new' ? 'unseen' : 'missed') + ' terms here. Change Focus to shuffle all.' : 'No matches in this lesson.')]));
-    info.textContent = launch ? 'Write each answer in ' + (reverse ? 'English' : 'French') + '. Missed words come back after other cards or in a later review.' : n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
+    ] : [];
+    actions.replaceChildren(...[launch,reviewDue].filter(Boolean));
+    if (drills.length) {
+      if (home) actions.append(h('details',null,h('summary',{style:'cursor:pointer'},'Flip or type cards'),h('div.row',null,drills)));
+      else actions.append(...drills);
+    } else if (!launch) actions.append(h('p',null,pool.length ? 'No matching terms. Choose Learn from scratch.' : 'No matches in this lesson.'));
+    info.textContent = target === 'guided' && pool.length ?
+      (pausedRound(config) ? 'Continue where you stopped.' : !plan.batch.length ?
+        'You’ve seen every term. Learn again or choose Review + new for scheduled reviews.' :
+        'See up to 5 words with their meanings, match them, then write from memory. No pretest.') : launch ? 'Write each answer in ' + (reverse ? 'English' : 'French') + '. Missed words come back after other cards or in a later review.' : n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
       'Misses come back after a few cards. Get them right in a fresh round to mark them known.') : '';
+    if (home && query) info.prepend('Filtered by “' + search.value.trim() + '”. ');
     const row = (w,hidden) => {
       const button = h('button.word-action',{type:'button',
         'aria-label':(hidden ? 'Restore ' : 'Remove ') + w.fr + (hidden ? ' to practice' : ' from practice'),
@@ -3054,16 +3083,17 @@ function Flashcards() {
     list();
   }
   paint();
-  return h('div.card-page',null,
-    h('header.exam-line', null, h('div', null,
-      lessonDeck ? h('a.reader-back', {href:'#'+lessonDeck.page}, '← Back to ' + lessonDeck.id) : h('a.reader-back',{href:'#vocab'},'← Vocab'),
-      h('h1',null,'Class flashcards')), exportAll),
-    h('section.card-setup',null,h('div.card-menus', null, [scope,direction,selection].map((el)=>h('label',null,el.getAttribute('aria-label'),el))),
-      tallyBox, actions, info),
-    h('div.exam-line',null,h('h2',null,'Browse terms'),search),
-    removed,notice,catalogue);
+  const browse = [h('div.exam-line',null,h('h2',null,'Browse terms'),search),removed,notice,catalogue];
+  return h(home ? 'div.card-page.learn-home' : 'div.card-page',null,
+    home ? h('header.exam-line',null,h('h1',null,'Vocab'),exportAll) :
+      h('header.exam-line', null, h('div', null,
+        lessonDeck ? h('a.reader-back', {href:'#'+lessonDeck.page}, '← Back to ' + lessonDeck.id) : h('a.reader-back',{href:'#vocab'},'← Vocab'),
+        h('h1',null,'Class flashcards')), exportAll),
+    h('section.card-setup',null,home && h('h2',null,'Learn vocabulary'),
+      h('div.card-menus', null, [scope,selection,direction].map((el)=>h('label',null,el.getAttribute('aria-label'),el))),
+      home ? [info,actions,tallyBox] : [tallyBox,actions,info]),
+    home ? h('details.vocab-extra',{open:!!search.value},h('summary',null,'Browse and manage words'),browse) : browse);
 }
-
 function CheckTab() {
   let scope = store.get('vscope', 'all');
   const lessons = SECTIONS.filter(x => allw().some(w => w.sec === x.id));

@@ -478,6 +478,19 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   }
   assert.ok(hard.items.every(i => i.deferred));
 
+  // A guided pass teaches even previously reviewed terms and advances without resetting them.
+  const guided = {scope:'all',focus:'guided',query:'',reverse:false};
+  const data = new Map(), beforeGuided = JSON.stringify(context.P.cards);
+  context.store = {get:key=>data.get(key),set:(key,val)=>data.set(key,val)};
+  context.learnKey = c=>JSON.stringify(c);
+  const intro = newLearnRound(guided,learnPlan(guided,pool).batch);
+  assert.equal(intro.intro.length,5);
+  context.guidedSeen(guided,intro.items);
+  assert.ok(learnPlan(guided,pool).batch.every(w=>!first.includes(w)));
+  assert.equal(learnPlan(guided,first).batch.length,0);
+  assert.equal(learnPlan({...guided,scope:'1A'},first).batch.length,5);
+  assert.equal(JSON.stringify(context.P.cards),beforeGuided);
+
   // Older saves may still have completed words in the queue.
   context.learnKey = ()=>'test';
   context.deckPool = ()=>first;
