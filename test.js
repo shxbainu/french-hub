@@ -267,6 +267,11 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   const numbers = ctx.cards.filter(w=>w.kind==='number');
   assert.deepStrictEqual(Array.from(numbers,w=>+w.en[0]),patterns);
   const exported = new Map(ctx.rows.trim().split('\n').map(row=>row.split('\t')));
+  // Worksheet instructions are prompts, not vocabulary targets.
+  for (const term of ['corrigez','utilisez','écrivez','complétez','traduction']) {
+    assert.ok(!cards.has(term) && !exported.has(term),term);
+  }
+  assert.ok(!ctx.cards.some(w => w.topic === 'Test directions'));
   // Learn, Flashcards and the export share one card per verb.
   for (const verb of ['être','avoir','parler','manger','partager','voyager','commencer','penser','oublier','aimer']) {
     const word = FR.WORDS.find(w=>w.fr===verb);

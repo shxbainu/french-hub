@@ -2240,12 +2240,6 @@ function collectTerms() {
       ["on", "one (subject)", "we", "one"],
       ["ils", "they (masculine or mixed)", "they"]
     ]],
-    ["IMP", "Test directions", [
-      ["corrigez", "correct (command to the class)"],
-      ["utilisez", "use (command to the class)"],
-      ["écrivez", "write (command to the class)"],
-      ["complétez", "complete (command to the class)"]
-    ]],
     ["3A", "Family", [
       ["la famille", "family"],
       ["le petit-enfant", "grandchild"]
@@ -2914,6 +2908,8 @@ function learnReport(s,c,leave) {
       h('button.btn',{type:'button',onclick:leave},'Back to flashcards')));
 }
 function ClassLearn(c = store.get('learnLast',learnDefaults)) {
+  // A saved round may point to the retired test-direction cards.
+  if (c.scope === 'IMP') c = learnDefaults;
   onPage = false;
   const leave = () => {
     learnReturn = c;
@@ -3091,7 +3087,7 @@ function Flashcards() {
     return el;
   };
   const scope = menu('Lesson', [['all','All lessons · 1A–3B2'], ...[1,2,3].map((n) => ['u'+n,'Unité '+n]),
-    ...SECTIONS.map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
+    ...SECTIONS.filter(x => classCards.some(w => w.sec === x.id)).map((x) => [x.id, x.id + ' · ' + x.title])], 'cardScope');
   const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
   const selection = menu('Focus', [['mix','Missed + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
   const search = h('input', {type:'search', placeholder:'Find a term in either language', 'aria-label':'Find a term', oninput:paint});
@@ -3184,12 +3180,13 @@ function Flashcards() {
 
 function CheckTab() {
   let scope = store.get('vscope', 'all');
-  if (scope !== 'all' && !SEC[scope]) scope = 'all';
+  const lessons = SECTIONS.filter(x => allw().some(w => w.sec === x.id));
+  if (scope !== 'all' && !lessons.some(x => x.id === scope)) scope = 'all';
   const inScope = () => allw().filter((w) => scope === 'all' || w.sec === scope);
   const ws = inScope(), t = tally(ws), missed = ws.filter((w) => wstate(w) === 'missed');
   const sel = h('select', { onchange: (e) => { store.set('vscope', e.target.value); store.set('vtab', 'check'); go('vocab'); } },
     h('option', { value: 'all', selected: scope === 'all' }, 'The whole year (' + allw().length + ' words)'),
-    SECTIONS.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + allw().filter((w) => w.sec === x.id).length + ')')));
+    lessons.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + allw().filter((w) => w.sec === x.id).length + ')')));
   const num = (v, label, cls) => h('div.vnum', null, h('b.' + cls, null, String(v)), h('span', null, label));
   const gone = removedWords();
   const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
@@ -3469,7 +3466,7 @@ function Study(print, reading = false) {
       ["Ask a negative question", "Ne parles-tu pas français ?", "", "The hyphen holds ~parles-tu~ together. Put ~ne~ and ~pas~ around the whole pair."],
       ["Choose one question pattern", "Avec qui est-ce que [travailles-tu] ?", "Avec qui est-ce que [tu travailles] ?", "~Est-ce que~ already signals a question. Keep normal subject–verb order after it."]
     ] },
-    "IMP": { terms: ["corrigez", "écrivez", "complétez"], rows: [
+    "IMP": { rows: [
       ["Give one friend an order", "Donne[s] les devoirs !", "[Donne] les devoirs !", "Look for a command addressed to one friend. For this ~-er~ verb, remove the subject and the final s."],
       ["Ask a question", "Téléphones-tu au professeur ?", "", "The hyphen and ~tu~ signal a question. Keep the s. The command would be ~Téléphone au professeur !~"],
       ["Tell a friend to stay", "[Tu] ne rentre pas !", "[Ne rentre] pas !", "A command starts without a subject. The negative still wraps the verb."],
@@ -3619,7 +3616,7 @@ function Study(print, reading = false) {
         return h('p.ink-eg', null, french(fr), gloss ? h('span.ink-gloss', null, gloss) : null);
       }))));
     const check = checks[x.id];
-    const side = h('div.ink-side', null, figure, check && wordBank(x.id, check.terms));
+    const side = h('div.ink-side', null, figure, check?.terms && wordBank(x.id, check.terms));
     return h('div.sg-glance', null,
       h('div.ink-spread', null, side, body),
       h('div.ink-notes', null, notes.map(([type, cue, s]) =>
