@@ -2511,8 +2511,10 @@ handout('IMG_3872','Verbes en -er',[
   ['chercher','Ils [cherchent] le livre.','They’re looking for the book.'],
   ['retrouver','Je [retrouve] des amis dans le café.','I’m meeting up with friends in the café.'],
   ['aimer|habiter','[J’]aime · [J’]habite','I like · I live'],
-  ['manger|partager|nous mangeons|nous partageons','nous mang[e]ons · nous partag[e]ons','we eat · we share'],
-  ['commencer|nous commençons','commencer → nous commen[ç]ons','to start → we start']
+  ['manger|partager','nous mang[e]ons · nous partag[e]ons','we eat · we share'],
+  ['nous mangeons|nous partageons|nous voyageons','nous mang[e]ons · nous partag[e]ons','For -ger verbs, keep the e before -ons so the g stays soft.'],
+  ['commencer','commencer → nous commen[ç]ons','to start → we start'],
+  ['nous commençons','commencer → nous commen[ç]ons','Use ç before -ons so the c keeps its s sound.']
 ]);
 handout('IMG_3834','Questions and negatives',[
   ['ne ... pas','Je mange. → Je [ne] mange [pas].','I eat. → I don’t eat.'],
@@ -3696,9 +3698,9 @@ function Study(print, reading = false) {
     lesson?.focus({ preventScroll: true });
     lesson?.scrollIntoView();
   } }, h('option', { value: '' }, 'Jump to lesson'), list.map((x) => h('option', { value: x.id }, x.id + ' · ' + x.title)));
-  const guideUrl = 'guides/Lesson-guide.pdf?v=visual';
+  const guideUrl = 'guides/Lesson-guide.pdf?v=balanced';
   const printableGuide = () => h('a.reader-pdf', { href:guideUrl, target:'_blank', rel:'noopener',
-    title:'17 illustrated lessons and an answer key on page 18' }, icon('book'), 'Study guide PDF');
+    title:'17 illustrated lessons and an answer key on page 16' }, icon('book'), 'Study guide PDF');
 
   // The reading view contains only the lesson notes, in SECTIONS order.
   if (reading) return h('div.exam.reader', null,
@@ -4118,7 +4120,7 @@ function Study(print, reading = false) {
       }))),
   };
   const pdfs = [
-    ['Study guide · rules and examples', '18 pages', guideUrl],
+    ['Study guide · rules and examples', '16 pages', guideUrl],
     ['Quick review', '3 pages', 'guides/Quick-review.pdf?v=rules'],
     ['Fillable practice sheet', '4 pages', 'guides/French-I-study-guide.pdf'],
     ['Full workbook & keys', '20 pages', 'guides/Study-guide.pdf']
