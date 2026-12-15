@@ -2134,14 +2134,6 @@ function collectTerms() {
       ["la télévision", "television", "TV"],
       ["un objet", "object"]
     ]],
-    ["1B", "Articles", [
-      ["le", "the (masculine singular)"],
-      ["la", "the (feminine singular)"],
-      ["l'", "the (before a vowel or silent h)"],
-      ["les", "the (plural)"],
-      ["une", "one (feminine)", "a (feminine)"],
-      ["des", "some (plural)"]
-    ]],
     ["1B.1", "Être", [
       ["c'est", "it is", "this is"],
       ["ce sont", "these are", "those are", "they are"]
@@ -2170,9 +2162,6 @@ function collectTerms() {
       ["quelle", "which (feminine singular)"],
       ["quels", "which (masculine plural)"],
       ["quelles", "which (feminine plural)"],
-      ["au", "to the (masculine singular)", "at the (masculine singular)"],
-      ["aux", "to the (plural)", "at the (plural)"],
-      ["du", "of the (masculine singular)", "from the (masculine singular)"],
       ["le premier jour", "the first day"],
       ["la semaine prochaine", "next week"],
       ["le dernier cours", "the last class", "the last course"],
@@ -2401,8 +2390,7 @@ handout('IMG_3810','Counting',[
   ['un ordinateur|la bibliothèque','Il y a combien [d’]ordinateurs dans la bibliothèque ?','How many computers are there in the library?']
 ]);
 handout('IMG_3808','Articles and plurals',[
-  ["le|la|l'|les",'[le] chanteur · [la] chanteuse · [l’]acteur · [les] acteurs','the singer (m. / f.) · the actor · the actors'],
-  ['une|des|un étudiant|une étudiante','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
+  ['un étudiant|une étudiante','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
   ['un ami|une amie','un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
   ['un acteur|une actrice','l’act[eur] · une act[rice]','the actor · an actress'],
   ['le chanteur|la chanteuse','le chant[eur] · la chant[euse]','the male singer · the female singer'],
@@ -3304,7 +3292,7 @@ function Study(print, reading = false) {
       caption: "Four ways to ask “what”",
       models: [["Inversion", "[Que] lis-tu ?", "What are you reading?"], ["Statement order", "[Qu’est-ce que] tu lis ?"], ["Before a noun", "[Quelles] notes as-tu ?", "What grades do you have?"], ["After a preposition", "De [quoi] parles-tu ?", "What are you talking about?"]],
       forms: [],
-      topics: [["One day or every week?", "The week starts on Monday. ~Lundi~ means on Monday, ~le lundi~ means every Monday. Count ~trois ans~, but say ~cette année~. Compare ~ce matin / ce soir~ with a whole ~matinée~ or an evening event, ~une soirée~.", ["Je travaille lundi. → Je travaille [le] lundi.", "I work this Monday. → I work every Monday."], ["le [premier] jour  ·  le [dernier] cours  ·  la semaine [prochaine]"]], ["Look at the noun", "Use ~ce~ for masculine, ~cet~ before a masculine vowel or silent h, ~cette~ for feminine and ~ces~ for all plurals. Match ~quel~ to gender and number too.", ["ce livre  ·  cet ami  ·  cette amie  ·  ces amis"], ["[quel] jour  ·  [quelle] heure  ·  [quels] cours  ·  [quelles] notes"]], ["Contract à and de", ["à + le → [au]  ·  à + les → [aux]"], ["de + le → [du]  ·  de + les → [des]"]]],
+      topics: [["One day or every week?", "The week starts on Monday. ~Lundi~ means on Monday, ~le lundi~ means every Monday. Count ~trois ans~, but say ~cette année~. Compare ~ce matin / ce soir~ with a whole ~matinée~ or an evening event, ~une soirée~.", ["Je travaille lundi. → Je travaille [le] lundi.", "I work this Monday. → I work every Monday."], ["le [premier] jour  ·  le [dernier] cours  ·  la semaine [prochaine]"]], ["Look at the noun", "Use ~ce~ for masculine, ~cet~ before a masculine vowel or silent h, ~cette~ for feminine and ~ces~ for all plurals. Match ~quel~ to gender and number too.", ["ce livre  ·  cet ami  ·  cette amie  ·  ces amis"], ["[quel] jour  ·  [quelle] heure  ·  [quels] cours  ·  [quelles] notes"]], ["Combine à or de with le and les", ["à + le → [au]  ·  à + les → [aux]"], ["Je parle [au] professeur. → Je parle [aux] élèves.", "I’m speaking to the teacher. → I’m speaking to the students."], ["de + le → [du]  ·  de + les → [des]"], ["Le livre [du] professeur. → Les livres [des] élèves.", "The teacher’s book. → The students’ books."]]],
       notes: [["warn", "Keep la and l’", "~Je parle au professeur, à la classe et à l’élève.~ Also keep ~de la~ and ~de l’~."]]
     },
     "2B.1": {
@@ -3473,6 +3461,7 @@ function Study(print, reading = false) {
       ["Give a group a negative order", "N’apportez pas [des] livres !", "N’apportez pas [de] livres !", "The command is negative. Change the indefinite article ~des~ to ~de~ after ~pas~."]
     ] },
     "2B": { terms: ["hier", "demain", "le lendemain"], rows: [
+      ["Speak to the students", "Je parle [à les] élèves.", "Je parle [aux] élèves.", "Start with ~parler à~ and ~les élèves~. Combine ~à + les~ into ~aux~. With ~la~, keep both words, as in ~Je parle à la classe~."],
       ["Talk about this afternoon", "[ce] après-midi", "ce[t] après-midi", "The class uses masculine ~un après-midi~. Before its opening vowel, ~ce~ becomes ~cet~."],
       ["Ask about grades", "[Quels] notes as-tu ?", "Quel[les] notes as-tu ?", "Start from ~une note~. The noun is feminine and plural here, so you need both the feminine ending and the s."],
       ["Give a weekly schedule", "Je travaille le lundi.", "", "The article ~le~ makes Monday a repeated event. Without it, ~lundi~ refers to one Monday."],

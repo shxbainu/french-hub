@@ -272,6 +272,11 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
     assert.ok(!cards.has(term) && !exported.has(term),term);
   }
   assert.ok(!ctx.cards.some(w => w.topic === 'Test directions'));
+  // Test articles in context and teach contractions as grammar.
+  for (const term of ['au','aux','du','des','le','la',"l'",'les','une'])
+    assert.ok(!cards.has(term) && !exported.has(term),term);
+  for (const term of ['le livre','la chaise','du matin','Puis-je aller aux toilettes ?'])
+    assert.ok(cards.has(term) && exported.has(term),term);
   // Learn, Flashcards and the export share one card per verb.
   for (const verb of ['être','avoir','parler','manger','partager','voyager','commencer','penser','oublier','aimer']) {
     const word = FR.WORDS.find(w=>w.fr===verb);
