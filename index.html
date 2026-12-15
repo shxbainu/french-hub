@@ -1014,6 +1014,18 @@ body.printing .side { display: none; }
 .learn-use {margin-top:1em;padding:.1em 0 .1em .85em;border-left:.22em solid rgb(var(--good));max-width:64ch;font-size:1em;}
 .learn-use > b {font-size:.85em;text-transform:uppercase;letter-spacing:.08em;color:rgb(var(--good));}
 .learn-use span,.learn-list [lang=fr] {font:bold 1.18em/1.45 Georgia,serif;color:rgb(var(--gm));}
+.learn-source {display:flex;align-items:baseline;gap:.2em 1em;flex-wrap:wrap;margin-bottom:.25em;}
+.learn-source b {font-size:.83em;letter-spacing:.055em;text-transform:uppercase;color:rgb(var(--good));}
+.learn-source button {background:none;border:0;padding:0;color:rgb(var(--navy));font:650 .9em/1.6 Manrope,system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;}
+.learn-contrast {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em;}
+.learn-contrast small {font-size:.94em;font-weight:600;color:rgb(var(--muted));}
+.learn-paper {padding:0;max-height:86dvh;width:min(94vw,46rem);border:1px solid rgb(var(--line));border-radius:.65rem;background:rgb(var(--surface));color:rgb(var(--ink));overscroll-behavior:contain;}
+.learn-paper::backdrop {background:rgb(var(--navy)/.48);}
+.learn-paper header {background:inherit;position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.5em 1em;font-size:1rem;border-bottom:1px solid rgb(var(--line));}
+.learn-paper .paper {box-shadow:none;border:0;}
+@media (max-width:600px) {
+  .learn-paper .cols2,.learn-paper .cols3 {grid-template-columns:100%;}
+}
 .learn-form,.learn-feedback {margin-top:1.25em;}
 .learn-form .choices button {min-width:0;font-size:1em;padding:.75em 1em;}
 .learn-form .choices .kbd {flex:none;}
@@ -1896,7 +1908,11 @@ function AllWords() {
 /* ---------- the whole year's vocab: what you know, what you don't ---------- */
 // Every word from the notes (WORDS) plus the 3A1 / 3B adjectives and jobs (ADJ). A word's state comes from its last answer.
 const SEC = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
-const ALLW_ALL = WORDS.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
+// IMG_3824 covers greetings. The classroom requests are on IMG_3848.
+// Apply the lesson assignment to vocab views only, preserving the shared IDs.
+const classWords = WORDS.filter(w => w.fr !== 'le nom').map(w =>
+  w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w);
+const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
 const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id) && !FEM_DUP.has(w.id));
@@ -2044,22 +2060,11 @@ function collectTerms() {
     ["3B", "Synonyms and antonyms", [
       ["la chanson", "song"]
     ]],
-    ["1A", "Introductions", [
-      ["Et vous, comment allez-vous ?", "And how are you (formal)?"],
-      ["tu", "you (one friend, subject)"],
-      ["vous", "you (polite or plural)"],
-      ["toi", "you (one friend, stressed)"],
-      ["te", "you (object before a verb)"],
-      ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"]
-    ]],
     ["1A.2", "Counting", [
       ["Il n'y a pas de", "there is no", "there are no"],
       ["combien de", "how many"],
-      ["C'est un livre.", "It is a book."],
-      ["Ce sont des livres.", "They are books."],
       ["la télévision", "television", "TV"],
-      ["un objet", "object"],
-      ["un numéro", "number"]
+      ["un objet", "object"]
     ]],
     ["1B", "Articles", [
       ["le", "the (masculine singular)"],
@@ -2111,26 +2116,22 @@ function collectTerms() {
       ["il parle", "he speaks"],
       ["nous parlons", "we speak"],
       ["vous parlez", "you speak (polite or plural)"],
-      ["ils parlent", "they speak (masculine or mixed)"],
-      ["un infinitif", "infinitive"],
-      ["toujours", "always"],
-      ["aussi", "also", "too"],
-      ["seulement", "only"]
+      ["ils parlent", "they speak (masculine or mixed)"]
+    ]],
+    ["2A.2", "Classroom phrases", [
+      ["Puis-je aller aux toilettes ?", "May I go to the bathroom?"],
+      ["Puis-je parler anglais ?", "May I speak English?"]
     ]],
     ["2A.2", "Questions", [
       ["est-ce que", "yes or no question starter"],
       ["qu'est-ce que", "what (before a subject and verb)"],
       ["y a-t-il", "is there", "are there"],
-      ["ne ... pas", "not (around a verb)"],
-      ["non", "no"],
-      ["une voyelle", "vowel"],
-      ["un trait d'union", "hyphen"],
-      ["la négation", "negation"]
+      ["ne ... pas", "not (around a verb)"]
     ]],
     ["IMP", "Commands", [
-      ["parle", "speak (one friend)"],
+      ["mange", "eat (one friend)"],
       ["parlons", "let's speak"],
-      ["parlez", "speak (polite or plural)"],
+      ["voyagez", "travel (polite or plural)"],
       ["sois", "be (one friend)"],
       ["soyons", "let's be"],
       ["soyez", "be (polite or plural)"],
@@ -2164,10 +2165,9 @@ function collectTerms() {
     ["2B.2", "Time", [
       ["Il est midi.", "It is noon", "it's noon"],
       ["Il est minuit.", "It is midnight", "it's midnight"],
-      ["deux heures et demie", "2:30", "half past two"],
+      ["trois heures et demie", "3:30", "half past three"],
       ["six heures moins le quart", "5:45", "quarter to six"],
-      ["seize heures quarante-quatre", "16:44", "4:44 pm"],
-      ["la minute", "minute"]
+      ["seize heures quarante-quatre", "16:44", "4:44 pm"]
     ]],
     ["3A", "Possessives", [
       ["mon", "my (masculine or before a vowel sound)"],
@@ -2190,9 +2190,6 @@ function collectTerms() {
       ["bel", "beautiful (masculine before a vowel sound)"],
       ["nouvel", "new (masculine before a vowel sound)"],
       ["vieil", "old (masculine before a vowel sound)"],
-      ["un arbre", "tree"],
-      ["la maison", "house"],
-      ["la voiture", "car"],
       ["le mois dernier", "last month"],
       ["le dernier mois", "the final month"]
     ]],
@@ -2202,60 +2199,34 @@ function collectTerms() {
     ["3B2", "Prepositions and pronouns", [
       ["en", "in (time taken or a country like France)"],
       ["moi", "me (stressed)", "me"],
+      ["toi", "you (one friend, stressed)"],
       ["lui", "him (stressed)", "him"],
       ["elle", "her (stressed)", "her", "she"],
       ["nous", "us (stressed)", "us", "we"],
       ["eux", "them (masculine or mixed)", "them"],
       ["elles", "them (feminine)", "them", "they"],
       ["chez moi", "at my house", "at my place"],
-      ["chez lui", "at his house", "at his place"],
-      ["sans elle", "without her"],
-      ["avec eux", "with them (masculine or mixed)"],
       ["en face d'eux", "opposite them", "facing them"],
-      ["à côté de toi", "next to you (one friend)"],
-      ["une préposition", "preposition"],
-      ["un pronom", "pronoun"]
-    ]],
-    ["1A", "Classroom French", [
-      ["le prénom", "first name"],
-      ["le mot", "word"],
-      ["une question", "question"],
-      ["la réponse", "answer", "response"],
-      ["la phrase", "sentence"],
-      ["une erreur", "error", "mistake"],
-      ["la faute", "mistake (as in correct the mistake)", "mistake", "error"],
-      ["le vocabulaire", "vocabulary"],
-      ["la leçon", "lesson"]
-    ]],
-    ["1B", "Grammar words", [
-      ["un article", "article"],
-      ["le singulier", "singular"],
-      ["le pluriel", "plural"],
-      ["le masculin", "masculine"],
-      ["le féminin", "feminine"],
-      ["une chose", "thing"]
+      ["à gauche de toi", "to your left (one friend)"],
+      ["sans lui", "without him"],
+      ["pour elle", "for her"],
+      ["après nous", "after us"],
+      ["à côté de vous", "next to you (polite or plural)"],
+      ["loin d'elles", "far from them (feminine)"]
     ]],
     ["1B.1", "Subject pronouns", [
       ["je", "I"],
+      ["tu", "you (one friend, subject)"],
+      ["vous", "you (polite or plural)"],
       ["il", "he", "it (masculine)"],
       ["on", "one (subject)", "we", "one"],
-      ["ils", "they (masculine or mixed)", "they"],
-      ["le verbe", "verb"],
-      ["le sujet", "subject of a verb", "subject"]
-    ]],
-    ["1B.2", "Describing words", [
-      ["un adjectif", "adjective"],
-      ["la nationalité", "nationality"],
-      ["un synonyme", "synonym"],
-      ["un antonyme", "antonym", "opposite"]
+      ["ils", "they (masculine or mixed)", "they"]
     ]],
     ["IMP", "Test directions", [
       ["corrigez", "correct (command to the class)"],
       ["utilisez", "use (command to the class)"],
       ["écrivez", "write (command to the class)"],
-      ["traduisez", "translate (command to the class)"],
-      ["complétez", "complete (command to the class)"],
-      ["un ordre", "order", "command"]
+      ["complétez", "complete (command to the class)"]
     ]],
     ["3A", "Family", [
       ["la famille", "family"],
@@ -2267,8 +2238,8 @@ function collectTerms() {
     const key = w.fr.toLowerCase().replace(/[’]/g, "'").replace(/[?!. ]+$/g, '');
     if (!cards.has(key)) cards.set(key, w);
   };
-  WORDS.forEach(add);
-  PHRASES.forEach((group) => group.words.forEach(add));
+  // PHRASES already references entries in WORDS.
+  classWords.forEach(add);
   for (const a of ADJ) {
     const job = a.group === 'job';
     const sec = ['nat', 'cog'].includes(a.group) ? '1B.2' :
@@ -2340,82 +2311,245 @@ const quizletRows = (words) => words.map((w) => w.fr + '\t' + cardDefinition(w))
 // Recognition never clears a missed French spelling.
 const cardId = (w, reverse) => reverse ? 'read:' + w.id : w.id;
 // Keep the explanation on the answer side. The cue on the front specifies the situation.
-const cardExamples = {
-  "Comment t'appelles-tu?":'Je m’appelle Léa. Double the l and keep the final s in the question.',
-  'Comment vous appelez-vous?':'Use one l in appelez. Both occurrences of vous belong here.',
-  'Comment allez-vous?':'Je vais bien, merci. Et vous ?',
-  'Comment vas-tu?':'Je vais bien, merci. Et toi ?',
-  'Bonne journée':'Wish someone a good day. If you’ll see them tomorrow, say À demain.',
-  'À demain':'Au revoir, à demain !  ·  Goodbye, see you tomorrow!',
-  'il y a':'Il y a trois ordinateurs.  ·  There are three computers.',
-  'combien de':'Combien d’élèves ?  ·  How many students?',
-  'un ordinateur':'Il n’y a pas d’ordinateur.  ·  There isn’t a computer.',
-  'le sac à dos':'Mon sac à dos est sous la chaise.  ·  My backpack is under the chair.',
-  'la bibliothèque':'J’étudie à la bibliothèque.  ·  I study at the library.',
-  'la librairie':'J’achète un livre à la librairie.  ·  I buy a book at the bookstore.',
-  'la personne':'Même un homme est une personne.  ·  Even a man is a person.',
-  'le bureau':'un bureau → deux bureaux',
-  'un animal':'un animal → des animaux',
-  'être':'Je suis, tu es, il est, nous sommes, vous êtes, ils sont.',
-  "c'est":'C’est ma sœur. Elle est drôle.  ·  She’s my sister. She’s funny.',
-  'ce sont':'Ce sont des amis.  ·  They’re friends.',
-  'avoir':'J’ai, tu as, il a, nous avons, vous avez, ils ont.',
-  'on est':'On est au café.  ·  We’re at the café.',
-  'le français':'J’étudie le français. Je parle français.',
-  'les mathématiques':'J’aime les mathématiques. Keep the plural article.',
-  'parce que':'Je l’aime parce qu’il est drôle.  ·  I like him because he’s funny.',
-  'aimer':'J’aime le dessin. J’aime dessiner.',
-  'chercher':'Je cherche mon livre.  ·  I’m looking for my book.',
-  'écouter':'J’écoute le professeur.  ·  I listen to the teacher.',
-  'regarder':'Je regarde le tableau.  ·  I look at the board.',
-  'retrouver':'Je retrouve mes amis.  ·  I meet up with my friends.',
-  'oublier':'J’oublie de travailler.  ·  I forget to work.',
-  'commencer':'Je commence. → Nous commençons.',
-  'manger':'Je mange. → Nous mangeons.',
-  'voyager':'Je voyage. → Nous voyageons.',
-  'partager':'Je partage. → Nous partageons.',
-  'si':'Tu ne manges pas ?  →  Si, je mange !',
-  'oui':'Tu manges ?  →  Oui, je mange.',
-  'que':'Que manges-tu ?  ·  What are you eating?',
-  'quoi':'De quoi as-tu peur ?  ·  What are you afraid of?',
-  'quel':'Quel jour sommes-nous ?  ·  What day is it?',
-  'moi non plus':'Je n’aime pas ça. → Moi non plus.  ·  Me neither.',
-  'ce':'ce livre  ·  this book', 'cet':'cet ami  ·  this friend',
-  'cette':'cette année  ·  this year', 'ces':'ces livres  ·  these books',
-  'lundi':'J’ai un examen lundi.  ·  I have an exam on Monday.',
-  'le lundi':'Je travaille le lundi.  ·  I work on Mondays.',
-  'avoir besoin de':'J’ai besoin d’étudier.  ·  I need to study.',
-  'avoir envie de':'J’ai envie de manger.  ·  I feel like eating.',
-  'avoir peur de':'J’ai peur des chiens.  ·  I’m afraid of dogs.',
-  'avoir de la chance':'Je n’ai pas de chance.  ·  I’m unlucky.',
-  'bon':'C’est un bon élève.  ·  He’s a good student.',
-  'bien':'Je travaille bien.  ·  I work well.',
-  'en retard':'Je suis en retard pour le cours.  ·  I’m late for class.',
-  'tard':'Il est tard.  ·  It’s late.',
-  'en avance':'Tu es en avance.  ·  You’re early.',
-  'tôt':'Il est tôt.  ·  It’s early.',
-  'moins le quart':'Il est six heures moins le quart.  ·  It’s 5:45.',
-  'mon':'mon amie → ma vieille amie', 'sa':'sa mère  ·  his or her mother',
-  'leur':'leur chien → leurs chiens  ·  their dog → their dogs',
-  'le demi-frère':'un demi-frère → des demi-frères',
-  'le beau-frère':'un beau-frère → des beaux-frères',
-  'beau':'un beau livre → un bel homme',
-  'vieux':'un vieux sac → un vieil oiseau',
-  'nouveau':'un nouvel ami → de nouveaux amis',
-  'marron':'des chaises marron  ·  brown chairs',
-  'châtain':'les cheveux châtains  ·  brown hair',
-  'un avocat':'Il est avocat. → C’est un avocat patient.',
-  'le médecin':'Your class handout uses un médecin. With a bare job, say Elle est médecin.',
-  'près de':'près du lycée  ·  near the high school',
-  'à côté de':'à côté des fenêtres  ·  next to the windows',
-  'devant':'devant la classe  ·  in front of the class',
-  'avant':'avant le cours  ·  before class',
-  'derrière':'derrière la maison  ·  behind the house',
-  'après':'après le cours  ·  after class',
-  'chez':'chez moi  ·  at my house',
-  'lui':'Lui et moi, nous sommes amis.  ·  He and I are friends.',
-  'eux':'en face d’eux  ·  facing them', 'elles':'loin d’elles  ·  far from them'
-};
+// Each row names its source in worksheets.js. Brackets mark the changing part.
+// French snippets use standard spacing and accents. English glosses are study aids.
+const classExamples = new Map();
+function handout(id, title, rows) {
+  for (const [terms,fr,en] of rows) {
+    const pair = title === 'Formel vs. informel';
+    const note = {id,title,fr,en:pair ? 'One friend / teacher or group' : en,pair};
+    for (const term of terms.split('|')) classExamples.set(term,note);
+  }
+}
+handout('IMG_3824','Les salutations',[
+  ['Bonjour|monsieur|madame','Bonjour [monsieur] ! → Bonjour [madame] !','Good morning, sir! → Good morning, ma’am!'],
+  ['Bonsoir|Salut','Bonsoir ! · Salut !','Good evening! · Hi!'],
+  ['Ça va?|Comment ça va?','Ça va ? · [Comment] ça va ?','Two ways to ask how someone is doing.']
+]);
+handout('IMG_3824','Réponses',[
+  ['Ça va bien|Ça va mal','Ça va [bien]. · Ça va [mal].','I’m doing well. · I’m doing badly.'],
+  ['Je vais bien|Je vais mal','Je vais [bien]. · Je vais [mal].','I’m well. · I’m not well.'],
+  ['Comme ci, comme ça|Pas mal','Comme ci, comme ça. · Pas mal.','So-so. · Not bad.']
+]);
+handout('IMG_3824','Pour finir les conversations',[
+  ['Au revoir|À bientôt','Au revoir ! · À bientôt !','Goodbye! · See you soon!'],
+  ["À plus tard|À tout à l'heure",'À plus tard ! · À tout à l’heure !','See you later! · See you in a bit!'],
+  ['À demain|Bonne journée','À [demain] ! · Bonne [journée] !','See you tomorrow! · Have a good day!']
+]);
+handout('IMG_3824','Réponse logique',[
+  ['Merci|De rien','Merci ! → De rien.','Thank you! → You’re welcome.'],
+  ["Il n'y a pas de quoi",'Merci ! → Il n’y a pas de quoi.','Thank you! → Don’t mention it.']
+]);
+handout('IMG_3824','Formel vs. informel',[
+  ["Je t'en prie|Je vous en prie",'Je [t’]en prie. / Je [vous] en prie.'],
+  ['Je te présente|Je vous présente','Je [te] présente _____. / Je [vous] présente _____.'],
+  ["S'il te plaît|S'il vous plaît",'S’il [te] plaît. / S’il [vous] plaît.'],
+  ['Comment vas-tu?|Comment allez-vous?','Comment [vas-tu] ? / Comment [allez-vous] ?'],
+  ['Et toi?|Et vous?','Et [toi] ? / Et [vous] ?'],
+  ["Comment t'appelles-tu?|Comment vous appelez-vous?",'Comment [t’]appe[ll]es-[tu] ? / Comment [vous] appe[l]ez-[vous] ?'],
+  ['Excuse-moi|Excusez-moi','Excus[e]-moi. / Excus[ez]-moi.']
+]);
+handout('IMG_3824','Introductions',[
+  ["Je m'appelle",'Comment t’appelles-tu ? → Je m’appe[ll]e _____.','What’s your name? → My name is _____.']
+]);
+handout('IMG_3824','Mots importants',[
+  ['enchanté','Enchanté([e])','Nice to meet you. Add e for a female speaker.'],
+  ['ici|là|là-bas','ici · là · là-bas','here · there · over there']
+]);
+handout('IMG_3809','Counting',[
+  ['il y a','[Il y a] onze étudiants ici.','There are eleven students here.'],
+  ["Il n'y a pas de|un objet",'Il n’y a [pas d’]objets dans la classe.','There are no objects in the classroom.'],
+  ["Qu'est-ce que c'est?",'Qu’est-ce que c’est ? → C’est [un / une]… · Ce sont [des]…','What is it? → It’s a… · They’re…'],
+  ['vingt et un','vingt et [un] étudiants · vingt et [une] étudiantes','The ending of one agrees with the noun.']
+]);
+handout('IMG_3810','Counting',[
+  ['Il y a combien de...?|combien de|la télévision','Il y a [combien de] télévisions dans le lycée ?','How many televisions are there in the high school?'],
+  ['un ordinateur|la bibliothèque','Il y a combien [d’]ordinateurs dans la bibliothèque ?','How many computers are there in the library?']
+]);
+handout('IMG_3808','Articles and plurals',[
+  ["le|la|l'|les",'[le] chanteur · [la] chanteuse · [l’]acteur · [les] acteurs','the singer (m. / f.) · the actor · the actors'],
+  ['une|des|un étudiant|une étudiante','[un] étudiant · [une] étudiante · [des] étudiantes','a male student · a female student · some female students'],
+  ['un ami|une amie','un ami · une ami[e] · des ami[es]','a male friend · a female friend · some female friends'],
+  ['un acteur|une actrice','l’act[eur] · une act[rice]','the actor · an actress'],
+  ['le chanteur|la chanteuse','le chant[eur] · la chant[euse]','the male singer · the female singer'],
+  ['le bureau','le bureau → les bureau[x]','the desk → the desks'],
+  ['un animal','un anim[al] → des anim[aux]','an animal → some animals']
+]);
+handout('IMG_3866','Être',[
+  ['être|je|tu|il|on|ils|vous|on est|vous êtes|ils sont','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
+  ["c'est|il est",'Il est chanteur. → C’est [un] chanteur.','Both mean “He’s a singer.”'],
+  ['elle est','Elle est étudiante.','She is a student.'],
+  ['ce sont','Ce sont [des] acteurs.','They’re actors.']
+]);
+handout('IMG_3870','Professions',[
+  ['je suis|le professeur','Je suis professeur.','I’m a teacher.'],
+  ['tu es','Tu es acteur.','You’re an actor.'],
+  ['nous sommes','Nous sommes chanteuses.','We’re singers.'],
+  ['elles sont','Elles sont actrices. → Ce sont [des] actrices.','Both mean “They’re actresses.”']
+]);
+handout('IMG_3868','Descriptive adjectives',[
+  ['sympa|sympathique','sympathique (sympa)','nice · full and short forms']
+]);
+handout('IMG_3869','Agreement',[
+  ['amusant','Il est amusant. → Elle est amusant[e].','He’s fun. → She’s fun.'],
+  ['occupé','Il est occupé. → Elle est occupé[e].','He’s busy. → She’s busy.'],
+  ['italien','Il est ital[ien]. → Elle est ital[ienne].','He’s Italian. → She’s Italian.'],
+  ['indien','Il est ind[ien]. → Elle est ind[ienne].','He’s Indian. → She’s Indian.'],
+  ['américain','Il est américain. → Elle est américain[e].','He’s American. → She’s American.'],
+  ['français','un professeur [français]','a French teacher'],
+  ['intéressant','un étudiant [intéressant]','an interesting student']
+]);
+handout('IMG_3850','Le lycée',[
+  ['la seconde|la première|la terminale','la seconde → en première → la terminale','10th grade → 11th grade → 12th grade'],
+  ['le bac|le baccalauréat','le baccalauréat ou le bac','Two names for the same exam.'],
+  ['être reçu','ils sont [reçus] au bac','they pass the bac']
+]);
+handout('IMG_3862','Les cours',[
+  ['avoir|tu as|vous avez|nous avons','tu [as] · nous [avons] · vous [avez]','you have (one friend) · we have · you have (polite or plural)'],
+  ['il a|elle a|on a|ils ont|elles ont','il / elle / on [a] · ils / elles [ont]','he / she / one has · they have'],
+  ['facile|difficile','facile(s) · difficile(s)','easy · difficult'],
+  ["j'aime bien|le français|parce que|utile",'J’aime bien le français [parce que] c’est utile.','I like French because it’s useful.'],
+  ["je n'aime pas tellement|les mathématiques",'Je [n’]aime [pas tellement] les mathématiques parce que c’est difficile.','I don’t like math very much because it’s difficult.'],
+  ['la cantine','Vous mangez dans la cantine.','You eat in the cafeteria.'],
+  ['le devoir','un devoir → des devoir[s]','one assignment → several assignments'],
+  ['inutile','utile · [in]utile','useful · useless']
+]);
+handout('IMG_3872','Verbes en -er',[
+  ['parler|je parle|tu parles|il parle|nous parlons|vous parlez|ils parlent','je parl[e] · tu parl[es] · il / elle / on parl[e] · nous parl[ons] · vous parl[ez] · ils / elles parl[ent]','Je, tu, il and ils sound the same.'],
+  ['adorer|aimer mieux|détester','adorer · aimer mieux · détester','to love · to prefer · to hate'],
+  ['penser|penser que','penser ([que] / [qu’]…)','to think (that…)'],
+  ['chercher','Ils [cherchent] le livre.','They’re looking for the book.'],
+  ['retrouver','Je [retrouve] des amis dans le café.','I’m meeting up with friends in the café.'],
+  ['aimer|habiter','[J’]aime · [J’]habite','I like · I live'],
+  ['manger|partager|nous mangeons|nous partageons','nous mang[e]ons · nous partag[e]ons','we eat · we share'],
+  ['commencer|nous commençons','commencer → nous commen[ç]ons','to start → we start']
+]);
+handout('IMG_3834','Questions and negatives',[
+  ['ne ... pas','Je mange. → Je [ne] mange [pas].','I eat. → I don’t eat.'],
+  ['est-ce que','[Est-ce que] tu manges ? · Manges-tu ?','Two ways to ask “Are you eating?”'],
+  ["n'est-ce pas?",'Tu manges, [n’est-ce pas] ?','You’re eating, aren’t you?']
+]);
+handout('IMG_3848','Expressions importantes',[
+  ['quand','[Quand] … ?','When … ?'],
+  ['Puis-je...?|Puis-je aller aux toilettes ?|Puis-je parler anglais ?','[Puis-je] aller aux toilettes ? · [Puis-je] parler anglais ?','May I go to the bathroom? · May I speak English?'],
+  ['Je ne sais pas|Je ne comprends pas','Je ne [sais] pas. · Je ne [comprends] pas.','I don’t know. · I don’t understand.'],
+  ['Comment dis-tu ... en français?','Comment dis-tu _____ en français ?','How do you say _____ in French?'],
+  ['comment|étudier','[Comment] étudiez-vous ?','How do you study?'],
+  ['pourquoi','[Pourquoi] est-ce que vous étudiez ?','Why do you study?'],
+  ['où','[Où] habitez-vous ?','Where do you live?'],
+  ["que|qu'est-ce que",'[Qu’]aimes-tu ? · [Qu’est-ce que] tu aimes ?','Two ways to ask “What do you like?”'],
+  ['qui|rencontrer','[Qui] rencontrez-vous ?','Who are you meeting?'],
+  ['Qui est-ce?','Qui est-ce ? · Qui est-ce que c’est ?','Two ways to ask “Who is it?”']
+]);
+handout('IMG_3863','Réponses possibles',[
+  ['oui|non|mais non','oui · non · mais non','yes · no · of course not'],
+  ['bien sûr|peut-être|pas du tout','bien sûr · peut-être · pas du tout','of course · maybe · not at all'],
+  ['moi non plus|toi non plus','[Moi] non plus. · [Toi] non plus.','Me neither. · You neither.'],
+  ['si','[Si], je suis étudiant à RL.','Yes, I’m a student at RL. Use si to contradict a negative question.']
+]);
+handout('IMG_3863','L’impératif',[
+  ['mange|ne mange pas','Mange ! → [Ne] mange [pas] !','Eat! → Don’t eat!'],
+  ['parlons','Parlons ! → [Ne] parlons [pas] !','Let’s speak! → Let’s not speak!'],
+  ['voyagez','Voyagez ! → [Ne] voyagez [pas] !','Travel! → Don’t travel!'],
+  ['sois|soyons|soyez','sois · soyons · soyez','Be! (one friend) · Let’s be! · Be! (polite or plural)'],
+  ['aie|ayons|ayez','aie · ayons · ayez','Have! (one friend) · Let’s have! · Have! (polite or plural)']
+]);
+handout('IMG_3873','Expressions avec avoir',[
+  ["j'ai",'[J’ai] de la chance.','I’m lucky.'],
+  ['avoir 15 ans','avoir 15 [ans]','to be 15 years old'],
+  ['avoir chaud|avoir froid','avoir [chaud] · avoir [froid]','to be hot · to be cold'],
+  ['avoir faim|avoir soif|avoir sommeil','avoir [faim] · avoir [soif] · avoir [sommeil]','to be hungry · to be thirsty · to be sleepy'],
+  ['avoir raison|avoir tort','avoir [raison] · avoir [tort]','to be right · to be wrong'],
+  ['avoir honte de|avoir envie de','avoir honte [de] · avoir envie [de]','to be ashamed of · to feel like'],
+  ['avoir peur de','Nous avons peur [du] Grinch.','We’re afraid of the Grinch.'],
+  ["avoir de la chance|Je n'ai pas de chance.",'J’ai [de la] chance. → Je n’ai pas [de] chance.','I’m lucky. → I’m unlucky.'],
+  ['De quoi as-tu besoin ?|quoi','[De quoi] as-tu besoin ? · De quoi est-ce que tu as besoin ?','What do you need?'],
+  ['À qui parles-tu ?','[À qui] parles-tu ? · À qui est-ce que tu parles ?','Who are you talking to?'],
+  ['Quel âge as-tu?','Quel âge as-tu ? → J’ai 13 [ans].','How old are you? → I’m 13.'],
+  ['avec','Je travaille [avec] des amis.','I work with friends.']
+]);
+handout('IMG_3877','Expressions avec avoir',[
+  ["avoir besoin de|J'ai besoin d'étudier.",'J’ai besoin [d’]étudier.','I need to study.'],
+  ['avoir de bonnes notes|avoir de mauvaises notes','avoir [de] bonnes notes · avoir [de] mauvaises notes','to get good grades · to get bad grades'],
+  ['bon|mauvais','J’ai [de] bons amis. · J’ai [de] mauvais professeurs.','I have good friends. · I have bad teachers.'],
+  ['Quel jour sommes-nous?|quel|mardi','[Quel] jour sommes-nous ? → Nous sommes mardi.','What day is it? → It’s Tuesday.']
+]);
+handout('IMG_3884','Les heures',[
+  ['tard|du soir','Il est dix heures du soir. Il est [tard].','It’s 10 p.m. It’s late.'],
+  ['tôt','Il est 5:00 AM. Il est [tôt].','It’s 5 a.m. It’s early.'],
+  ['en avance','Il arrive à 8:45 PM, donc il est [en avance].','He arrives at 8:45 p.m., so he’s early for the 9 p.m. film.'],
+  ['pile','Il arrive à huit heures [pile].','He arrives at eight on the dot.'],
+  ['presque','Il est [presque] dix heures.','It’s almost ten.'],
+  ['vers|À quelle heure?','À quelle heure arrive-t-il à RL ? → Il arrive [vers] huit heures.','What time does he get to RL? → Around eight.']
+]);
+handout('IMG_3885','Les heures',[
+  ["du matin|de l'après-midi",'du matin · de l’après-midi · du soir','in the morning · in the afternoon · in the evening'],
+  ['minuit|midi|Il est midi.|Il est minuit.','Il est [midi]. · Il est [minuit].','It’s noon. · It’s midnight.'],
+  ['et quart|une heure','Il est une heure [et quart].','It’s 1:15.'],
+  ['et demie|trois heures et demie','Il est trois heures [et demie].','It’s 3:30.'],
+  ['moins le quart|six heures moins le quart|Quelle heure est-il?','Quelle heure est-il ? → Il est six heures [moins le quart].','What time is it? → It’s 5:45.']
+]);
+handout('IMG_3901','Adjectifs possessifs',[
+  ['marié|divorcé|séparé|fiancé','divorcé(e) · fiancé(e) · marié(e) · séparé(e)','divorced · engaged · married · separated'],
+  ['mon|ma|mes|le père|la mère','[mon] père · [ma] mère · [mes] cousins','my father · my mother · my cousins'],
+  ['ton|ta|tes|un oncle|la tante','[ton] oncle · [ta] tante · [tes] cousines','your uncle · your aunt · your cousins'],
+  ['son|sa|ses|le neveu|la nièce','[son] neveu · [sa] nièce · [ses] neveux','his or her nephew · niece · nephews'],
+  ['notre|nos|les grands-parents','[notre] grand-père · [nos] grands-parents','our grandfather · our grandparents'],
+  ['votre|vos|le frère|la sœur','[votre] frère · [vos] sœurs','your brother · your sisters'],
+  ['leur|leurs|le chien|la chatte','[leur] chien · [leur] chatte · [leurs] animaux','their dog · their cat · their animals'],
+  ['aîné|cadet','un frère [aîné] · un frère [cadet]','an older brother · a younger brother']
+]);
+handout('IMG_3881','La famille',[
+  ['le voisin|la voisine|veuf','Le voisin est [veuf]. · La voisine est [veuve].','The neighbor is widowed. Masculine and feminine forms.'],
+  ['le demi-frère','un demi-frère → des demi-frère[s]','one half brother → several half brothers'],
+  ['le beau-frère','un beau-frère → des beau[x]-frère[s]','one brother-in-law → several brothers-in-law'],
+  ['la demi-sœur','une demi-sœur → des demi-sœur[s]','one half sister → several half sisters'],
+  ['la belle-sœur','une belle-sœur → des belle[s]-sœur[s]','one sister-in-law → several sisters-in-law'],
+  ['un oiseau','un oiseau → des oiseau[x]','a bird → some birds']
+]);
+handout('15','Before a vowel or silent h',[
+  ['beau|bel','un [beau] lycée · un [bel] homme','a beautiful high school · a handsome man'],
+  ['nouveau|nouvel','un [nouveau] livre · un [nouvel] ami','a new book · a new friend'],
+  ['vieux|vieil','un [vieux] sac à dos · un [vieil] oiseau','an old backpack · an old bird']
+]);
+handout('16','Les cheveux',[
+  ['brun|les cheveux','Il est [brun]. → Il a les cheveux [bruns].','He has dark hair.'],
+  ['châtain','Elle est [châtain]. → Elle a les cheveux [châtains].','She has brown hair.'],
+  ['blond','Il a les cheveux [blonds].','He has blond hair.'],
+  ['roux','Il a les cheveux [roux].','He has red hair.']
+]);
+handout('17','Les professions',[
+  ['le médecin','C’est [un médecin] intellectuel.','She’s an intellectual doctor.'],
+  ['un avocat|une avocate','un avoca[t] · une avoca[te]','lawyer · masculine and feminine'],
+  ['un ingénieur|une ingénieure','un ingénieur · une ingénieur[e]','engineer · masculine and feminine'],
+  ['le coiffeur|la coiffeuse','un coiff[eur] · une coiff[euse]','hairdresser · masculine and feminine'],
+  ['le musicien|la musicienne','un music[ien] · une music[ienne]','musician · masculine and feminine'],
+  ['un travailleur|une travailleuse','un travaill[eur] · une travaill[euse]','worker · masculine and feminine']
+]);
+handout('IMG_3892','Opérations',[
+  ['plus|font','deux [plus] deux [font] quatre','2 + 2 = 4'],
+  ['moins','deux [moins] deux font zéro','2 − 2 = 0'],
+  ['fois','deux [fois] deux font quatre','2 × 2 = 4'],
+  ['divisé par','deux [par] deux font un','2 ÷ 2 = 1'],
+  ['un million','un million [d’]étudiants','one million students']
+]);
+handout('13','Les prépositions',[
+  ['en|dans','Je suis [dans] la classe. · Je suis [en] France.','I’m in the classroom. · I’m in France.'],
+  ['sous|sur','sous · sur','under · on top of'],
+  ['près de|loin de','près de · loin de','close to · far from'],
+  ['devant|derrière','devant · derrière','in front of · behind'],
+  ['à gauche de|à droite de','à gauche de · à droite de','to the left of · to the right of'],
+  ['avant|après','avant · après','before · after']
+]);
+handout('13','Les pronoms disjoints',[
+  ['chez|chez moi|moi|toi|à gauche de toi','chez [moi] · à gauche de [toi]','at my house · to your left'],
+  ['lui|elle|sans|pour|sans lui|pour elle','sans [lui] · pour [elle]','without him · for her'],
+  ['nous|à côté de|après nous|à côté de vous','après [nous] · à côté de [vous]','after us · next to you'],
+  ["eux|elles|en face de|en face d'eux|loin d'elles",'en face d’[eux] · loin d’[elles]','in front of them (masculine) · far from them (feminine)']
+]);
+const cleanExample = fr => fr.replace(/[\[\]]/g,'');
+const numberNote = w => w.kind === 'number' && +w.en[0] >= 20 ? window.FR.whyNum(+w.en[0]) : '';
+
 function cardQuestion(w, reverse, flip) {
   const noun = cardNoun(w), g = cardGender(w);
   const fr = cardAnswers(w);
@@ -2424,7 +2558,8 @@ function cardQuestion(w, reverse, flip) {
   const forms = w.forms ? 'Singular ' + w.forms.slice(0,2).join(' / ') + '  ·  Plural ' + w.forms.slice(2).join(' / ') : '';
   const related = w.en.slice(1).filter((s) => !w.en[0].startsWith(s + ' ('));
   const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
-  const example = cardExamples[w.fr] || (w.kind === 'number' && +w.en[0] >= 20 ? window.FR.whyNum(+w.en[0]) : '');
+  const note = classExamples.get(w.fr);
+  const example = note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w);
   const ask = reverse ? 'What does it mean?' : noun ? (fr.length === 1 && /^(le |la |les |l')/.test(w.fr) ? 'Give the French with its definite article' : 'Give the French with its article') : 'Give the French';
   const answers = reverse ? en : fr;
   return {
@@ -2443,15 +2578,33 @@ const learnKey = (c) => 'learnRound:' + JSON.stringify([c.scope,c.reverse,c.focu
 const learnId = (w,c) => 'learn:' + cardId(w,c.reverse);
 const learnCount = n => n + (n === 1 ? ' term' : ' terms');
 function deckPool(scope, query) {
-  const reviewIn = {'3B2':['toi','vous','avec','sans','dans','sous'], '2B.1':['qui','quoi','avoir'], '2B':['que','quoi',"qu'est-ce que"], '3B1':['soixante']};
+  const reviewIn = {'3B2':['vous','avec','sans','dans','sous'], '2B.1':['qui','quoi','avoir'], '2B':['que','quoi',"qu'est-ce que"], '3B1':['soixante']};
   return classCards.filter(w => !isHidden(w.id) && (scope === 'all' || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
     Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope) && terms.includes(w.fr)))
     && (!query || flat([w.fr,...w.en,...(w.forms || [])].join(' ')).replace(/œ/g,'oe').includes(query)));
 }
 function pausedRound(c) {
   const s = store.get(learnKey(c),null);
-  if (s && s.reset === (P.wordsReset || 0) && s.items.every(i => learnIndex.has(i.id) && !isHidden(i.id))) return s;
-  return null;
+  if (!s || s.reset !== (P.wordsReset || 0)) return null;
+  // Old rounds can include retired terms or words now taught in another lesson.
+  // Keep the remaining items, their retry counts and the current position.
+  const valid = new Set(deckPool(c.scope,c.query).map(w => w.id));
+  const items = [], index = new Map();
+  s.items.forEach((item,i) => {
+    if (valid.has(item.id)) {
+      index.set(i,items.length);
+      items.push(item);
+    }
+  });
+  if (items.length === s.items.length) return s;
+  const remap = list => list.filter(i => index.has(i)).map(i => index.get(i));
+  const queue = remap(s.queue);
+  if (!queue.length) return null;
+  const intro = remap(s.intro);
+  let at = remap(s.intro.slice(0,s.at)).length;
+  // If the last introduction disappeared, let the learner confirm their skips.
+  if (s.at < s.intro.length && at === intro.length && at && items.some(i => i.known)) at--;
+  return {...s,items,queue,intro,at};
 }
 // Keep the class order for introductions. In mixed rounds, make room for older
 // recall prompts without letting a large review backlog block all new terms.
@@ -2548,17 +2701,11 @@ function learnOptions(w, items) {
     meanings.forEach(v => used.add(v));
   };
   add(w);
-  const near = items.map(i => learnIndex.get(i.id)).filter(x => !isHidden(x.id));
+  const near = items.map(i => learnIndex.get(i.id)).filter(x => x && x.sec === w.sec && !isHidden(x.id));
   const related = classCards.filter(x => x.sec === w.sec && !isHidden(x.id));
   for (const x of [...shuffle(near), ...shuffle(related.filter(x=>x.topic === w.topic)), ...shuffle(related)]) {
     add(x);
     if (choices.length === 4) break;
-  }
-  if (choices.length < 4) {
-    for (const x of classCards) {
-      if (!isHidden(x.id)) add(x);
-      if (choices.length === 4) break;
-    }
   }
   return shuffle(choices);
 }
@@ -2586,174 +2733,39 @@ function vocabEntry() {
     plan.due ? ' · ' + plan.due + ' due' : ''), h('a.reader-open',{href:'#flashcards'}, 'Choose a lesson',icon('arrow'))),
     start || h('a.reader-open',{href:'#flashcards'},'Study flashcards'));
 }
-// Short situations distinguish valid translations that otherwise sound alike.
-const learnSituations = {
-  Bonjour:['daytime greeting','Bonjour, madame !','Good morning, ma’am!'],
-  Bonsoir:['','Bonsoir, monsieur !','Good evening, sir!'],
-  Salut:['casual greeting','Salut, Léa ! Ça va ?','Hi, Léa! How are you?'],
-  monsieur:['addressing a man','Merci, monsieur.','Thank you, sir.'],
-  madame:['addressing a woman','Excusez-moi, madame.','Excuse me, ma’am.'],
-  'Ça va?':['','Salut ! Ça va ?','Hi! How’s it going?'],
-  'Comment ça va?':['','Comment ça va, Paul ?','How’s it going, Paul?'],
-  'Et toi?':['','Je vais bien. Et toi ?','I’m fine. And you?'],
-  'Et vous?':['','Très bien, merci. Et vous ?','Very well, thank you. And you?'],
-  'Au revoir':['','Au revoir, monsieur !','Goodbye, sir!'],
-  'À bientôt':['','Merci et à bientôt !','Thanks and see you soon!'],
-  'Merci':['','Merci beaucoup !','Thank you very much!'],
-  'De rien':['','Merci ! — De rien !','Thanks! — You’re welcome!']
-};
-const learnCue = w => cardTranslation(w).replace(/\bi\b/g,'I') + (learnSituations[w.fr]?.[0] ? ' (' + learnSituations[w.fr][0] + ')' : '');
-// Short cues for terms that don't already have an example, article pair or
-// forms in the deck. Repeating the same frame makes changes easy to spot.
-const learnExamples = new Map();
-function learnExample(terms, french, english) {
-  for (const key of terms.split('|')) learnExamples.set(key,[french,english]);
+// Only display an example when it has a source. Otherwise use the card’s own forms.
+const learnSituations = {Bonjour:'daytime greeting', Salut:'casual greeting', monsieur:'addressing a man', madame:'addressing a woman'};
+const learnCue = w => cardTranslation(w).replace(/\bi\b/g,'I') + (learnSituations[w.fr] ? ' (' + learnSituations[w.fr] + ')' : '');
+function showClassPaper(sheet, section) {
+  const article = h('article.paper',{lang:'fr'},paperNodes(sheet.html));
+  const dialog = h('dialog.learn-paper',{'aria-label':sheet.title,onclose:()=>dialog.remove()},
+    h('header',null,h('b',null,sheet.unit + ' · ' + (shortDate(sheet.iso) || 'Class handout')),
+      h('button.btn.sm',{type:'button',onclick:()=>dialog.close()},'Close')),article);
+  document.body.append(dialog);
+  dialog.showModal();
+  const heading = [...article.querySelectorAll('h4,b')].find(el => flat(el.textContent.replace(/:$/,'')) === flat(section));
+  if (heading) dialog.scrollTop = heading.offsetTop - dialog.firstChild.offsetHeight - 10;
 }
-learnExample('ici|là|là-bas','Ici, là ou là-bas ?','Here, there or over there?');
-learnExample('dans|sous|sur','dans le sac · sous le sac · sur le sac','in the bag · under the bag · on the bag');
-learnExample('tu|toi|te','Tu parles. Je te parle. Et toi ?','You speak. I speak to you. And you?');
-learnExample('vous|Et vous, comment allez-vous ?','Et vous, comment allez-vous ?','And how are you, sir or ma’am?');
-learnExample('Puis-je aller aux toilettes ?','Madame, puis-je aller aux toilettes ?','Ma’am, may I go to the bathroom?');
-learnExample("Il n'y a pas de","Il y a un livre. → Il n’y a pas de livre.","There’s a book. → There’s no book.");
-learnExample("C'est un livre.|Ce sont des livres.","C’est un livre. → Ce sont des livres.","It’s a book. → They’re books.");
-learnExample("le|la|l'|les",'le livre · la table · l’école · les sacs','the book · the table · the school · the bags');
-learnExample('une|des','une table → des tables','a table → some tables');
-learnExample('je|il|on|ils','je suis · il est · on est · ils sont','I am · he is · we are · they are');
-learnExample('très|utile|inutile','très utile → inutile','very useful → useless');
-learnExample('être reçu','Il est reçu à l’examen.','He passes the exam.');
-learnExample("j'aime bien|je n'aime pas tellement","J’aime bien le français. Je n’aime pas tellement les maths.","I like French. I don’t like math very much.");
-learnExample("parce qu'il|parce que","J’aime ce livre parce qu’il est drôle.","I like this book because it’s funny.");
-learnExample('parler|adorer|dessiner','J’adore parler et dessiner.','I love speaking and drawing.');
-learnExample('arriver|travailler','J’arrive tôt pour travailler.','I arrive early to work.');
-learnExample('détester|étudier','Je déteste étudier le soir.','I hate studying in the evening.');
-learnExample('donner|expliquer','Elle explique la règle et donne un exemple.','She explains the rule and gives an example.');
-learnExample('habiter|enseigner','J’habite à Paris et j’enseigne le français.','I live in Paris and teach French.');
-learnExample('penser|penser que|rencontrer','Je pense que tu vas rencontrer Léa.','I think you’re going to meet Léa.');
-learnExample('poser une question|demander','Je pose une question. Je demande un livre.','I ask a question. I ask for a book.');
-learnExample('trouver|oublier de','J’oublie de chercher mon livre. Je le trouve sous la table.','I forget to look for my book. I find it under the table.');
-learnExample('échouer à|assister à','assister au cours · échouer à l’examen','attend class · fail the exam');
-learnExample('téléphoner à|rentrer','Je téléphone à Paul avant de rentrer.','I call Paul before going home.');
-learnExample('dîner|visiter','On visite Paris avant de dîner.','We visit Paris before dinner.');
-learnExample('préparer un examen|passer un examen','Je prépare un examen. → Je passe un examen.','I study for an exam. → I take an exam.');
-learnExample('nous mangeons|nous partageons|nous voyageons|nous commençons','manger → mangeons · partager → partageons · voyager → voyageons · commencer → commençons','Keep the soft g or c before -ons.');
-learnExample('toujours|aussi|seulement','toujours ici · ici aussi · seulement ici','always here · here too · only here');
-learnExample('comment|pourquoi|quand|où|qui','Comment ? Pourquoi ? Quand ? Où ? Qui ?','How? Why? When? Where? Who?');
-learnExample('non|est-ce que|ne ... pas','Est-ce que tu parles ? — Non, je ne parle pas.','Are you speaking? — No, I’m not speaking.');
-learnExample("qu'est-ce que|y a-t-il","Qu’est-ce que tu vois ? Y a-t-il un livre ?","What do you see? Is there a book?");
-learnExample('parle|parlons|parlez','Parle ! · Parlons ! · Parlez !','Speak! (friend) · Let’s speak! · Speak! (group)');
-learnExample('sois|soyons|soyez','Sois calme ! · Soyons calmes ! · Soyez calmes !','Be calm! (friend) · Let’s be calm! · Be calm! (group)');
-learnExample('aie|ayons|ayez','Aie confiance ! · Ayons confiance ! · Ayez confiance !','Have confidence! (friend) · Let’s have confidence! · Have confidence! (group)');
-learnExample('ne mange pas','Mange ! → Ne mange pas !','Eat! → Don’t eat!');
-learnExample('corrigez|utilisez','Utilisez un stylo et corrigez la faute.','Use a pen and correct the mistake.');
-learnExample('écrivez|traduisez|complétez','Écrivez votre nom. Complétez et traduisez la phrase.','Write your name. Complete and translate the sentence.');
-learnExample("avant-hier|hier|aujourd'hui|demain|après-demain","avant-hier → hier → aujourd’hui → demain → après-demain","the day before yesterday → yesterday → today → tomorrow → the day after tomorrow");
-learnExample('ce soir|ce matin|midi|à midi','ce matin · à midi · ce soir','this morning · at noon · this evening');
-learnExample('ce mois-ci|cette année|Bonne année!','ce mois-ci · cette année · Bonne année !','this month · this year · Happy New Year!');
-learnExample('premier|dernier|prochain|le premier jour','le premier jour · le dernier jour · le prochain jour','the first day · the last day · the next day');
-learnExample('quelle|quels|quelles','quelle heure · quels cours · quelles notes','what time · which classes · which grades');
-learnExample('au|aux|du','au lycée · aux élèves · du lycée','to the school · to the students · of the school');
-learnExample('la semaine prochaine|le mois dernier|le dernier mois','la semaine prochaine · le mois dernier · le dernier mois','next week · last month · the final month');
-learnExample('avoir de bonnes notes|avoir de mauvaises notes','J’ai de bonnes notes. → J’ai de mauvaises notes.','I get good grades. → I get bad grades.');
-learnExample('avoir 15 ans','J’ai quinze ans.','I’m fifteen.');
-learnExample("De quoi as-tu besoin ?|J'ai besoin d'étudier.","De quoi as-tu besoin ? — J’ai besoin d’étudier.","What do you need? — I need to study.");
-learnExample('À qui parles-tu ?','À qui parles-tu ? — Je parle à Léa.','Who are you talking to? — I’m talking to Léa.');
-learnExample("J'ai froid.|J'ai faim.","J’ai froid. J’ai faim.","I’m cold. I’m hungry.");
-learnExample("Je n'ai pas de chance.","J’ai de la chance. → Je n’ai pas de chance.","I’m lucky. → I’m unlucky.");
-learnExample('avec|sans|elle|sans elle|avec eux','avec eux → sans elle','with them → without her');
-learnExample('mal','Je travaille bien. → Je travaille mal.','I work well. → I work badly.');
-learnExample("du matin|de l'après-midi|du soir","six heures du matin · deux heures de l’après-midi · huit heures du soir","6 a.m. · 2 p.m. · 8 p.m.");
-learnExample('minuit|Il est midi.|Il est minuit.','Il est midi. → Il est minuit.','It’s noon. → It’s midnight.');
-learnExample('et quart|et demie|deux heures et demie','deux heures et quart → deux heures et demie','2:15 → 2:30');
-learnExample('pile|presque|vers','presque six heures · six heures pile · vers six heures','almost six · six on the dot · around six');
-learnExample('six heures moins le quart','Il est six heures moins le quart.','It’s 5:45.');
-learnExample('seize heures quarante-quatre','Il est seize heures quarante-quatre.','It’s 16:44, or 4:44 p.m.');
-learnExample('ma|mes','ma sœur → mes sœurs','my sister → my sisters');
-learnExample('ton|ta|tes','ton frère · ta sœur · tes parents','your brother · your sister · your parents');
-learnExample('son|ses','son frère → ses frères','his or her brother → his or her brothers');
-learnExample('notre|nos|votre|vos|leurs','notre livre → nos livres · votre livre → vos livres · leurs livres','our book → our books · your book → your books · their books');
-learnExample('frisé','Il a les cheveux frisés.','He has curly hair.');
-learnExample('bel|nouvel|vieil','un bel oiseau · un nouvel ami · un vieil homme','a beautiful bird · a new friend · an old man');
-learnExample('plus|moins|fois|divisé par|font','deux plus trois font cinq · cinq moins trois font deux · deux fois trois font six · six divisé par trois font deux','2 + 3 = 5 · 5 − 3 = 2 · 2 × 3 = 6 · 6 ÷ 3 = 2');
-learnExample('à gauche de|à droite de|loin de|en face de','à gauche du lycée · à droite du lycée · loin du lycée · en face du lycée','left of the school · right of it · far from it · opposite it');
-learnExample('par|pour','Je passe par Paris pour voir Marie.','I go through Paris to see Marie.');
-learnExample('en','en France · en dix minutes','in France · in ten minutes');
-learnExample('moi|nous|chez moi|chez lui','chez moi · chez lui · chez nous','at my place · at his place · at our place');
-learnExample("en face d'eux|à côté de toi","à côté de toi · en face d’eux","next to you · across from them");
-
-learnExample("Je m'appelle|enchanté","Je m’appelle Paul. Enchanté !","My name is Paul. Nice to meet you!");
-learnExample('Je te présente|Je vous présente','Je te présente Léa. → Je vous présente Léa.','Let me introduce Léa to you. One friend → an adult or a group.');
-learnExample('Ça va bien|Ça va mal','Ça va bien. → Ça va mal.','Things are going well. → Things are going badly.');
-learnExample('Comme ci, comme ça|Pas mal','Ça va ? — Comme ci, comme ça. Et toi ? — Pas mal !','How are you? — So-so. And you? — Not bad!');
-learnExample('Je vais bien|Je vais mal','Je vais bien. → Je vais mal.','I’m doing well. → I’m doing badly.');
-learnExample("À plus tard|À tout à l'heure","À plus tard ! → À tout à l’heure !","See you later! → See you in a bit, later today!");
-learnExample("Il n'y a pas de quoi","Merci, madame. — Il n’y a pas de quoi.","Thank you, ma’am. — You’re welcome.");
-learnExample("Je t'en prie|Je vous en prie","Merci ! — Je t’en prie. → Je vous en prie.","Thanks! — You’re welcome. One friend → an adult or a group.");
-learnExample("S'il te plaît|S'il vous plaît","Un stylo, s’il te plaît. → Un stylo, s’il vous plaît.","A pen, please. One friend → an adult or a group.");
-learnExample("Excuse-moi|Excusez-moi","Excuse-moi, Paul. → Excusez-moi, monsieur.","Excuse me, Paul. → Excuse me, sir.");
-learnExample("Je ne sais pas","Où est Paul ? — Je ne sais pas.","Where is Paul? — I don’t know.");
-learnExample("Je ne comprends pas","Je ne comprends pas la question.","I don’t understand the question.");
-learnExample("Comment dis-tu ... en français?","Comment dis-tu « book » en français ? — Livre.","How do you say “book” in French? — Livre.");
-learnExample("Puis-je...?","Puis-je poser une question ?","May I ask a question?");
-learnExample("Il y a combien de...?","Il y a combien de livres ? — Il y en a trois.","How many books are there? — There are three.");
-learnExample("Qu'est-ce que c'est?|Qui est-ce?","Qu’est-ce que c’est ? — Un livre. Qui est-ce ? — Léa.","What is it? — A book. Who is it? — Léa.");
-learnExample("Quel jour sommes-nous?","Quel jour sommes-nous ? — Lundi.","What day is it? — Monday.");
-learnExample("Quel âge as-tu?","Quel âge as-tu ? — J’ai quinze ans.","How old are you? — I’m fifteen.");
-learnExample("Quelle heure est-il?","Quelle heure est-il ? — Il est huit heures.","What time is it? — It’s eight.");
-learnExample("À quelle heure?","À quelle heure ? — À huit heures.","At what time? — At eight.");
-learnExample("n'est-ce pas?","Tu aimes le français, n’est-ce pas ?","You like French, don’t you?");
-learnExample("d'accord?","À demain, d’accord ?","See you tomorrow, okay?");
-learnExample("mais non","Tu es en retard ? — Mais non !","Are you late? — Of course not!");
-learnExample("bien sûr|peut-être","Tu viens ? — Bien sûr ! / Peut-être.","Are you coming? — Of course! / Maybe.");
-learnExample("pas du tout","Tu as faim ? — Pas du tout.","Are you hungry? — Not at all.");
-learnExample("toi non plus","Je n’aime pas ça. Toi non plus ?","I don’t like it. You don’t either?");
-learnExample("beaucoup de","beaucoup de livres → beaucoup d’amis","many books → many friends");
-learnExample("aimer mieux","J’aime mieux dessiner.","I prefer drawing.");
-learnExample("avoir honte de","J’ai honte de mon erreur.","I’m ashamed of my mistake.");
-learnExample("avoir chaud|avoir froid","J’ai chaud. → J’ai froid.","I’m hot. → I’m cold.");
-learnExample("avoir faim|avoir soif","J’ai faim. → J’ai soif.","I’m hungry. → I’m thirsty.");
-learnExample("avoir sommeil","J’ai sommeil ce soir.","I’m sleepy tonight.");
-learnExample("avoir raison|avoir tort","Tu as raison. → J’ai tort.","You’re right. → I’m wrong.");
-
-function learnFrame(w) {
-  if (learnExamples.has(w.fr)) return learnExamples.get(w.fr);
-  const fr = w.fr, en = w.en[0].split(' (')[0];
-  const caps = v => v[0].toUpperCase()+v.slice(1);
-  if (w.topic === 'Numbers' && +en < 20) return [fr+' + un → '+frNum(+en+1), en+' + 1 = '+(+en+1)];
-  if (w.topic === 'Days') return ['J’ai un examen '+fr+'.','I have an exam on '+caps(en)+'.'];
-  if (w.topic === 'Être' && fr !== 'être') return [caps(fr)+' ici.',caps(en)+' here.'];
-  if (w.topic === 'Avoir' && /^(j'ai|tu as|il a|elle a|on a|nous avons|vous avez|ils ont|elles ont)$/.test(fr))
-    return [caps(fr).replace("'",'’')+' un livre.',caps(en)+' a book.'];
-  if (w.topic === 'Verb patterns' && fr.includes('parl')) return [caps(fr)+' français.',caps(en)+' French.'];
-  if (fr === 'préféré') return ['mon livre préféré','my favorite book'];
-  if (fr === 'aîné' || fr === 'cadet') return ['mon frère '+fr,'my '+en+' brother'];
-  if (['facile','difficile','similaire','important','crucial','différent','ennuyant'].includes(fr)) return ['C’est '+fr+'.','It’s '+en+'.'];
-  if (fr === 'dépendant') return ['Il est dépendant de ses parents.','He depends on his parents.'];
-  if (w.topic === 'Nationalities') return ['Il est '+fr+'.','He is '+caps(en)+'.'];
-  if (w.kind === 'adj' || ['Personality adjectives','Synonyms and antonyms','Family status','Adjectives','Irregular adjectives'].includes(w.topic)) return ['Il est '+fr+'.','He is '+en+'.'];
-  return null;
-}
-
 function learnUsage(w) {
-  const sentence = learnSituations[w.fr];
-  const note = cardExamples[w.fr] || (w.kind === 'number' && +w.en[0] >= 20 ? FR.whyNum(+w.en[0]) : '');
-  const pieces = sentence ? sentence.slice(1) : note.split(/\s+·\s+/);
   const line = (title,...content) => h('div.learn-use',null,h('b',null,title),h('div',null,...content));
-  const example = (fr,en) => {
-    const norm = v => v.toLowerCase().replace(/’/g,"'");
-    const text = norm(fr), term = norm(w.fr).replace(/[.!?]+$/,'');
-    const at = text.indexOf(term);
-    const isolated = at >= 0 && !/[a-zà-ÿ]/.test(text.charAt(at-1)+text.charAt(at+term.length));
-    const french = isolated ? [fr.slice(0,at),h('mark',null,fr.slice(at,at+term.length)),fr.slice(at+term.length)] : fr;
-    return line('In context',h('span',{lang:'fr'},french),h('div',null,en));
-  };
-  if (pieces[0]) return pieces[1] ? example(pieces[0],pieces.slice(1).join(' · ')) : line('Remember',note);
+  const note = classExamples.get(w.fr);
+  if (note) {
+    const sheet = WS.find(s => s.id === note.id);
+    const source = sheet && h('button',{type:'button','aria-haspopup':'dialog',title:sheet.title,
+      onclick:()=>showClassPaper(sheet,note.title)}, shortDate(sheet.iso) ? shortDate(sheet.iso)+' handout' : 'View handout');
+    const marked = fr => h('span',{lang:'fr'},fr.split(/\[([^\]]+)\]/g).map((v,i)=>i%2 ? h('mark',null,v) : v));
+    const body = note.pair ? note.fr.split(' / ').map((fr,i) => h('div.learn-contrast',null,
+      marked(fr),h('small',null,i ? 'Teacher or group' : 'One friend'))) :
+      [marked(note.fr),h('div',null,note.en)];
+    return h('div.learn-use',null,h('div.learn-source',null,h('b',null,note.title),source),body);
+  }
   if (w.forms) return line('Forms',h('span',{lang:'fr'},w.forms.slice(0,2).join(' / ')), '  →  ',h('span',{lang:'fr'},w.forms.slice(2).join(' / ')));
-  const noun = cardNoun(w);
-  if (noun) return line('Article',cardAnswers(w).length === 1 ? 'Keep the definite article when you write this term.' :
+  if (cardNoun(w)) return line('Article',cardAnswers(w).length === 1 ? 'Keep the definite article when you write this term.' :
     h('span',{lang:'fr'},cardAnswers(w).join('  /  ')));
-  const pair = learnFrame(w);
-  return pair ? example(...pair) : null;
+  const number = numberNote(w);
+  return number ? line('Number pattern', number) : null;
 }
+
 function sayTerm(w) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
   const btn = h('button.learn-sound',{type:'button','aria-label':'Listen in French',onclick:()=>{
@@ -2843,6 +2855,9 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     store.set(key,s);
     const meeting = s.at < s.intro.length;
     const item = s.items[meeting ? s.intro[s.at] : s.queue[0]], w = learnIndex.get(item.id);
+    const options = !meeting && item.match ? learnOptions(w,s.items) : [];
+    // If there are no other visible meanings in this lesson, go straight to recall.
+    if (!meeting && options.length < 2) item.match = false;
     const matching = !meeting && item.match;
     const phase = matching || meeting ? s.intro.map(i=>s.items[i]) : s.items;
     const marks = meeting ? phase : phase.filter(i=>!i.known);
@@ -2860,7 +2875,8 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     const prompt = h('h2',{id:'learn-prompt',tabindex:'-1'});
     board.append(prompt);
     if (meeting) {
-      const cue = learnCue(w), other = w.en.slice(1).filter(x=>!w.en[0].startsWith(x + ' ('));
+      const cue = learnCue(w);
+      const other = classExamples.get(w.fr)?.pair ? [] : w.en.slice(1).filter(x=>!w.en[0].startsWith(x + ' ('));
       prompt.append(learnTerm(w));
       const advance = () => {
         s.at++;
@@ -2872,7 +2888,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
         if (item.known) { item.known = false; draw(); }
         else { item.known = true; advance(); }
       }},item.known ? 'Include in quiz' : [icon('check'),'I already know this']);
-      board.append(h('div.learn-meaning',null,cue),h('div.learn-more',null,other.length ? 'Also ' + other.join(' / ') : ''),
+      board.append(h('div.learn-meaning',null,cue),h('div.learn-more',null,other.length ? 'Also ' + other.join(' / ').replace(/\bi\b/g,'I') : ''),
         learnUsage(w) || '',h('div.learn-foot',null,easy,s.at ? action('Previous',()=>{s.at--;draw();}) : null,next));
       return display(board,next);
     }
@@ -2912,7 +2928,6 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     }
     const skip = action('I don’t know',()=>answer(''));
     if (match) {
-      const options = learnOptions(w,s.items);
       const buttons = options.map((x,i)=>h('button',{type:'button',onclick:()=>answer('',x)},h('span.kbd',null,String(i+1)),learnCue(x)));
       form.append(h('div.choices',null,buttons),h('div.learn-foot',null,skip));
       display(board,prompt);
@@ -3315,7 +3330,7 @@ function Study(print, reading = false) {
       ["Ask a negative question", "Ne parles-tu pas français ?", "", "The hyphen holds ~parles-tu~ together. Put ~ne~ and ~pas~ around the whole pair."],
       ["Choose one question pattern", "Avec qui est-ce que [travailles-tu] ?", "Avec qui est-ce que [tu travailles] ?", "~Est-ce que~ already signals a question. Keep normal subject–verb order after it."]
     ] },
-    "IMP": { terms: ["corrigez", "écrivez", "traduisez"], rows: [
+    "IMP": { terms: ["mange", "parlons", "voyagez"], rows: [
       ["Give one friend an order", "Donne[s] les devoirs !", "[Donne] les devoirs !", "Look for a command addressed to one friend. For this ~-er~ verb, remove the subject and the final s."],
       ["Ask a question", "Téléphones-tu au professeur ?", "", "The hyphen and ~tu~ signal a question. Keep the s. The command would be ~Téléphone au professeur !~"],
       ["Tell a friend to stay", "[Tu] ne rentre pas !", "[Ne rentre] pas !", "A command starts without a subject. The negative still wraps the verb."],

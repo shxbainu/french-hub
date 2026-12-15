@@ -235,6 +235,44 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   console.log('papers ok', WS.length);
 }
 
+// Compare French examples with the typed handouts, including optional forms
+// (bien, mal) and lines interrupted by the teacher's English glosses.
+{
+  const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
+  const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  const code = slice('const classWords =','const ALLW_ALL =') + slice('const ART =','const flat =') +
+    slice('function collectTerms()', 'const cardNoun =') + slice('const classExamples =','function cardQuestion(');
+  const ctx = {...FR};
+  require('vm').runInNewContext(code + '\nthis.cards = classCards; this.examples = classExamples;',ctx);
+  const cards = new Map(ctx.cards.map(w=>[w.fr,w]));
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'');
+  const sheets = new Map(global.window.WS.map(w=>{
+    const line = w.html.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ');
+    const plain = line.replace(/\([^()]*\)/g,'');
+    return [w.id,[line,plain,line.replace(/bien,\s*mal/gi,'mal')].map(normalize)];
+  }));
+  for (const [term,example] of ctx.examples) {
+    assert.ok(cards.has(term),term);
+    const source = sheets.get(example.id);
+    assert.ok(source && example.en,term);
+    for (const snippet of example.fr.split(/ · | → | \/ /)) {
+      assert.ok(source.some(s => s.includes(normalize(snippet))),example.id + ' missing ' + snippet);
+    }
+  }
+  const first = ctx.cards.filter(w=>w.sec==='1A');
+  assert.equal(first.length,41);
+  for (const w of first) {
+    assert.equal(ctx.examples.get(w.fr)?.id,'IMG_3824',w.fr);
+    assert.ok(sheets.get('IMG_3824').some(s => s.includes(normalize(w.fr))),w.fr);
+  }
+  assert.ok(!cards.has('te'));
+  assert.ok(ctx.examples.get('Je te présente').fr.includes('Je [vous] présente'));
+  assert.equal(cards.get('Puis-je aller aux toilettes ?').sec,'2A.2');
+  assert.equal(cards.get('toi').sec,'3B2');
+  assert.equal(new Set(ctx.cards.map(w=>w.id)).size,ctx.cards.length);
+  console.log('class examples ok',ctx.examples.size,'linked terms');
+}
+
 // Run the inline Learn scheduler with a small deck, without a DOM or browser storage.
 {
   const html = require('fs').readFileSync(require.resolve('./index.html'), 'utf8');
