@@ -2565,7 +2565,7 @@ const learnSituations = {
   'Merci':['','Merci beaucoup !','Thank you very much!'],
   'De rien':['','Merci ! — De rien !','Thanks! — You’re welcome!']
 };
-const learnCue = w => cardTranslation(w) + (learnSituations[w.fr]?.[0] ? ' (' + learnSituations[w.fr][0] + ')' : '');
+const learnCue = w => cardTranslation(w).replace(/\bi\b/g,'I') + (learnSituations[w.fr]?.[0] ? ' (' + learnSituations[w.fr][0] + ')' : '');
 // Short cues for terms that don't already have an example, article pair or
 // forms in the deck. Repeating the same frame makes changes easy to spot.
 const learnExamples = new Map();
@@ -2643,6 +2643,40 @@ learnExample('en','en France · en dix minutes','in France · in ten minutes');
 learnExample('moi|nous|chez moi|chez lui','chez moi · chez lui · chez nous','at my place · at his place · at our place');
 learnExample("en face d'eux|à côté de toi","à côté de toi · en face d’eux","next to you · across from them");
 
+learnExample("Je m'appelle|enchanté","Je m’appelle Paul. Enchanté !","My name is Paul. Nice to meet you!");
+learnExample('Je te présente|Je vous présente','Je te présente Léa. → Je vous présente Léa.','Let me introduce Léa to you. One friend → an adult or a group.');
+learnExample('Ça va bien|Ça va mal','Ça va bien. → Ça va mal.','Things are going well. → Things are going badly.');
+learnExample('Comme ci, comme ça|Pas mal','Ça va ? — Comme ci, comme ça. Et toi ? — Pas mal !','How are you? — So-so. And you? — Not bad!');
+learnExample('Je vais bien|Je vais mal','Je vais bien. → Je vais mal.','I’m doing well. → I’m doing badly.');
+learnExample("À plus tard|À tout à l'heure","À plus tard ! → À tout à l’heure !","See you later! → See you in a bit, later today!");
+learnExample("Il n'y a pas de quoi","Merci, madame. — Il n’y a pas de quoi.","Thank you, ma’am. — You’re welcome.");
+learnExample("Je t'en prie|Je vous en prie","Merci ! — Je t’en prie. → Je vous en prie.","Thanks! — You’re welcome. One friend → an adult or a group.");
+learnExample("S'il te plaît|S'il vous plaît","Un stylo, s’il te plaît. → Un stylo, s’il vous plaît.","A pen, please. One friend → an adult or a group.");
+learnExample("Excuse-moi|Excusez-moi","Excuse-moi, Paul. → Excusez-moi, monsieur.","Excuse me, Paul. → Excuse me, sir.");
+learnExample("Je ne sais pas","Où est Paul ? — Je ne sais pas.","Where is Paul? — I don’t know.");
+learnExample("Je ne comprends pas","Je ne comprends pas la question.","I don’t understand the question.");
+learnExample("Comment dis-tu ... en français?","Comment dis-tu « book » en français ? — Livre.","How do you say “book” in French? — Livre.");
+learnExample("Puis-je...?","Puis-je poser une question ?","May I ask a question?");
+learnExample("Il y a combien de...?","Il y a combien de livres ? — Il y en a trois.","How many books are there? — There are three.");
+learnExample("Qu'est-ce que c'est?|Qui est-ce?","Qu’est-ce que c’est ? — Un livre. Qui est-ce ? — Léa.","What is it? — A book. Who is it? — Léa.");
+learnExample("Quel jour sommes-nous?","Quel jour sommes-nous ? — Lundi.","What day is it? — Monday.");
+learnExample("Quel âge as-tu?","Quel âge as-tu ? — J’ai quinze ans.","How old are you? — I’m fifteen.");
+learnExample("Quelle heure est-il?","Quelle heure est-il ? — Il est huit heures.","What time is it? — It’s eight.");
+learnExample("À quelle heure?","À quelle heure ? — À huit heures.","At what time? — At eight.");
+learnExample("n'est-ce pas?","Tu aimes le français, n’est-ce pas ?","You like French, don’t you?");
+learnExample("d'accord?","À demain, d’accord ?","See you tomorrow, okay?");
+learnExample("mais non","Tu es en retard ? — Mais non !","Are you late? — Of course not!");
+learnExample("bien sûr|peut-être","Tu viens ? — Bien sûr ! / Peut-être.","Are you coming? — Of course! / Maybe.");
+learnExample("pas du tout","Tu as faim ? — Pas du tout.","Are you hungry? — Not at all.");
+learnExample("toi non plus","Je n’aime pas ça. Toi non plus ?","I don’t like it. You don’t either?");
+learnExample("beaucoup de","beaucoup de livres → beaucoup d’amis","many books → many friends");
+learnExample("aimer mieux","J’aime mieux dessiner.","I prefer drawing.");
+learnExample("avoir honte de","J’ai honte de mon erreur.","I’m ashamed of my mistake.");
+learnExample("avoir chaud|avoir froid","J’ai chaud. → J’ai froid.","I’m hot. → I’m cold.");
+learnExample("avoir faim|avoir soif","J’ai faim. → J’ai soif.","I’m hungry. → I’m thirsty.");
+learnExample("avoir sommeil","J’ai sommeil ce soir.","I’m sleepy tonight.");
+learnExample("avoir raison|avoir tort","Tu as raison. → J’ai tort.","You’re right. → I’m wrong.");
+
 function learnFrame(w) {
   if (learnExamples.has(w.fr)) return learnExamples.get(w.fr);
   const fr = w.fr, en = w.en[0].split(' (')[0];
@@ -2680,8 +2714,6 @@ function learnUsage(w) {
   const noun = cardNoun(w);
   if (noun) return line('Article',cardAnswers(w).length === 1 ? 'Keep the definite article when you write this term.' :
     h('span',{lang:'fr'},cardAnswers(w).join('  /  ')));
-  const tip = PHRASES.find(g => g.words.some(t=>t.id === w.id))?.tip;
-  if (tip) return line('Remember',tip);
   const pair = learnFrame(w);
   return pair ? example(...pair) : null;
 }
