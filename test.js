@@ -240,10 +240,10 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
 {
   const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
   const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-  const code = slice('const classWords =','const ALLW_ALL =') + slice('const ART =','const flat =') +
-    slice('function collectTerms()', 'const cardNoun =') + slice('const classExamples =','function cardQuestion(');
-  const ctx = {...FR};
-  require('vm').runInNewContext(code + '\nthis.cards = classCards; this.examples = classExamples;',ctx);
+  const code = slice('const handoutGlosses =','const ALLW_ALL =') + slice('const ART =','const flat =') +
+    slice('const L_FEM =','const gEl =') + slice('function collectTerms()', '/* ---------- Learn a few');
+  const ctx = {...FR, window: { FR }};
+  require('vm').runInNewContext(code + '\nthis.cards = classCards; this.examples = classExamples; this.rows = quizletRows(classCards);',ctx);
   const cards = new Map(ctx.cards.map(w=>[w.fr,w]));
   const normalize = text => text.toLowerCase().normalize('NFD').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'');
   const sheets = new Map(global.window.WS.map(w=>{
@@ -269,7 +269,44 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.ok(ctx.examples.get('Je te présente').fr.includes('Je [vous] présente'));
   assert.equal(cards.get('Puis-je aller aux toilettes ?').sec,'2A.2');
   assert.equal(cards.get('toi').sec,'3B2');
+  assert.equal(cards.get('le dernier cours').sec,'2B');
+  assert.equal(cards.get('le mois prochain').sec,'2B');
   assert.equal(new Set(ctx.cards.map(w=>w.id)).size,ctx.cards.length);
+  // A shared prompt must accept the same responses in either order.
+  const prompts = new Map();
+  for (const word of ctx.cards) {
+    const q = ctx.cardQuestion(word,false,false);
+    const key = q.show + ' / ' + q.ask;
+    assert.doesNotMatch(key,/[(]|two words|three words|six words|starts with|same spelling/i);
+    if (prompts.has(key)) assert.deepStrictEqual(new Set(q.answers),prompts.get(key),key);
+    prompts.set(key,new Set(q.answers));
+    const reverse = ctx.cardQuestion(word,true,false);
+    assert.ok(check(reverse,q.show).ok,word.fr);
+  }
+  assert.doesNotMatch(ctx.rows,/[(]|two words|three words|six words|starts with|same spelling/i);
+  const accepts = (term,answer) => check(ctx.cardQuestion(cards.get(term),false,false),answer).ok;
+  assert.ok(accepts('De rien',"Il n'y a pas de quoi"));
+  assert.ok(accepts('Comment ça va?','Ça va?'));
+  assert.ok(accepts("S'il te plaît","S'il te plait"));
+  assert.ok(accepts('enchanté','enchantée'));
+  assert.ok(!accepts('Comment allez-vous?','Comment vas-tu?'));
+  assert.ok(!accepts('mes','mon'));
+  // The answer key must also accept the language used on the class papers.
+  const glosses = {
+    'on est':['one is','we are'], 'on a':['one has','we have'], 'ce sont':['they are'],
+    'le stylisme':['fashion'], regarder:['to look'], rencontrer:['to meet with'],
+    retrouver:['to find again'], "n'est-ce pas?":["aren't you"],
+    'À qui parles-tu ?':['to whom do you speak?'], "J'ai besoin d'étudier.":['I have to study'],
+    'Il est midi.':['12:00PM'], 'Il est minuit.':['12:00 AM'], 'seize heures quarante-deux':['4:42PM','16:42'],
+    'à gauche de toi':['to the left of you'], "en face d'eux":['in front of them','facing them'],
+    son:['his','her'], sa:['his','her'], ses:['his','her']
+  };
+  for (const [fr,answers] of Object.entries(glosses)) {
+    const q = ctx.cardQuestion(cards.get(fr),true,false);
+    for (const answer of answers) assert.ok(check(q,answer).ok,fr+' = '+answer);
+  }
+  assert.ok(!check(ctx.cardQuestion(cards.get('sa'),true,false),'their').ok);
+  assert.ok(!check(ctx.cardQuestion(cards.get('Il est midi.'),true,false),'12:00 AM').ok);
   console.log('class examples ok',ctx.examples.size,'linked terms');
 }
 

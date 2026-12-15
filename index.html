@@ -1910,8 +1910,19 @@ function AllWords() {
 const SEC = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
 // IMG_3824 covers greetings. The classroom requests are on IMG_3848.
 // Apply the lesson assignment to vocab views only, preserving the shared IDs.
-const classWords = WORDS.filter(w => w.fr !== 'le nom').map(w =>
-  w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w);
+// Accept the English on the lesson sheets as well as the original definitions.
+const handoutGlosses = {
+  'le stylisme':['fashion'],                                      // IMG_3862
+  'regarder':['to look'], 'rencontrer':['to meet with'],          // IMG_3872
+  'retrouver':['to find again'], "n'est-ce pas?":["aren't you"]   // IMG_3872, IMG_3834
+};
+const classWords = WORDS.filter(w => w.fr !== 'le nom').map(w => {
+  // IMG_3810 distinguishes the full question from combien de.
+  if (w.fr === 'Il y a combien de...?') return {...w,en:[...new Set(['how many are there',...w.en])]};
+  const extra = handoutGlosses[w.fr];
+  if (extra) return {...w,en:[...new Set([...w.en,...extra])]};
+  return w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w;
+});
 const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })));
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
@@ -2079,13 +2090,13 @@ function collectTerms() {
       ["tu es", "you are (one friend)"],
       ["il est", "he is"],
       ["elle est", "she is"],
-      ["on est", "we are (informal with on)"],
+      ["on est", "one is", "we are (informal with on)"],
       ["nous sommes", "we are (with nous)"],
       ["vous êtes", "you are (polite or plural)"],
       ["ils sont", "they are (masculine or mixed)"],
       ["elles sont", "they are (feminine)"],
       ["c'est", "it is", "this is"],
-      ["ce sont", "these are", "those are"]
+      ["ce sont", "these are", "those are", "they are"]
     ]],
     ["1B.2", "Adjectives", [
       ["sympa", "nice (short form)", "nice", "friendly"]
@@ -2095,7 +2106,7 @@ function collectTerms() {
       ["tu as", "you have (one friend)"],
       ["il a", "he has"],
       ["elle a", "she has"],
-      ["on a", "we have (informal with on)"],
+      ["on a", "one has", "we have (informal with on)"],
       ["nous avons", "we have (with nous)"],
       ["vous avez", "you have (polite or plural)"],
       ["ils ont", "they have (masculine or mixed)"],
@@ -2152,22 +2163,24 @@ function collectTerms() {
       ["aux", "to the (plural)", "at the (plural)"],
       ["du", "of the (masculine singular)", "from the (masculine singular)"],
       ["le premier jour", "the first day"],
-      ["la semaine prochaine", "next week"]
+      ["la semaine prochaine", "next week"],
+      ["le dernier cours", "the last class", "the last course"],
+      ["le mois prochain", "next month"]
     ]],
     ["2B.1", "Avoir expressions", [
       ["De quoi as-tu besoin ?", "what do you need?"],
-      ["À qui parles-tu ?", "who are you talking to?"],
+      ["À qui parles-tu ?", "to whom do you speak?", "who are you talking to?"],
       ["J'ai froid.", "I am cold", "I'm cold"],
       ["J'ai faim.", "I am hungry", "I'm hungry"],
       ["Je n'ai pas de chance.", "I'm unlucky", "I am unlucky"],
-      ["J'ai besoin d'étudier.", "I need to study"]
+      ["J'ai besoin d'étudier.", "I need to study", "I have to study"]
     ]],
     ["2B.2", "Time", [
-      ["Il est midi.", "It is noon", "it's noon"],
-      ["Il est minuit.", "It is midnight", "it's midnight"],
+      ["Il est midi.", "It is noon", "it's noon", "12:00 PM"],
+      ["Il est minuit.", "It is midnight", "it's midnight", "12:00 AM"],
       ["trois heures et demie", "3:30", "half past three"],
       ["six heures moins le quart", "5:45", "quarter to six"],
-      ["seize heures quarante-quatre", "16:44", "4:44 pm"]
+      ["seize heures quarante-deux", "16:42", "4:42 PM"]
     ]],
     ["3A", "Possessives", [
       ["mon", "my (masculine or before a vowel sound)"],
@@ -2189,9 +2202,7 @@ function collectTerms() {
     ["3A.1", "Descriptions", [
       ["bel", "beautiful (masculine before a vowel sound)"],
       ["nouvel", "new (masculine before a vowel sound)"],
-      ["vieil", "old (masculine before a vowel sound)"],
-      ["le mois dernier", "last month"],
-      ["le dernier mois", "the final month"]
+      ["vieil", "old (masculine before a vowel sound)"]
     ]],
     ["3B", "Professions", [
       ["une travailleuse", "worker (female)", "worker"]
@@ -2206,8 +2217,8 @@ function collectTerms() {
       ["eux", "them (masculine or mixed)", "them"],
       ["elles", "them (feminine)", "them", "they"],
       ["chez moi", "at my house", "at my place"],
-      ["en face d'eux", "opposite them", "facing them"],
-      ["à gauche de toi", "to your left (one friend)"],
+      ["en face d'eux", "in front of them (masculine)", "opposite them", "facing them"],
+      ["à gauche de toi", "to the left of you (one friend)", "to your left (one friend)"],
       ["sans lui", "without him"],
       ["pour elle", "for her"],
       ["après nous", "after us"],
@@ -2251,7 +2262,7 @@ function collectTerms() {
   for (const [sec,topic,rows] of extra) {
     for (const [fr,...en] of rows) add({id:'v:' + fr, fr, en, sec, topic,
       kind:['dépendant','crucial','vulgaire'].includes(fr) ? 'adj' :
-        ART.test(fr) && !["l'",'le premier jour','la semaine prochaine','le mois dernier','le dernier mois'].includes(fr) ? 'noun' : 'phrase'});
+        ART.test(fr) && !["l'",'le premier jour','la semaine prochaine','le dernier cours','le mois prochain'].includes(fr) ? 'noun' : 'phrase'});
   }
   for (const n of [...Array.from({length:101}, (_,i) => i),101,200,201,300,303,680,1000,1300,1381,1000000]) {
     const fr = frNum(n);
@@ -2261,51 +2272,61 @@ function collectTerms() {
   return [...cards.values()].sort((a,b) => lessons.indexOf(a.sec) - lessons.indexOf(b.sec));
 }
 const classCards = collectTerms();
-// A prompt must distinguish identical English translations on the handouts.
+// Show the translation on its own. Ask for context only when it changes the answer.
 const cardContext = {
-  'Ça va?':'casual, two words', 'Comment ça va?':'casual, three words',
-  'Comment vas-tu?':'one friend', 'Comment allez-vous?':'polite or group',
-  'Et toi?':'one friend', 'Et vous?':'polite or group', 'De rien':'two words',
-  "Il n'y a pas de quoi":'six words', "Je t'en prie":'one friend', 'Je vous en prie':'polite or group',
-  "S'il te plaît":'one friend', "S'il vous plaît":'polite or group',
-  'Excuse-moi':'one friend', 'Excusez-moi':'polite or group',
-  "Comment t'appelles-tu?":'one friend', 'Comment vous appelez-vous?':'polite or group',
-  'Je te présente':'one friend', 'Je vous présente':'polite or group',
-  'le copain':'male pal', 'la copine':'female pal', 'un ami':'male, starts with a vowel', 'une amie':'female, starts with a vowel',
-  'un enseignant':'male, from the verb to teach', 'une enseignante':'female, from the verb to teach',
-  'le professeur':'the classroom title', 'le mari':'everyday word', 'un époux':'formal word',
-  'le français':'language', "l'espagnol":'language', "l'anglais":'language', 'le chinois':'language',
-  'que':'before inversion', 'quoi':'after a preposition', 'quel':'masculine singular, before a noun',
+  'Ça va?':'casual', 'Comment ça va?':'casual',
+  'Comment vas-tu?':'one friend', 'Comment allez-vous?':'teacher or group',
+  'Et toi?':'one friend', 'Et vous?':'teacher or group',
+  "Je t'en prie":'one friend', 'Je vous en prie':'teacher or group',
+  "S'il te plaît":'one friend', "S'il vous plaît":'teacher or group',
+  'Excuse-moi':'one friend', 'Excusez-moi':'teacher or group',
+  "Comment t'appelles-tu?":'one friend', 'Comment vous appelez-vous?':'teacher or group',
+  'Je te présente':'one friend', 'Je vous présente':'teacher or group',
+  'le copain':'male, informal', 'la copine':'female, informal', 'un ami':'male', 'une amie':'female',
+  'un enseignant':'male', 'une enseignante':'female', 'le professeur':'classroom title',
+  'le mari':'everyday', 'un époux':'formal', 'le français':'language', 'français':'nationality',
+  'que':'before inversion', 'quoi':'after a preposition', 'quel':'masculine singular',
   'oui':'answering a positive question', 'si':'contradicting a negative question',
   'le matin':'time of day', 'la matinée':'whole morning', 'le soir':'time of day', 'la soirée':'evening event',
-  'le jour':'calendar unit', 'une journée':'whole day', 'un an':'counting years', 'une année':'duration or description',
+  'le jour':'calendar day', 'une journée':'whole day', 'un an':'counting years', 'une année':'duration or description',
   'tard':'time of day', 'tôt':'time of day', 'en retard':'for an event', 'en avance':'for an event',
-  'en face de':'opposite, facing', 'devant':'directly ahead of', 'le lundi':'repeated each week',
-  'Il y a combien de...?':'full question starter', 'combien de':'two words',
-  'gros':'bulky, masculine', 'grand':'tall, masculine', 'brave':'same spelling as English',
-  'courageux':'synonym of brave, masculine', 'favori':'masculine, starts with f', 'préféré':'masculine, starts with p',
-  'ennuyant':'ends in -ant', 'ennuyeux':'ends in -eux',
-  'un':'number', 'je':'subject pronoun', "un homme d'affaires":'male', "une femme d'affaires":'female',
-  'fier':'masculine singular', 'une histoire':'school subject or story'
+  'en face de':'facing', 'devant':'directly ahead', 'dans':'physical location',
+  'gros':'size', 'grand':'height', 'le bac':'short form', 'une histoire':'school subject or story'
 };
 const cardNoun = (w) => w.kind === 'noun' ? nounForms(w.fr) : null;
 const cardGender = (w) => w.kind === 'noun' ? gTag(w.fr, w.kind) : '';
-const cardHint = (w) => cardContext[w.fr] || (w.kind === 'adj' ? 'masculine singular' : '');
-const cardTranslation = (w) => {
-  const detail = cardHint(w) || (cardNoun(w) && ['student','singer','cousin','neighbor','cat','dog','lawyer','engineer','hairdresser','musician','worker'].includes(w.en[0]) ? (cardGender(w) === 'm.' ? 'male' : 'female') : '');
-  return w.en[0] + (detail ? ' (' + detail + ')' : '');
+const plainMeaning = text => text.replace(/\s*\([^()]+\)(?=\??$)/,'').replace(/\bi\b/g,'I');
+const cardMeanings = w => [...new Set(w.en.map(plainMeaning))];
+const cardTranslation = w => plainMeaning(w.en[0]);
+const cardHint = w => {
+  if (cardContext[w.fr]) return cardContext[w.fr];
+  const context = w.en[0].match(/\(([^()]+)\)\??$/)?.[1];
+  if (context) return context.startsWith('with ') ? '' : context;
+  if (cardNoun(w) && ['student','singer','cousin','neighbor','cat','dog','lawyer','engineer','hairdresser','musician','worker'].includes(w.en[0]))
+    return cardGender(w) === 'm.' ? 'male' : 'female';
+  return '';
 };
+// Accept equivalent answers to the same prompt. Keep the current card first for feedback.
+const samePrompt = [
+  ['Ça va?', 'Comment ça va?'], ['De rien', "Il n'y a pas de quoi"],
+  ['brave','courageux'], ['ennuyant','ennuyeux'], ['favori','préféré']
+];
 const cardAnswers = (w) => {
+  const alternatives = samePrompt.find(group => group.includes(w.fr));
+  if (alternatives) return [w.fr, ...alternatives.filter(fr => fr !== w.fr)];
+  // The August 27 page prints plait and gives enchanté(e).
+  if (w.fr === "S'il te plaît" || w.fr === "S'il vous plaît") return [w.fr,w.fr.replace('plaît','plait')];
+  if (w.fr === 'enchanté') return [w.fr,'enchantée'];
   const n = cardNoun(w);
   // A school subject or country needs the definite article on the card.
   if (!n || w.topic === 'Countries' || (w.topic === 'School subjects' && w.fr !== 'une histoire')) return [w.fr];
   if (n.elide) return [...new Set([w.fr, ...n.forms, "l'" + n.bare])];
   return [...new Set([w.fr, ...n.forms])];
 };
-const cardDefinition = (w) => {
-  const note = [cardGender(w), cardHint(w)].filter(Boolean).join(', ');
-  const meaning = w.en.join(' / ');
-  return meaning + (note ? ' (' + note + ')' : '');
+const cardDefinition = (w,brief = false) => {
+  const meaning = brief ? cardTranslation(w) : cardMeanings(w).join(' / ');
+  const use = !cardNoun(w) && cardHint(w);
+  return use ? meaning + ' · ' + use : meaning;
 };
 const quizletRows = (words) => words.map((w) => w.fr + '\t' + cardDefinition(w)).join('\n') + '\n';
 // Recognition never clears a missed French spelling.
@@ -2405,6 +2426,7 @@ handout('IMG_3850','Le lycée',[
   ['être reçu','ils sont [reçus] au bac','they pass the bac']
 ]);
 handout('IMG_3862','Les cours',[
+  ['une histoire','[l’]histoire','History as a school subject. Une histoire means a story.'],
   ['avoir|tu as|vous avez|nous avons','tu [as] · nous [avons] · vous [avez]','you have (one friend) · we have · you have (polite or plural)'],
   ['il a|elle a|on a|ils ont|elles ont','il / elle / on [a] · ils / elles [ont]','he / she / one has · they have'],
   ['facile|difficile','facile(s) · difficile(s)','easy · difficult'],
@@ -2483,6 +2505,7 @@ handout('IMG_3884','Les heures',[
   ['vers|À quelle heure?','À quelle heure arrive-t-il à RL ? → Il arrive [vers] huit heures.','What time does he get to RL? → Around eight.']
 ]);
 handout('IMG_3885','Les heures',[
+  ['seize heures quarante-deux','[4:42 PM]','Convert the afternoon hour to 16. Keep the 42 minutes.'],
   ["du matin|de l'après-midi",'du matin · de l’après-midi · du soir','in the morning · in the afternoon · in the evening'],
   ['minuit|midi|Il est midi.|Il est minuit.','Il est [midi]. · Il est [minuit].','It’s noon. · It’s midnight.'],
   ['et quart|une heure','Il est une heure [et quart].','It’s 1:15.'],
@@ -2542,7 +2565,7 @@ handout('13','Les prépositions',[
   ['avant|après','avant · après','before · after']
 ]);
 handout('13','Les pronoms disjoints',[
-  ['chez|chez moi|moi|toi|à gauche de toi','chez [moi] · à gauche de [toi]','at my house · to your left'],
+  ['chez|chez moi|moi|toi|à gauche de toi','chez [moi] · à gauche de [toi]','at my house · to the left of you'],
   ['lui|elle|sans|pour|sans lui|pour elle','sans [lui] · pour [elle]','without him · for her'],
   ['nous|à côté de|après nous|à côté de vous','après [nous] · à côté de [vous]','after us · next to you'],
   ["eux|elles|en face de|en face d'eux|loin d'elles",'en face d’[eux] · loin d’[elles]','in front of them (masculine) · far from them (feminine)']
@@ -2553,14 +2576,21 @@ const numberNote = w => w.kind === 'number' && +w.en[0] >= 20 ? window.FR.whyNum
 function cardQuestion(w, reverse, flip) {
   const noun = cardNoun(w), g = cardGender(w);
   const fr = cardAnswers(w);
-  const en = [...new Set(w.en.flatMap((s) => [s, s.replace(/\s*\(.+?\)\??$/, '')]).filter(Boolean))];
+  const en = [...new Set([...cardMeanings(w), ...w.en])];
+  // IMG_3901 labels each of these possessives HIS/HER. Either is correct.
+  if (['son','sa','ses'].includes(w.fr)) en.push('his','her','his/her');
+  for (const time of w.en) {
+    if (/^\d+:\d+ [AP]M$/.test(time)) en.push(time.replace(' ',''));
+  }
   if (w.kind === 'number') en.push(Number(w.en[0]).toLocaleString('en-US'));
   const forms = w.forms ? 'Singular ' + w.forms.slice(0,2).join(' / ') + '  ·  Plural ' + w.forms.slice(2).join(' / ') : '';
-  const related = w.en.slice(1).filter((s) => !w.en[0].startsWith(s + ' ('));
+  const related = cardMeanings(w).slice(1);
   const extraMeaning = related.length ? 'Also ' + related.join(' / ') : '';
   const note = classExamples.get(w.fr);
   const example = note ? cleanExample(note.fr) + '  ·  ' + note.en : numberNote(w);
-  const ask = reverse ? 'What does it mean?' : noun ? (fr.length === 1 && /^(le |la |les |l')/.test(w.fr) ? 'Give the French with its definite article' : 'Give the French with its article') : 'Give the French';
+  const task = reverse ? 'What does it mean?' : noun ? (fr.length === 1 && /^(le |la |les |l')/.test(w.fr) ? 'Give the French with its definite article' : 'Give the French with its article') : 'Give the French';
+  const use = !reverse && (cardHint(w) || (w.kind === 'adj' && fr.length === 1 ? 'masculine singular' : ''));
+  const ask = use ? task + ' · ' + use : task;
   const answers = reverse ? en : fr;
   return {
     word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
@@ -2695,7 +2725,7 @@ function learnOptions(w, items) {
   const skipped = new Set(items.filter(i => i.known).map(i => i.id));
   const add = x => {
     if (skipped.has(x.id)) return;
-    const meanings = x.en.map(v => flat(v.replace(/\s*\(.+?\)\??$/,'')).replace(/^(the|a|an|to) /,'').replace(/[- ]/g,''));
+    const meanings = cardMeanings(x).map(v => flat(v).replace(/^(the|a|an|to) /,'').replace(/[- ]/g,''));
     if (meanings.some(v => used.has(v))) return;
     choices.push(x);
     meanings.forEach(v => used.add(v));
@@ -2733,9 +2763,6 @@ function vocabEntry() {
     plan.due ? ' · ' + plan.due + ' due' : ''), h('a.reader-open',{href:'#flashcards'}, 'Choose a lesson',icon('arrow'))),
     start || h('a.reader-open',{href:'#flashcards'},'Study flashcards'));
 }
-// Only display an example when it has a source. Otherwise use the card’s own forms.
-const learnSituations = {Bonjour:'daytime greeting', Salut:'casual greeting', monsieur:'addressing a man', madame:'addressing a woman'};
-const learnCue = w => cardTranslation(w).replace(/\bi\b/g,'I') + (learnSituations[w.fr] ? ' (' + learnSituations[w.fr] + ')' : '');
 function showClassPaper(sheet, section) {
   const article = h('article.paper',{lang:'fr'},paperNodes(sheet.html));
   const dialog = h('dialog.learn-paper',{'aria-label':sheet.title,onclose:()=>dialog.remove()},
@@ -2814,7 +2841,7 @@ function learnReport(s,c,leave) {
       ? h('p.note',null,'Missed terms stay on your list until you recall them on a later review.') : null,
     h('ul.learn-list',null,s.items.map(i=>{
       const w = learnIndex.get(i.id);
-      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,learnCue(w)),h('b',null,i.known ? 'Already known' : i.errors ? 'Recovered' : 'First try'));
+      return h('li',null,h('span',{lang:'fr'},w.fr),h('span',null,cardTranslation(w)),h('b',null,i.known ? 'Already known' : i.errors ? 'Recovered' : 'First try'));
     })),
     h('div.learn-foot',null,nextN ? h('button.btn.primary',{type:'button',onclick:()=>openLearn(again)},
       next ? 'Next ' + learnCount(nextN) : 'Continue mixed practice',icon('arrow')) : null,
@@ -2875,8 +2902,10 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     const prompt = h('h2',{id:'learn-prompt',tabindex:'-1'});
     board.append(prompt);
     if (meeting) {
-      const cue = learnCue(w);
-      const other = classExamples.get(w.fr)?.pair ? [] : w.en.slice(1).filter(x=>!w.en[0].startsWith(x + ' ('));
+      const cue = cardTranslation(w);
+      const pair = classExamples.get(w.fr)?.pair;
+      const other = pair ? [] : cardMeanings(w).slice(1);
+      const detail = [!pair && !cardNoun(w) && cardHint(w), other.length && 'Also ' + other.join(' / ')].filter(Boolean).join(' · ');
       prompt.append(learnTerm(w));
       const advance = () => {
         s.at++;
@@ -2888,15 +2917,14 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
         if (item.known) { item.known = false; draw(); }
         else { item.known = true; advance(); }
       }},item.known ? 'Include in quiz' : [icon('check'),'I already know this']);
-      board.append(h('div.learn-meaning',null,cue),h('div.learn-more',null,other.length ? 'Also ' + other.join(' / ').replace(/\bi\b/g,'I') : ''),
+      board.append(h('div.learn-meaning',null,cue),detail && h('div.learn-more',null,detail),
         learnUsage(w) || '',h('div.learn-foot',null,easy,s.at ? action('Previous',()=>{s.at--;draw();}) : null,next));
       return display(board,next);
     }
     const q = cardQuestion(w,c.reverse,false);
-    if (c.reverse && !q.answers.includes(learnCue(w))) q.answers.push(learnCue(w));
     const match = item.match;
     if (match || c.reverse) prompt.append(learnTerm(w));
-    else prompt.append(learnCue(w));
+    else prompt.append(cardTranslation(w));
     const ask = h('div.learn-ask',{id:'learn-ask'},match ? 'Which meaning fits?' : q.ask);
     board.append(ask);
     const form = h('div.learn-form'), feedback = h('div',{'aria-live':'polite'});
@@ -2919,8 +2947,8 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
         match ? 'You’ll write it from memory later.' : item.left ? 'One more recall to go for this term.' : extra ? 'Review complete.' : 'Recalled from memory.';
       feedback.append(h('div.learn-feedback.'+(ok?'right':'wrong'),null,
         h('div.learn-label',null,icon(ok?'check':'alert'),ok ? 'Correct' : 'Let’s fix it'),
-        match ? [h('div.learn-solution',null,learnCue(w)),chosen && !ok ? h('div',null,'You picked ',learnCue(chosen),' → ',h('b',{lang:'fr'},chosen.fr)) : null] :
-        ok ? h('div.learn-solution',{lang:q.lang},c.reverse ? w.en[0] : value) : learnFix(q,value,result),
+        match ? [h('div.learn-solution',null,cardTranslation(w)),chosen && !ok ? h('div',null,'You picked ',cardTranslation(chosen),' → ',h('b',{lang:'fr'},chosen.fr)) : null] :
+        ok ? h('div.learn-solution',{lang:q.lang},c.reverse ? cardTranslation(w) : value) : learnFix(q,value,result),
         !ok && learnUsage(w), !match && !c.reverse && sayTerm(w)),
         h('div.learn-foot',null,h('span',null,follow),next));
       next.focus({preventScroll:true});
@@ -2928,7 +2956,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     }
     const skip = action('I don’t know',()=>answer(''));
     if (match) {
-      const buttons = options.map((x,i)=>h('button',{type:'button',onclick:()=>answer('',x)},h('span.kbd',null,String(i+1)),learnCue(x)));
+      const buttons = options.map((x,i)=>h('button',{type:'button',onclick:()=>answer('',x)},h('span.kbd',null,String(i+1)),cardTranslation(x)));
       form.append(h('div.choices',null,buttons),h('div.learn-foot',null,skip));
       display(board,prompt);
       board.addEventListener('keydown',e => {
@@ -3184,7 +3212,7 @@ function Study(print, reading = false) {
       caption: "Three ways to say 5:45",
       models: [["Minutes past five", "Il est cinq heures [quarante-cinq].", "", "clock"], ["Count back from six", "Il est six heures [moins quinze]."], ["Use a quarter", "Il est six heures [moins le quart]."]],
       forms: [],
-      topics: [["What time is it?", "~Quelle heure est-il ?~ → ~Il est~ + hour + ~heure(s)~ + minutes. Use ~midi~ at noon, ~minuit~ at midnight. Add ~du matin, de l’après-midi~ or ~du soir~ if needed.", ["une heure [et quart]  ·  deux heures [et demie]"], ["deux heures quarante = trois heures [moins vingt]"]], ["Read a 24-hour schedule", "Use numbers only with ~heure(s)~. Skip ~quart, demie, moins~ and time of day.", ["16 h 44 → seize heures quarante-quatre  ·  21 h → vingt et [une] heures"]], ["At what time?", "~À quelle heure arrives-tu ?~ → ~J’arrive à huit heures pile.~ (At eight sharp.) ~Vers~ means around and ~presque~ means almost."]],
+      topics: [["What time is it?", "~Quelle heure est-il ?~ → ~Il est~ + hour + ~heure(s)~ + minutes. Use ~midi~ at noon, ~minuit~ at midnight. Add ~du matin, de l’après-midi~ or ~du soir~ if needed.", ["une heure [et quart]  ·  trois heures [et demie]"], ["deux heures quarante = trois heures [moins vingt]"]], ["Read a 24-hour schedule", "Use numbers only with ~heure(s)~. Skip ~quart, demie, moins~ and time of day.", ["16 h 42 → seize heures quarante-deux  ·  21 h → vingt et [une] heures"]], ["At what time?", "~À quelle heure arrives-tu ?~ → ~J’arrive à huit heures pile.~ (At eight sharp.) ~Vers~ means around and ~presque~ means almost."]],
       notes: [["warn", "Late for class?", "~Il est tard.~ It’s late.  ·  ~Je suis en retard.~ I’m late. For early use ~tôt~ or ~en avance~."], ["tip", "Pronunciation", "~Il est onze heures.~ Keep the t in ~est~ silent before the number."]]
     },
     "3A": {
@@ -3389,8 +3417,8 @@ function Study(print, reading = false) {
   function wordBank(id, terms) {
     const gloss = w => {
       if (w.fr === 'le beau-père') return 'stepfather or father-in-law';
-      if (w.fr === 'on est') return 'we are (informal)';
-      return w.en[0].replace(' (command to the class)', '');
+      if (w.fr === 'on est') return 'one is / we are';
+      return cardDefinition(w,true);
     };
     return h('section.ink-words', null,
       h('div.ink-words-head', null, h('h4', null, 'Key vocab'),
