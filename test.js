@@ -270,6 +270,9 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   for (const n of patterns) {
     const fr = FR.frNum(n), w = cards.get(fr);
     assert.equal(w.id,'count:'+n);
+    // A reversed prompt has separate scores, but Remove word targets the same term.
+    assert.equal(ctx.cardQuestion(w,true,true).termId,w.id);
+    assert.equal(ctx.cardQuestion(w,false,false).termId,w.id);
     assert.equal(w.sec,n<=60?'1A.2':'3B1');
     assert.ok(ctx.examples.has(fr),fr);
     assert.equal(exported.get(fr),String(n));
@@ -418,6 +421,29 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   assert.deepEqual([...resumed.queue],[0,1]);
   assert.equal(resumed.at,1);
   assert.deepEqual([...resumed.items.map(i=>i.id)],[pool[5].id,pool[9].id]);
+
+  // Remove a word in the middle of a round, including any scheduled retry.
+  const prior = newLearnRound({focus:'all'},first);
+  prior.at = 2;
+  prior.queue = [3,1,4,2,0];
+  prior.items[3].errors = 1;
+  prior.items[3].retry = true;
+  const filtered = context.filterLearnRound(prior,id=>id!==first[2].id);
+  assert.deepEqual(Array.from(filtered.queue),[2,1,3,0]);
+  assert.equal(filtered.items[filtered.queue[0]].id,first[3].id);
+  assert.equal(filtered.items[filtered.queue[0]].errors,1);
+  assert.equal(filtered.items[filtered.intro[filtered.at]].id,first[3].id);
+  assert.deepEqual(Array.from(prior.queue),[3,1,4,2,0]);
+  const noRetry = context.filterLearnRound(filtered,id=>id!==first[3].id);
+  assert.deepEqual(Array.from(noRetry.queue),[1,2,0]);
+  assert.equal(context.filterLearnRound(prior,()=>false).queue.length,0);
+  context.store = {get:()=>prior};
+  context.deckPool = ()=>first.filter((_,i)=>i!==0 && i!==2);
+  const trimmed = context.pausedRound(config);
+  assert.equal(trimmed.at,1);
+  assert.equal(trimmed.items[trimmed.intro[trimmed.at]].id,first[3].id);
+  context.deckPool = ()=>[];
+  assert.equal(context.pausedRound(config),null);
 
   // Self-ratings never earn a quiz point, overwrite a miss or return as a filler.
   const easy = greetings, now = Date.now();

@@ -1007,6 +1007,17 @@ body.printing .side { display: none; }
 .learn-progress .done {background:rgb(var(--good));}
 .learn-topic {font-weight:700;color:rgb(var(--muted));}
 .learn-topic b {color:rgb(var(--bad));}
+.word-action {flex:none;white-space:nowrap;background:none;border:0;color:rgb(var(--muted));font:600 .91em/1.3 Manrope,sans-serif;cursor:pointer;padding:.5em .25em;min-height:40px;}
+.word-action:hover,.word-action:focus-visible {color:rgb(var(--navy));text-decoration:underline;}
+.learn-topic .word-action {margin:-.45em 0 -.45em auto;}
+.word-notice:not(:empty) {display:flex;align-items:center;justify-content:space-between;gap:.75em;padding:.25em .75em;background:rgb(var(--surface));border:1px solid rgb(var(--line));border-radius:.55rem;margin:.8em 0;font-size:.96em;overflow-wrap:anywhere;}
+.word-notice .word-action,.removed-words .word-action {color:rgb(var(--gm));font-weight:750;}
+.learn-page .word-notice:not(:empty) {font-size:1em;max-width:55em;margin-inline:auto;}
+.learn-page .word-notice:not(:empty) + .learn-stage .learn-board {margin-top:.8em;}
+.card-page .word-notice:not(:empty) {position:sticky;top:.5rem;z-index:2;}
+.removed-words summary {cursor:pointer;font-weight:650;color:rgb(var(--navy));padding:.65em 0;}
+.removed-words .card-list {max-height:18rem;overflow:auto;}
+.card-tools {display:flex;align-items:center;gap:1em;margin-left:auto;flex:none;}
 .learn-board h2 {font:800 clamp(1.4em,3cqi,1.65em)/1.25 Manrope,system-ui,sans-serif;max-width:48ch;margin:.35em 0;}
 .learn-term {gap:.45em;font-size:var(--learn-base);}
 .learn-term > span {font:bold clamp(1.7em,4cqi,2.25em)/1.2 Georgia,serif;color:rgb(var(--gm));}
@@ -1104,6 +1115,8 @@ body.printing .side { display: none; }
 @container cards (max-width: 38rem) {
   .card-page .exam-line h1 { font-size: 2.2rem; }
   .card-list article { gap: .65rem; }
+  .card-tools {flex-direction:column;align-items:flex-end;gap:0;}
+  .card-code {min-width:2.25em;}
   .card-menus { gap: .75rem; }
   .card-menus label { flex-basis: 100%; }
   .card-counts { gap: .6rem; }
@@ -1297,12 +1310,13 @@ function unrecord(q) { // "I was correct": turn the last miss into a hit
   save();
 }
 const learned = (id) => !!P.cards[id];
-const dueWords = (now = Date.now()) => ADJ.filter((a) => P.cards[a.id] && P.cards[a.id].due <= now).sort((a, b) => P.cards[a.id].due - P.cards[b.id].due);
-const newWords = () => ADJ.filter((a) => !learned(a.id));
+const practiceForms = () => ADJ.filter(a => !isHidden(a.id));
+const dueWords = (now = Date.now()) => practiceForms().filter((a) => P.cards[a.id] && P.cards[a.id].due <= now).sort((a, b) => P.cards[a.id].due - P.cards[b.id].due);
+const newWords = () => practiceForms().filter((a) => !learned(a.id));
 // The next 5 to learn: a random 5 from every lesson (default), or in list order.
 const nextGroup = () => (store.get('shuffle', true) ? shuffle(newWords()) : newWords()).slice(0, 5).map((a) => a.id);
-const nextDue = () => Math.min(...ADJ.map((a) => (P.cards[a.id] ? P.cards[a.id].due : Infinity)));
-const trouble = () => ADJ.filter((a) => { const w = P.words[a.id]; return w && w.n && (w.s === 0 || (w.n >= 3 && w.r / w.n < 0.6)); });
+const nextDue = () => Math.min(...practiceForms().map((a) => (P.cards[a.id] ? P.cards[a.id].due : Infinity)));
+const trouble = () => practiceForms().filter((a) => { const w = P.words[a.id]; return w && w.n && (w.s === 0 || (w.n >= 3 && w.r / w.n < 0.6)); });
 function dayStreak() {
   const d = new Date(); let n = 0;
   if (!P.days[dayKey(d)]) d.setDate(d.getDate() - 1);
@@ -1533,7 +1547,7 @@ function QCard(q, onDone) {
       setTimeout(() => boxes[0].focus(), 60);
     }
     parts.push(h('div.row', { style: 'margin-top:0.9rem' }, nextBtn, wrong.length ? h('button.btn.ghost', { type: 'button', onclick: finish }, 'Skip', kbd('Esc')) : null, sure,
-      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null,
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of future vocabulary practice', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null,
       h('span.note', { style: q.remove ? '' : 'margin-left:auto' }, h('span.kbd', null, 'Enter'), ' next')));
     result.replaceChildren(...parts);
     fadeUp(result);
@@ -1602,7 +1616,7 @@ function QCard(q, onDone) {
       h('div' + (multi ? '.formgrid' : ''), null, cells.map((c, i) => h('div.field' + (multi ? '.' + (i % 2 ? 'f' : 'm') : ''), null, h('label', { for: 'ans' + i }, multi ? SHORT[c.label] || c.label : c.label), inputs[i]))),
       q.lang === 'fr' ? accentKeys() : null);
     controls = h('div.row', { style: 'margin-top:0.9rem' }, h('button.btn.primary', { type: 'button', onclick: submit }, 'Check', kbd('Enter')), hintBtn, giveUp,
-      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of the vocab check', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null);
+      q.remove ? h('button.btn.ghost.sm', { type: 'button', style: 'margin-left:auto', title: 'Take this word out of future vocabulary practice', onclick: removeNow }, 'Remove word', kbd('⇧ Esc')) : null);
     setTimeout(() => inputs[0].focus(), 40);
   }
   el.append(...[
@@ -1615,17 +1629,17 @@ function QCard(q, onDone) {
 }
 
 // A deck of questions. next(n) gives the next fresh question or null. Misses come back 3 cards later when `again` is set.
-function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, back, onRemove }) {
+function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, back, removable = false }) {
   const t0 = Date.now(), log = [], later = [];
   let n = 0, fresh = 0, cur = null, ended = false;
   const segs = total && total <= 40 ? h('div.segs', { 'aria-hidden': 'true' }, Array.from({ length: total }, () => h('i'))) : null;
   const track = segs ? null : h('div.track', null, h('i', { style: 'width:0%' }));
   const count = h('span.muted');
-  const deck = h('div.deck');
+  const deck = h('div.deck'), notice = removable ? wordNotice() : null;
   const wrap = h('div', null,
     h('div.run-top', null, h('div.grow', null, h('div.run-title', null, h('b', null, title), count), segs || track),
       h('button.btn.ghost.sm', { type: 'button', onclick: () => finish() }, '✕ End')),
-    deck);
+    notice,deck);
   function paint() {
     const first = log.filter((r) => !r.q.again);
     count.textContent = total ? Math.min(first.length + 1, total) + ' of ' + total : log.length + ' answered · ' + log.filter((r) => r.ok).length + ' right';
@@ -1641,7 +1655,11 @@ function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, bac
     if (!q) return finish();
     paint();
     aside && aside(q);
-    if (onRemove) q = { ...q, remove: () => { onRemove(q); if (segs && !q.again && total > 1) { segs.lastChild.remove(); total--; } step('miss'); } };
+    if (removable) q = { ...q, remove: () => {
+      removeFromPractice(q.termId || q.word,notice);
+      if (!q.again && total > 1) { segs?.lastChild?.remove(); total--; }
+      step('miss');
+    } };
     if (onFirst && !q.again) q = { ...q, onFirst };
     const card = QCard(q, (r) => {
       log.push(r); n++;
@@ -1663,7 +1681,7 @@ function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, bac
     renderNav();
     const first = log.filter((r) => !r.q.again), right = first.filter((r) => r.ok).length;
     const nums = [[log.length, '', 'answered'], [first.length ? Math.round((right / first.length) * 100) : 0, '%', 'right first time'], [Math.max(1, Math.round((Date.now() - t0) / 60000)), '', 'minutes']];
-    const missed = first.filter((r) => !r.ok).map((r) => r.q);
+    const missed = first.filter(r => !r.ok && !(removable && isHidden(r.q.termId || r.q.word))).map(r => r.q);
     const trophy = h('div.trophy', { 'aria-hidden': 'true' }, icon('trophy'));
     const box = h('div.panel.stack', null,
       trophy,
@@ -1674,6 +1692,7 @@ function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, bac
         h('span' + (q.showLang === 'fr' ? '.fr' : ''), null, q.show, q.showLang === 'fr' ? gEl(q.g) : null), ' → ', h('b' + (q.lang === 'en' ? '' : '.fr'), null, q.full || q.answers[0], q.lang === 'fr' ? gEl(q.g) : null))))) : null,
       h('div.row', null, h('button.btn.primary', { type: 'button', onclick: back || (() => go(current)) }, 'Done'), h('button.btn', { type: 'button', onclick: () => go('home') }, 'Dashboard')));
     wrap.replaceChildren(box);
+    if (notice) wrap.prepend(notice);
     setTimeout(() => box.querySelector('.btn.primary')?.focus({ preventScroll: true }), 80); // Enter = Continue
     anim(trophy, [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], 520);
     [...box.children].slice(1).forEach((c, i) => fadeUp(c, 70 * (i + 1)));
@@ -1686,7 +1705,7 @@ function Run({ title, total, next, onFirst, onAnswer, summary, again, aside, bac
 const formsRow = (a) => h('div.forms', { lang: 'fr' }, a.f.map((f, i) => h('span.fr.' + (i % 2 ? 'f' : 'm'), null, h('small', null, ['masc.', 'fem.', 'masc. pl.', 'fem. pl.'][i]), f)));
 function Vocab() {
   let tab = store.get('vtab', 'learn');
-  const due = dueWords(), fresh = newWords(), l = ADJ.length - fresh.length;
+  const due = dueWords(), fresh = newWords(), l = ADJ.filter(a => learned(a.id)).length;
   const body = h('div');
   const tabs = h('div.tabs', { role: 'tablist' });
   function setTab(t) {
@@ -1705,7 +1724,7 @@ function Vocab() {
 }
 function LearnTab() {
   const group = nextGroup().map((id) => byId[id]);
-  if (!group.length) return h('section.panel', null, h('h2', null, 'Every word is learned'), h('p', null, 'Keep them fresh with reviews. They come back just before you’d forget them.'), h('button.btn.primary', { type: 'button', onclick: () => { store.set('vtab', 'review'); go('vocab'); } }, 'Go to review'));
+  if (!group.length) return h('section.panel', null, h('h2', null, 'No new words in this set'), h('p', null, 'Keep them fresh with reviews. They come back just before you’d forget them.'), h('button.btn.primary', { type: 'button', onclick: () => { store.set('vtab', 'review'); go('vocab'); } }, 'Go to review'));
   return h('section.panel.stack', null,
     h('h2', null, 'Next 5 words'),
     h('div.words', { lang: 'fr' }, group.map((a) => h('span', null, a.f[0]))),
@@ -1822,9 +1841,9 @@ function Learn(ids, more = nextGroup) {
   return wrap;
 }
 function ReviewTab() {
-  const due = dueWords(), learnedN = ADJ.filter((a) => learned(a.id)).length;
+  const due = dueWords(), learnedN = practiceForms().filter((a) => learned(a.id)).length;
   if (!learnedN) return h('section.panel', null, h('h2', null, 'Nothing to review yet'), h('p', null, 'Learn your first 5 words; they’ll show up here when they’re due.'));
-  const extra = h('button.btn', { type: 'button', onclick: () => go('vocab', Review(shuffle(ADJ.filter((a) => learned(a.id))).slice(0, 15).map((a) => a.id), false)) }, 'Extra practice (doesn’t change the schedule)');
+  const extra = h('button.btn', { type: 'button', onclick: () => go('vocab', Review(shuffle(practiceForms().filter((a) => learned(a.id))).slice(0, 15).map((a) => a.id), false)) }, 'Extra practice (doesn’t change the schedule)');
   if (!due.length) return h('section.panel.stack', null, h('h2', null, 'All caught up'), h('p', null, 'Next review ' + when(nextDue()) + '.'), extra);
   return h('section.panel.stack', null,
     h('h2', null, due.length + (due.length === 1 ? ' word is' : ' words are') + ' due'),
@@ -1835,10 +1854,10 @@ function ReviewTab() {
 function Review(ids, schedule, kinds = ['all', 'all', 'fr-en', 'en-fr']) {
   const queue = ids.slice(), graded = {};
   return Run({
-    title: schedule ? 'Review' : 'Extra practice', total: ids.length, again: true,
+    title: schedule ? 'Review' : 'Extra practice', total: ids.length, again: true, removable:true,
     next: () => { const id = queue.shift(); return id ? question([pick(kinds)], [id]) : null; }, // mostly every form, so they stick
     onAnswer: (q, r) => { if (schedule && !graded[q.word]) { graded[q.word] = true; P.cards[q.word] = review(P.cards[q.word], r.ok ? 3 : 1, Date.now()); save(); } },
-    summary: schedule ? () => h('p', null, 'Next review ' + when(nextDue()) + '.') : null,
+    summary: schedule ? () => Number.isFinite(nextDue()) ? h('p', null, 'Next review ' + when(nextDue()) + '.') : null : null,
     back: () => go('vocab'),
   });
 }
@@ -1847,7 +1866,7 @@ function PracticeTab() {
   let picked = store.get('vsets', []).filter((g) => GROUPS[g]);
   let kind = store.get('vkind', 'mix');
   const groupsOf = (le) => Object.keys(GROUPS).filter((g) => ADJ.some((a) => a.group === g && a.lesson === le));
-  const ids = () => ADJ.filter((a) => picked.includes(a.group)).map((a) => a.id);
+  const ids = () => practiceForms().filter((a) => picked.includes(a.group)).map((a) => a.id);
   const start = h('button.btn.primary', { type: 'button' });
   const boxes = {}, lessonBoxes = {};
   const sync = () => {
@@ -1856,7 +1875,7 @@ function PracticeTab() {
     LESSONS.forEach((le) => { const gs = groupsOf(le.id), on = gs.filter((g) => picked.includes(g)).length; lessonBoxes[le.id].checked = on === gs.length; lessonBoxes[le.id].indeterminate = on > 0 && on < gs.length; });
     const n = ids().length;
     start.disabled = learnBtn.disabled = !n;
-    const fresh = ADJ.filter((a) => picked.includes(a.group) && !learned(a.id)).length;
+    const fresh = practiceForms().filter((a) => picked.includes(a.group) && !learned(a.id)).length;
     learnBtn.textContent = !n ? 'Learn' : fresh ? 'Learn ' + fresh + ' new words (5 at a time)' : 'Learn them again (5 at a time)';
     start.textContent = n ? 'Practise ' + n + ' words →' : 'Tick a set';
   };
@@ -1864,7 +1883,7 @@ function PracticeTab() {
   // Learn mode on the ticked sets, 5 at a time: new words first, then the ones already learned (to meet them again).
   const learnBtn = h('button.btn', { type: 'button' });
   learnBtn.onclick = () => {
-    const set = shuffle(ADJ.filter((a) => picked.includes(a.group)));
+    const set = shuffle(practiceForms().filter((a) => picked.includes(a.group)));
     const queue = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id);
     const more = () => queue.splice(0, 5);
     go('vocab', Learn(more(), more));
@@ -1882,7 +1901,7 @@ function PracticeTab() {
         h('div.topics', null, h('label', null, lessonBoxes[le.id], h('span', null, h('b', null, le.title), ' · ' + le.sub + ' (all)'))),
         h('div.topics', { style: 'margin-left:1.6rem' }, gs.map((g) => {
           boxes[g] = h('input', { type: 'checkbox', onchange: (e) => toggle([g], e.target.checked) });
-          return h('label', null, boxes[g], h('span', null, GROUPS[g]), h('span.meta', null, ADJ.filter((a) => a.group === g).length + ' words'));
+          return h('label', null, boxes[g], h('span', null, GROUPS[g]), h('span.meta', null, practiceForms().filter((a) => a.group === g).length + ' words'));
         })));
     }),
     h('div.row', null, learnBtn),
@@ -1893,17 +1912,33 @@ function PracticeTab() {
 }
 function AllWords() {
   const status = (a) => {
+    if (isHidden(a.id)) return 'Removed';
     const c = P.cards[a.id];
     if (!c) return h('span.muted', null, 'new');
     return c.due <= Date.now() ? h('span.tag', null, 'due') : h('span.muted', null, 'review ' + when(c.due));
   };
+  const togglePractice = a => {
+    const hidden = isHidden(a.id), id = 'practice-' + encodeURIComponent(a.id);
+    return h('button.word-action',{type:'button','aria-label':(hidden?'Restore ':'Remove ')+a.f[0],onclick:()=>{
+      setHidden(a.id,!hidden);
+      const top = window.scrollY;
+      go('vocab');
+      window.scrollTo(0,top);
+      const next = document.getElementById(id);
+      if (!hidden) {
+        next.textContent = 'Undo';
+        next.setAttribute('aria-label','Undo removal of '+a.f[0]);
+      }
+      next.focus({preventScroll:true});
+    },id},hidden?'Restore':'Remove');
+  };
   return h('div.stack', null, Object.keys(GROUPS).map((g) => h('section.panel', null, h('h2', null, GROUPS[g]), h('div.scroll', null, h('table', null,
-    h('thead', null, h('tr', null, ['Masc. sg.', 'Meaning', 'Fem. sg.', 'Masc. pl.', 'Fem. pl.', 'Status'].map((t) => h('th', null, t)))),
+    h('thead', null, h('tr', null, ['Masc. sg.', 'Meaning', 'Fem. sg.', 'Masc. pl.', 'Fem. pl.', 'Status', 'Practice'].map((t) => h('th', null, t)))),
     h('tbody', null, ADJ.filter((a) => a.group === g).map((a) => h('tr', null,
       h('td.fr.m', { lang: 'fr' }, a.f[0], a.alt ? h('span.tag.warm', { title: 'before a vowel or silent h' }, a.alt) : null),
       h('td', null, a.en.join(', '), a.before ? h('span.tag', null, 'before') : null, a.note ? h('div.note', null, a.note) : null),
       h('td.fr.f', { lang: 'fr' }, a.f[1]), h('td.fr.m', { lang: 'fr' }, a.f[2]), h('td.fr.f', { lang: 'fr' }, a.f[3]),
-      h('td', null, status(a))))))))),
+      h('td', null, status(a)),h('td',null,togglePractice(a))))))))),
     h('div', null, h('button.btn.ghost.sm', { type: 'button', onclick: () => {
       if (!confirm('Reset every word back to new? Your grammar scores and streak stay.')) return;
       P.cards = {}; P.words = {}; P.wordsReset = Date.now(); save(); renderNav(); go('vocab');
@@ -1932,7 +1967,23 @@ const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.f[0], en: a
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
 const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id) && !FEM_DUP.has(w.id));
-const setHidden = (id, on) => { (P.hidden ||= {})[id] = { on: on ? 1 : 0, t: Date.now() }; save(); };
+const setHidden = (id, on) => {
+  const hidden = P.hidden ||= {};
+  hidden[id] = { on:on ? 1 : 0, t:Math.max(Date.now(), (hidden[id]?.t || 0) + 1) };
+  save();
+  renderNav();
+};
+const wordNotice = () => h('div.word-notice',{role:'status','aria-atomic':'true'});
+function removeFromPractice(id, notice, onUndo) {
+  const w = practiceIndex.get(id);
+  setHidden(id,true);
+  const undo = h('button.word-action',{type:'button',onkeydown:e=>e.stopPropagation(),onclick:()=>{
+    setHidden(id,false);
+    notice.replaceChildren();
+    onUndo?.();
+  }},'Undo');
+  notice.replaceChildren(h('span',null,'Removed ',h('b',{lang:'fr'},w?.fr || 'word'),' from practice.'),undo);
+}
 // Known / missed: the last English → French answer (e, 1 / 0) once there is one; before that, the older check result (s), so earlier progress stays.
 const wstate = (w) => { const x = P.words[w.id]; return !x || (x.e == null && !x.n) ? 'new' : (x.e != null ? x.e : x.s > 0) ? 'known' : 'missed'; };
 const tally = (ws) => { const t = { known: 0, missed: 0, new: 0, all: ws.length }; ws.forEach((w) => t[wstate(w)]++); return t; };
@@ -2006,11 +2057,12 @@ function wordQ(w, dir) {
 // pool: the set a check came from, so the summary can offer the next batch.
 // dir 'en' = always English → French (set phrases you have to produce).
 function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, flip, onFirst) {
-  const queue = words.map((w) => [w, dir || (practice ? 'en' : 'fr')]);
-  return Run({ title, total: queue.length, onFirst, again: !!practice, back, onRemove: (q) => setHidden(q.word, true),
+  const queue = words.filter(w=>!isHidden(w.id)).map((w) => [w, dir || (practice ? 'en' : 'fr')]);
+  return Run({ title, total: queue.length, onFirst, again: !!practice, back, removable:true,
     next: () => { const x = queue.shift(); return x ? (flip ? { ...wordQ(x[0], x[1]), flip: true } : wordQ(x[0], x[1])) : null; },
     summary: (log) => {
-      const missed = [...new Set(log.filter((r) => !r.ok).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
+      if (pool) pool = pool.filter(w => !isHidden(w.id));
+      const missed = [...new Set(log.filter((r) => !r.ok && !isHidden(r.q.word)).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
       const left = pool ? pool.filter((w) => wstate(w) === 'new').length : 0;
       return h('div.stack', null,
         pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
@@ -2620,7 +2672,7 @@ function cardQuestion(w, reverse, flip) {
   const ask = use ? task + ' · ' + use : task;
   const answers = reverse ? en : fr;
   return {
-    word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
+    termId:w.id, word:cardId(w, reverse), topic:'vocab', lesson:w.sec, sub:w.topic, g, ask, flip, wrote:true,
     show:reverse ? w.fr : cardTranslation(w), showLang:reverse ? 'fr' : 'en', lang:reverse ? 'en' : 'fr',
     answers, hint:'Starts with “' + answers[0].slice(0,2) + '…”',
     why:[flip ? example || extraMeaning : example || w.fr + '  ·  ' + cardDefinition(w), forms].filter(Boolean).join('  —  '),
@@ -2629,6 +2681,11 @@ function cardQuestion(w, reverse, flip) {
 }
 /* ---------- Learn a few class terms, then recall them without clues ---------- */
 const learnIndex = new Map(classCards.map(w => [w.id, w]));
+// Include both the original word check and cards unique to Learn (phrases, number patterns).
+const practiceIndex = new Map([...ALLW_ALL,...classCards].map(w=>[w.id,w]));
+function removedWords() {
+  return [...practiceIndex.values()].filter(w=>isHidden(w.id)).sort((a,b)=>P.hidden[b.id].t-P.hidden[a.id].t);
+}
 let learnReturn = null;
 const learnDefaults = {scope:'all', reverse:false, focus:'mix', query:''};
 const learnKey = (c) => 'learnRound:' + JSON.stringify([c.scope,c.reverse,c.focus,c.query]);
@@ -2666,23 +2723,24 @@ function pausedRound(c) {
     }
     s.spaced = true;
   }
-  // Remap after dropping retired terms or words now in another lesson.
+  const next = filterLearnRound(s, id => valid.has(id));
+  if (!next.queue.length) return null;
+  // If the last introduction disappeared, let the learner confirm their skips.
+  if (s.at < s.intro.length && next.at === next.intro.length && next.at && next.items.some(i => i.known)) next.at--;
+  return next;
+}
+// Both queues use positions in items. Removing a term must preserve the order of all remaining turns.
+function filterLearnRound(s, keep) {
   const items = [], index = new Map();
   s.items.forEach((item,i) => {
-    if (valid.has(item.id)) {
+    if (keep(item.id)) {
       index.set(i,items.length);
       items.push(item);
     }
   });
   if (items.length === s.items.length) return s;
   const remap = list => list.filter(i => index.has(i)).map(i => index.get(i));
-  const queue = remap(s.queue);
-  if (!queue.length) return null;
-  const intro = remap(s.intro);
-  let at = remap(s.intro.slice(0,s.at)).length;
-  // If the last introduction disappeared, let the learner confirm their skips.
-  if (s.at < s.intro.length && at === intro.length && at && items.some(i => i.known)) at--;
-  return {...s,items,queue,intro,at};
+  return {...s,items,queue:remap(s.queue),intro:remap(s.intro),at:remap(s.intro.slice(0,s.at)).length};
 }
 // Keep the class order for introductions. In mixed rounds, make room for older
 // recall prompts without letting a large review backlog block all new terms.
@@ -2923,12 +2981,13 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     learnReturn = c;
     go('flashcards');
   };
-  const s = pausedRound(c) || newLearnRound(c,learnPlan(c).batch);
-  const stage = h('div.learn-stage');
+  let s = pausedRound(c) || newLearnRound(c,learnPlan(c).batch);
+  let turn = 0;
+  const stage = h('div.learn-stage'), notice = wordNotice();
   const key = learnKey(c);
   const action = (label,fn,primary=false) => h('button.btn.' + (primary?'primary':'ghost'),{type:'button',onclick:fn},label,primary ? icon('arrow') : null);
   const wrap = h('div.learn-page',null,h('header.exam-line',null,h('h1',null,'Learn vocabulary'),
-    action('Pause & exit',leave)),stage);
+    action('Pause & exit',leave)),notice,stage);
   function display(panel,focus) {
     stage.replaceChildren(panel);
     if (focus) requestAnimationFrame(()=>{
@@ -2938,14 +2997,17 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     });
   }
   function draw() {
+    turn++;
+    wrap.querySelector('header button').hidden = !s.queue.length;
     if (!s.queue.length) {
       store.set(key,null);
-      wrap.querySelector('header button').hidden = true;
       if (s.items.length) {
         const summary = learnReport(s,c,leave);
         return display(summary,summary.querySelector('button'));
       }
-      const t = learnPlan(c).next;
+      const plan = learnPlan(c), t = plan.next;
+      if (plan.batch.length) return display(h('div.learn-board',null,h('h2',null,'No words left in this round'),
+        h('div.learn-foot',null,action('Back to flashcards',leave),learnLaunch(c))));
       return display(h('div.learn-board',null,h('h2',null,Number.isFinite(t) ? 'Next review ' + when(t) : 'No terms in this set'),
         h('p',null,'Choose another lesson or shuffle all to keep practising.'),action('Back to flashcards',leave,true)));
     }
@@ -2965,11 +3027,28 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     const counter = h('b',null,count());
     const bar = h('div.learn-progress',{'aria-hidden':true},marks.map((v,i)=>
       h('i.' + (meeting ? i <= s.at ? 'active':'empty' : done(v) ? 'done' : v === item ? 'active' : 'empty'))));
+    let answered = false;
+    const remove = h('button.word-action',{type:'button',title:'Take this word out of future vocabulary practice',onclick:()=>{
+      if (!remove.isConnected) return;
+      const before = JSON.stringify(s);
+      s = filterLearnRound(s,id => id !== w.id);
+      const finish = meeting && s.at === s.intro.length;
+      // Restore the card immediately if still on the next prompt. Never rewind a later score or self-rating.
+      const restoreTurn = turn + 1;
+      const restoreCard = !answered && !(finish && s.items.some(i=>i.known));
+      removeFromPractice(w.id,notice,()=>{
+        if (turn !== restoreTurn || (!restoreCard && s.queue.length)) return;
+        if (restoreCard) s = JSON.parse(before);
+        draw();
+      });
+      if (finish) finishLearnIntro(s,c);
+      draw();
+    }},'Remove word');
     const board = h('section.learn-board',{'aria-labelledby':'learn-prompt'},
       h('div.learn-meta',null,h('span.learn-label',null,icon(meeting?'open':item.match?'quiz':'pen'),label),counter),bar,
       h('div.learn-topic',null,w.sec + ' · ' + w.topic,
         meeting && item.known && h('b.learn-skip-label',null,'Already known'),
-        !meeting && (item.errors ? h('b',null,'Try again') : !item.match && !item.tried && !s.intro.includes(s.queue[0]) ? h('b',null,'Review') : null)));
+        !meeting && (item.errors ? h('b',null,'Try again') : !item.match && !item.tried && !s.intro.includes(s.queue[0]) ? h('b',null,'Review') : null),remove));
     const prompt = h('h2',{id:'learn-prompt',tabindex:'-1'});
     board.append(prompt);
     if (meeting) {
@@ -3000,10 +3079,10 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
     board.append(ask);
     const form = h('div.learn-form'), feedback = h('div',{'aria-live':'polite'});
     board.append(form,feedback);
-    let answered = false;
     function answer(value,chosen) {
       if (answered) return;
       answered = true;
+      turn++;
       const result = match ? {ok:chosen?.id === w.id} : learnGrade(q,value);
       const ok = result.ok;
       learnScore(s,c,w,q,ok);
@@ -3060,7 +3139,8 @@ function Flashcards() {
   const resume = learnReturn;
   learnReturn = null;
   const restored = resume && {cardScope:resume.scope,cardDirection:resume.reverse?'fr':'en',cardFocus:resume.focus === 'due'?'mix':resume.focus};
-  const words = classCards.filter((w) => !isHidden(w.id));
+  const notice = wordNotice(), removed = h('details.removed-words');
+  let limit = 20;
   const menu = (label, options, key) => {
     const el = h('select', { 'aria-label':label }, options.map(([value,title]) => h('option', {value},title)));
     const saved = restored?.[key] ?? lessonDeck?.filters[key] ?? store.get(key,'');
@@ -3068,7 +3148,7 @@ function Flashcards() {
     el.onchange = () => {
       if (lessonDeck) lessonDeck.filters[key] = el.value;
       else store.set(key, el.value);
-      paint();
+      limit = 20; paint();
     };
     return el;
   };
@@ -3081,7 +3161,8 @@ function Flashcards() {
   const tallyBox = h('div.card-counts', {'aria-live':'polite'}), actions = h('div.row');
   const catalogue = h('div.card-list'), info = h('div.card-info');
   const exportAll = h('a.reader-pdf', {download:'French-1A-3B2.txt', href:'data:text/plain;charset=utf-8,' + encodeURIComponent(quizletRows(classCards))}, icon('book'), 'Quizlet import · ' + classCards.length);
-  function paint() {
+  function paint(event) {
+    if (event) limit = 20;
     const reverse = direction.value === 'fr', query = flat(search.value.trim()).replace(/œ/g,'oe');
     const pool = deckPool(scope.value,query);
     const state = (w) => wstate({id:cardId(w,reverse)});
@@ -3095,10 +3176,11 @@ function Flashcards() {
     const round = (flip, items) => {
       const queue = items.slice();
       go('flashcards', Run({ title:flip ? 'Flashcards' : 'Written review', total:queue.length, again:true,
+        removable:true,
         next:() => queue.length ? cardQuestion(queue.shift(),reverse,flip) : null,
         summary:(log) => {
           const misses = new Set(log.filter((r) => !r.ok).map((r) => r.q.word));
-          const retry = items.filter((w) => misses.has(cardId(w,reverse)));
+          const retry = items.filter((w) => !isHidden(w.id) && misses.has(cardId(w,reverse)));
           return retry.length ? h('div.row',null,h('button.btn', { type:'button', onclick:() => round(false, shuffle(retry)) },
             'Type the ' + retry.length + ' missed')) : null;
         }
@@ -3120,12 +3202,33 @@ function Flashcards() {
     ] : launch ? [] : [h('p',null,pool.length ? 'No ' + (target === 'new' ? 'unseen' : 'missed') + ' terms here. Change Focus to shuffle all.' : 'No matches in this lesson.')]));
     info.textContent = launch ? 'Write each answer in ' + (reverse ? 'English' : 'French') + '. Missed words come back after other cards or in a later review.' : n ? (target === 'mix' && !missed.length && !fresh.length ? 'You’ve covered this set. Practise a random round.' :
       'Misses come back after a few cards. Get them right in a fresh round to mark them known.') : '';
-    let limit = 20;
+    const row = (w,hidden) => {
+      const button = h('button.word-action',{type:'button',
+        'aria-label':(hidden ? 'Restore ' : 'Remove ') + w.fr + (hidden ? ' to practice' : ' from practice'),
+        onclick:()=>{
+          if (hidden) {
+            setHidden(w.id,false);
+            notice.replaceChildren();
+          } else {
+            removed.open = false;
+            removeFromPractice(w.id,notice,()=>paint());
+          }
+          paint();
+          (hidden ? (removed.hidden ? search : removed.firstChild) : notice.querySelector('button'))?.focus({preventScroll:true});
+        }},hidden ? 'Restore' : 'Remove');
+      return h('article',null,h('span.card-code',{title:SEC[w.sec].title},w.sec),
+        h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),h('div',null,cardDefinition(w)),
+          w.forms ? h('small',{lang:'fr'},[...new Set(w.forms)].join(' · ')) : null),
+        h('div.card-tools',null,!hidden && h('span.card-state.'+state(w),null,state(w)==='new'?'unseen':state(w)),button));
+    };
+    const gone = removedWords();
+    removed.hidden = !gone.length;
+    if (removed.hidden) removed.open = false;
+    removed.replaceChildren(h('summary',null,'Words you removed · ' + gone.length),
+      h('p.note',null,'Removed from both directions of practice. Your scores and the full export stay intact.'),
+      h('div.card-list',null,gone.map(w=>row(w,true))));
     const list = () => {
-      catalogue.replaceChildren(...selected.slice(0,limit).map((w) =>
-        h('article',null, h('span.card-code', {title:SEC[w.sec].title}, w.sec), h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),
-          h('div',null,cardDefinition(w)), w.forms ? h('small',{lang:'fr'},[...new Set(w.forms)].join(' · ')) : null),
-          h('span.card-state.' + state(w),null,state(w) === 'new' ? 'unseen' : state(w)))));
+      catalogue.replaceChildren(...selected.slice(0,limit).map(w=>row(w,false)));
       if (selected.length>limit) catalogue.append(h('button.linkbtn',{type:'button',onclick:()=>{limit+=20;list();}},'Show more terms ↓'));
     };
     list();
@@ -3138,8 +3241,7 @@ function Flashcards() {
     h('section.card-setup',null,h('div.card-menus', null, [scope,direction,selection].map((el)=>h('label',null,el.getAttribute('aria-label'),el))),
       tallyBox, actions, info),
     h('div.exam-line',null,h('h2',null,'Browse terms'),search),
-    words.length < classCards.length ? h('p.note',null,'Removed words stay out of practice. The export includes the full class list.') : null,
-    catalogue);
+    removed,notice,catalogue);
 }
 
 function CheckTab() {
@@ -3151,7 +3253,7 @@ function CheckTab() {
     h('option', { value: 'all', selected: scope === 'all' }, 'The whole year (' + allw().length + ' words)'),
     SECTIONS.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + allw().filter((w) => w.sec === x.id).length + ')')));
   const num = (v, label, cls) => h('div.vnum', null, h('b.' + cls, null, String(v)), h('span', null, label));
-  const gone = ALLW_ALL.filter((w) => isHidden(w.id));
+  const gone = removedWords();
   const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
     h('summary', { style: 'grid-template-columns:minmax(0,1fr) auto' }, h('span.vsec-title', null, 'Words you removed'), h('span.vsec-n', null, String(gone.length))),
     h('div.vsec-body', { style: 'padding-left:0' }, h('table.vtable', null, h('tbody', null, gone.map((w) => h('tr', null, h('td.fr', { lang: 'fr' }, w.fr, gEl(gTag(w.fr, w.kind))), h('td', null, w.en.join(', ')),
@@ -3617,7 +3719,8 @@ function Study(print, reading = false) {
   const acc = (t) => { const x = P.topics[t]; return x && x.n ? pct(x.r, x.n) : null; };
   const drillIt = (topics, label, len = 10) => () => startGrammar(topics, len, undefined, page, label);
   const learnSet = (groups) => () => {
-    const set = shuffle(ADJ.filter((a) => groups.includes(a.group)));
+    const set = shuffle(practiceForms().filter((a) => groups.includes(a.group)));
+    if (!set.length) return go('flashcards');
     const q = set.filter((a) => !learned(a.id)).concat(set.filter((a) => learned(a.id))).map((a) => a.id), more = () => q.splice(0, 5);
     go('vocab', Learn(more(), more));
   };
@@ -3693,7 +3796,7 @@ function Study(print, reading = false) {
     if (miss.length) steps.push(['Practise the ' + miss.length + ' you missed', 'English → French; nouns with le / la or un / une', null, false, () => go('vocab', VocabRun(shuffle(miss), 'Practise ' + x.id, true, back))]);
     const ph = PH_ALL.filter((w) => w.sec === x.id);
     if (ph.length) steps.push(['Memorize the ' + ph.length + ' set phrases', 'English → French, spelled right', Math.round((phKnown(ph) / ph.length) * 100), phKnown(ph) === ph.length, phDrill(ph, 'Set phrases ' + x.id), phKnown(ph) / ph.length]);
-    if (x.groups) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = ADJ.filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
+    if (x.groups && practiceForms().some(a=>x.groups.includes(a.group))) steps.push(['Learn the adjectives (every form)', 'Meet, match, recall: 5 at a time', null, false, learnSet(x.groups), (() => { const g = practiceForms().filter((a) => x.groups.includes(a.group)); return g.length ? g.filter((a) => learned(a.id)).length / g.length : 0; })()]);
     (x.areas || []).forEach((id) => AREA[id] && steps.push(drillStep('m-' + id, 'Fix your mistakes: ' + AREA[id].title, AREA[id].seen)));
     (x.drills || []).forEach((t) => steps.push(drillStep(t, LABEL[t] || t, 'Lesson drill')));
     // Partial credit: each step counts by how far along it is (words known, drill accuracy over the first 10 answers), not only when finished.
