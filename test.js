@@ -234,3 +234,48 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   }
   console.log('papers ok', WS.length);
 }
+
+// Run the inline Learn scheduler with a small deck, without a DOM or browser storage.
+{
+  const html = require('fs').readFileSync(require.resolve('./index.html'), 'utf8');
+  const code = html.slice(html.indexOf('function learnPlan('), html.indexOf('function learnOptions('));
+  const context = {
+    P: { cards: {} }, shuffle: xs => xs.slice(), review: FR.review,
+    learnId: (w,c) => (c.reverse ? 'read:' : '') + w.id,
+    cardId: w => w.id, wstate: () => 'new', record: () => {}
+  };
+  require('vm').runInNewContext(code, context);
+  const { learnPlan, newLearnRound, learnAdvance, learnScore } = context;
+  const config = {focus:'mix'}, pool = FR.WORDS.slice(0,12);
+  const first = learnPlan(config,pool).batch;
+  assert.equal(first.length,5);
+  const s = newLearnRound(config,first);
+  learnAdvance(s,false);
+  assert.equal(s.queue.indexOf(0),3);
+  assert.equal(s.items[0].left,2);
+  const attempts = Array(5).fill(0);
+  while (s.queue.length) {
+    const i = s.queue[0];
+    if (!s.items[i].match) attempts[i]++;
+    assert.ok(attempts[i] < 5, 'round should end after recovery');
+    learnScore(s,config,first[i],{},true);
+  }
+  assert.ok(attempts[0] >= 2 && attempts.every(n=>n>=1));
+  assert.equal(learnPlan(config,pool).batch[0].id,pool[5].id);
+  const before = context.P.cards[first[0].id];
+  const early = newLearnRound(config,first.slice(0,1));
+  learnScore(early,config,first[0],{},true);
+  assert.equal(context.P.cards[first[0].id],before,'early practice cannot postpone a due review');
+  const later = Date.now() + 11 * 60000;
+  const mixed = learnPlan(config,pool,later);
+  assert.equal(mixed.due,5);
+  assert.equal(mixed.batch.filter(w=>first.includes(w)).length,2);
+  assert.equal(learnPlan({...config,reverse:true},pool,later).due,0);
+  const single = newLearnRound(config,first.slice(0,1));
+  assert.equal(single.intro.length,0,'reviews start with unaided recall');
+  for (const ok of [false,true,false,true]) learnAdvance(single,ok);
+  assert.equal(single.items[0].left,1,'another miss resets the streak');
+  learnAdvance(single,true);
+  assert.equal(single.queue.length,0);
+  console.log('vocabulary learning ok');
+}
