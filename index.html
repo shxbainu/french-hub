@@ -3698,9 +3698,9 @@ function Study(print, reading = false) {
     lesson?.focus({ preventScroll: true });
     lesson?.scrollIntoView();
   } }, h('option', { value: '' }, 'Jump to lesson'), list.map((x) => h('option', { value: x.id }, x.id + ' · ' + x.title)));
-  const guideUrl = 'guides/Lesson-guide.pdf?v=balanced';
+  const guideUrl = 'guides/Lesson-guide.pdf?v=examples';
   const printableGuide = () => h('a.reader-pdf', { href:guideUrl, target:'_blank', rel:'noopener',
-    title:'17 illustrated lessons and an answer key on page 16' }, icon('book'), 'Study guide PDF');
+    title:'17 lessons with worked examples and an answer key on page 16' }, icon('book'), 'Study guide PDF');
 
   // The reading view contains only the lesson notes, in SECTIONS order.
   if (reading) return h('div.exam.reader', null,
