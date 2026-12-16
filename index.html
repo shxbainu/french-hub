@@ -1145,6 +1145,21 @@ body.printing .side { display: none; }
 .tricky .exam-jump { width: min(18rem,100%); }
 .tricky .ink-topic + .ink-topic { margin-top: .85em; }
 .tricky .ink-model .ink-fr { text-wrap: pretty; }
+.tricky .forms-panel { overflow-x:auto; padding: .9em; }
+.forms-panel select { font-size: 1em; max-width:100%; padding-block:.35em; }
+.forms-panel th[scope=rowgroup] { color:rgb(var(--gm)); padding-top:.85em; font-size:.95em; }
+.forms-panel th[scope=col] { color:rgb(var(--navy)); font-size:.96em; }
+@container exam (min-width: 54rem) {
+  .tricky #g-IMP .ink-side { width:55%; }
+}
+@container exam (max-width: 54rem) {
+  .tricky #g-IMP .ink-spread { flex-direction:column; }
+  .tricky #g-IMP .ink-side { width:100%; }
+}
+@container exam (max-width: 28rem) {
+  .tricky .forms-panel { padding:.65em .25em; }
+  .forms-panel td { overflow-wrap:anywhere; }
+}
 .tricky .ink-action { margin-top:.55em; min-height:2.6em; color:rgb(var(--gm)); }
 .time-picker { display:flex; align-items:center; gap:1em; }
 .time-picker svg { width:4.2em; flex:none; }
@@ -1469,12 +1484,12 @@ const openPapers = (u) => { store.set('wsUnit', u); store.set('wsCur', (WS.find(
 const PAGES = { home: Home, flashcards: Flashcards, learn: ClassLearn, prepositions: () => ClassLearn(prepDefaults), study: Study, 'easy-to-miss': () => Study(false, 'tricky'), 'study-guide': () => Study(false, true), numbers: Numbers, vocab: Vocab, grammar: Grammar, 'midyear-quiz': MidyearQuiz, sheet: Sheet, endings: Endings, rules: Rules };
 const OLD = { practice: 'grammar', words: 'vocab', guide: 'study' };
 const NAV = [['home', 'Dashboard', 'home'], [null, 'Practise'], ['study', 'Mid-year exam', 'target'], ['sheet', 'Quiz', 'quiz'], ['grammar', 'Grammar', 'pen'], ['numbers', 'Numbers', 'hash'],
-  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['easy-to-miss', 'Tricky grammar', 'bulb'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
+  [null, 'Learn'], ['vocab', 'Vocab', 'book'], ['study-guide', 'Study guide', 'open'], ['easy-to-miss', 'Tricky grammar', 'bulb'], ['endings', 'Endings', 'fork'], ['rules', 'Rules & handouts', 'open']];
 let lessonDeck = null; // Return from lesson vocabulary to the same example and scroll position.
 let current = 'home', keyHandler = null, onPage = true; // onPage: a plain page, not a quiz in progress
 function renderNav() {
   const due = dueWords().length, g = grammarAcc(), l = ADJ.filter((a) => learned(a.id)).length;
-  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'study-guide' ? 'study' : current === 'midyear-quiz' ? 'sheet' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
+  document.getElementById('nav').replaceChildren(...NAV.map(([id, label, ic]) => !id ? h('div.nav-label', null, label) : h('button', { type: 'button', 'aria-current': id === (current === 'midyear-quiz' ? 'sheet' : ['learn','flashcards','prepositions'].includes(current) ? 'vocab' : current) ? 'page' : null, onclick: () => go(id) }, icon(ic), h('span', null, label),
     id === 'vocab' && due ? h('span.badge', { title: due + ' words due for review' }, String(due)) : null,
     id === 'grammar' && g != null ? h('span.meta', null, g + '%') : null)));
   const foot = document.getElementById('side-foot'), key = [l, SYNC(), !!fbUser, authKnown && !fbUser].join('|');
@@ -1486,7 +1501,7 @@ function renderNav() {
 function go(page, view) {
   const lookup = page?.startsWith('flashcards?') && new URLSearchParams(page.split('?')[1]).get('find');
   if (lookup) page = 'flashcards';
-  const topic = page?.match(/^easy-to-miss\/(2A\.1|2B\.2)$/)?.[1];
+  const topic = page?.match(/^easy-to-miss\/(2A\.1|IMP|2B\.1|2B\.2|3B2|Pronouns)$/)?.[1];
   if (topic) page = 'easy-to-miss';
   page = OLD[page] || page;
   if (!PAGES[page]) page = 'home';
@@ -3718,7 +3733,7 @@ function Study(print, reading = false) {
     e.target.selectedIndex = 0;
     lesson?.focus({ preventScroll: true });
     lesson?.scrollIntoView();
-  } }, h('option', { value: '' }, label), list.map((x) => h('option', { value: x.id }, x.id + ' · ' + x.title)));
+  } }, h('option', { value: '' }, label), list.map((x) => h('option', { value: x.id }, (x.code || x.id) + ' · ' + x.title)));
   const guideUrl = 'guides/Lesson-guide.pdf?v=examples';
   const printableGuide = () => h('a.reader-pdf', { href:guideUrl, target:'_blank', rel:'noopener',
     title:'17 lessons with worked examples and an answer key on page 16' }, icon('book'), 'Study guide PDF');
@@ -3753,7 +3768,36 @@ function Study(print, reading = false) {
       update();
       return h('figure.ink-demo',null,h('figcaption.time-picker',null,face,h('label',null,'Choose a time',picker)),readings);
     }
-    // These are contrasts from the class lessons. Omit the regular forms and word banks.
+    function verbDemo() {
+      const verbs = [...new Set(classCards.filter(w => w.sec === '2A.1')
+        .map(w => w.fr.split(' ')[0]).filter(v => v.endsWith('er')))].sort((a,b)=>a.localeCompare(b,'fr'));
+      const picker = h('select',{onchange:draw},verbs.map(v=>h('option',{value:v},v)));
+      picker.value = 'parler';
+      const table = h('table.ink-forms',{'aria-label':'Present tense and imperative','aria-live':'polite'});
+      const [,etre,avoir] = SEC.IMP.table.rows;
+      const group = (title,rows) => h('tbody',null,
+        h('tr',null,h('th',{scope:'rowgroup',colspan:4},title)),
+        rows.map(([who,...forms])=>h('tr',null,h('th',{scope:'row'},who),
+          forms.map(form=>h('td',null,french(form))))));
+      function draw() {
+        const verb = picker.value, stem = verb.slice(0,-2);
+        const forms = ['e','es','e','ons','ez','ent'].map(end => {
+          if (end === 'ons' && stem.endsWith('g')) return stem+'[e]ons';
+          if (end === 'ons' && stem.endsWith('c')) return stem.slice(0,-1)+'[ç]ons';
+          return stem+end;
+        });
+        table.replaceChildren(h('thead',null,h('tr',null,['Person','être','avoir',verb].map(v=>h('th',{scope:'col'},v)))),
+          group('Present · use the subject',[
+            ['je / j’','suis','ai'],['tu','es','as'],['il / elle / on','est','a'],
+            ['nous','sommes','avons'],['vous','êtes','avez'],['ils / elles','sont','ont']
+          ].map((row,i)=>[...row,forms[i]])),
+          group('Imperative · leave out the subject',['tu','nous','vous'].map((who,i)=>
+            [who,etre[i+1]+' !',avoir[i+1]+' !',forms[[0,3,4][i]]+' !'])));
+      }
+      draw();
+      return h('figure.ink-demo.forms-panel',null,
+        h('figcaption',null,h('label',null,'Compare with ',picker)),table);
+    }
     const sections = [
       {
         id:'1B.1', title:'C’est, il est or il y a?',
@@ -3789,6 +3833,32 @@ function Study(print, reading = false) {
           ['After a negative','~Un, une, des~ usually become ~de~ or ~d’~. Compare ~J’ai des amis~ and ~Je n’ai pas [d’]amis.~'],
           ['When the article stays','Keep definite articles and the article after ~être~.',['Je n’aime pas [les] maths.  ·  Ce n’est pas [un] problème.']],
           ['Asking about a person or a thing','Keep the preposition and add ~qui~ for a person or ~quoi~ for a thing.',['[À qui] parles-tu ?  ·  [De quoi] as-tu besoin ?']]
+        ]
+      },
+      {
+        id:'IMP', title:'Present tense & imperative', demo:verbDemo,
+        topics:[
+          ['Être or avoir?', 'Use ~être~ for a description and ~avoir~ for expressions like ~avoir peur~.',
+            ['[Sois] gentil !','Be kind.'],['N’[aie] pas peur !','Don’t be afraid.']],
+          ['Who gets the command?', 'Use the ~tu~ row for one friend, ~nous~ for “let’s” and ~vous~ for a group or a formal command.',
+            ['[Soyons] à l’heure !  ·  [Soyez] à l’heure !','Let’s be on time!  ·  Be on time!']],
+          ['Where does the s go?', 'The ~tu~ command of an -er verb drops the final ~s~. A question keeps it.',
+            ['Tu parle[s] ?  →  [Parle] !','Are you speaking?  →  Speak!']],
+          ['Check the spelling', 'Write ~je suis~ but ~[j’]ai~ and ~[j’]habite~. In the ~nous~ form, keep the soft sound in ~mang[e]ons~ and ~commen[ç]ons~.']
+        ]
+      },
+      {
+        id:'2B.1', title:'Expressions with avoir',
+        demo:()=>h('figure.ink-demo.forms-panel',null,h('figcaption',null,'What avoir expressions mean'),
+          h('table.ink-forms',null,h('tbody',null,SEC['2B.1'].table.rows.map(([fr,en])=>
+            h('tr',null,h('th',{scope:'row'},french(fr)),h('td',null,en)))))),
+        topics:[
+          ['Change avoir to match the person','Keep the rest of the expression together.',
+            ['[J’ai] froid.  ·  [Nous avons] froid.','I’m cold.  ·  We’re cold.']],
+          ['Keep de before what you need','Before a vowel, ~de~ becomes ~d’~.',
+            ['Tu as besoin [d’]aide.','You need help.']],
+          ['Make it a command','Put ~ne … pas~ around the command form of ~avoir~.',
+            ['Vous avez peur.  →  N’[ayez] pas peur !','You’re afraid.  →  Don’t be afraid!']]
         ]
       },
       {
@@ -3828,7 +3898,23 @@ function Study(print, reading = false) {
           ['Which articles combine?','~de + le → [du]~ and ~de + les → [des]~. With ~à~, the same articles give ~[au] lycée~ and ~[aux] élèves~.'],
           ['Devant or avant?','Use ~[devant] l’école~ for a place and ~[avant] le cours~ for a time. ~Devant~ never takes a final ~e~.'],
           ['En or dans?','Use ~[dans] la classe~ for being physically inside. Use ~[en] France~ for the country and ~[en] 30 minutes~ for the time a task takes.'],
-          ['After a preposition','Use a stressed pronoun → ~chez [lui]~, ~avec [eux]~, ~en face [d’eux]~.']
+        ]
+      },
+      {
+        id:'Pronouns', code:'3B2', title:'Stressed pronouns',
+        caption:'After a preposition', models:[],
+        forms:[['Subject','Stressed','Example'],...SEC['3B2'].table.rows.map(([subject,strong],i)=>
+          [subject,subject===strong ? strong : '['+strong+']',
+            ['chez moi','à gauche de toi','sans lui','pour elle','après nous','à côté de vous','en face d’eux','loin d’elles'][i]])],
+        topics:[
+          ['After a preposition','Use the stressed form after words like ~avec~, ~chez~ and ~sans~.',
+            ['Il est chez [lui].','He’s at his place.']],
+          ['Eux or elles?', 'Use ~eux~ for a masculine or mixed group and ~elles~ for an all-female group.',
+            ['avec [eux]  ·  avec [elles]','Both mean “with them”.']],
+          ['Two people together','Use stressed forms to name the people, then ~nous~ for the verb when you’re included.',
+            ['[Lui et moi], nous sommes des amis.','He and I are friends.']],
+          ['For emphasis','Keep the subject in front of the verb.',
+            ['[Moi], j’ai toujours raison.','As for me, I’m always right.']]
         ]
       }
     ];
@@ -3858,7 +3944,7 @@ function Study(print, reading = false) {
     rows.push(checks['3A'].rows[2]);
     const practice = {id:'Review',title:'Repeat mistakes'};
     const lesson = (part, content) => h('article.reader-lesson',{id:'g-' + part.id,tabindex:-1},
-      h('h3',null,h('span',null,part.id),part.title),content);
+      h('h3',null,h('span',null,part.code || part.id),part.title),content);
     return h('div.exam.reader.tricky',null,
       h('header.exam-line',null,h('div',null,h('a.reader-back',{href:'#study-guide'},'← Full study guide'),
         h('h1',null,'Tricky grammar')),
