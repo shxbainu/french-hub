@@ -1015,6 +1015,7 @@ body.printing .side { display: none; }
 .learn-topic {font-weight:700;color:rgb(var(--muted));}
 .learn-topic b {color:rgb(var(--bad));}
 .word-action {flex:none;white-space:nowrap;background:none;border:0;color:rgb(var(--muted));font:600 .91em/1.3 Manrope,sans-serif;cursor:pointer;padding:.5em .25em;min-height:40px;}
+.word-action.try-term {color:rgb(var(--gm));font-weight:750;}
 .word-action:hover,.word-action:focus-visible {color:rgb(var(--navy));text-decoration:underline;}
 .learn-topic .word-action {margin:-.45em 0 -.45em auto;}
 .word-notice:not(:empty) {display:flex;align-items:center;justify-content:space-between;gap:.75em;padding:.25em .75em;background:rgb(var(--surface));border:1px solid rgb(var(--line));border-radius:.55rem;margin:.8em 0;font-size:.96em;overflow-wrap:anywhere;}
@@ -1483,12 +1484,14 @@ function renderNav() {
     h('div.sync', { style: 'margin-top:0.6rem;opacity:0.8' }, SYNC()), accountButtons() || '');
 }
 function go(page, view) {
+  const lookup = page?.startsWith('flashcards?') && new URLSearchParams(page.split('?')[1]).get('find');
+  if (lookup) page = 'flashcards';
   const topic = page?.match(/^easy-to-miss\/(2A\.1|2B\.2)$/)?.[1];
   if (topic) page = 'easy-to-miss';
   page = OLD[page] || page;
   if (!PAGES[page]) page = 'home';
   current = page; keyHandler = null; onPage = !view;
-  if (!topic && location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page);
+  if (!lookup && !topic && location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page);
   renderNav();
   const fromLesson = lessonDeck && !view && page === lessonDeck.page ? lessonDeck : null;
   if (page !== 'flashcards' && page !== 'learn') lessonDeck = null;
@@ -1498,7 +1501,7 @@ function go(page, view) {
     window.scrollTo(0,fromLesson.top);
     return;
   }
-  const el = view || PAGES[page]();
+  const el = view || (lookup ? Flashcards(false,lookup) : PAGES[page]());
   $main.replaceChildren(el);
   fadeUp(el);
   window.scrollTo(0, 0);
@@ -2070,10 +2073,11 @@ const classWords = WORDS.filter(isVocab).map(w => {
   if (extra) return {...w,en:[...new Set([...w.en,...extra])]};
   return w.sec === '1A' && w.topic === 'Classroom phrases' ? {...w,sec:'2A.2'} : w;
 }).map(vocabWord);
-const ALLW_ALL = classWords.concat(ADJ.map((a) => ({ id: a.id, fr: a.group === 'job' ? 'le ' + a.f[0] : a.f[0], en: a.en, sec: a.lesson === '3A1' ? '3A.1' : '3B', topic: GROUPS[a.group], kind: a.group === 'job' ? 'noun' : 'adj' })).map(vocabWord));
+// One list for Learn, Check, lesson counts and the export. The forms drill still uses ADJ.
+const classCards = collectTerms();
 // Words the user removed from the check: P.hidden[id] = { on, t } (synced, newest wins, so Restore works across devices).
 const isHidden = (id) => !!(P.hidden && P.hidden[id] && P.hidden[id].on);
-const allw = () => ALLW_ALL.filter((w) => !isHidden(w.id) && !FEM_DUP.has(w.id));
+const allw = () => classCards.filter(w => !isHidden(w.id));
 const setHidden = (id, on) => {
   const hidden = P.hidden ||= {};
   hidden[id] = { on:on ? 1 : 0, t:Math.max(Date.now(), (hidden[id]?.t || 0) + 1) };
@@ -2099,7 +2103,7 @@ const flat = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/,
 // fr: show French, type the meaning. en: show English, type the French (accents count).
 // Words that share an English prompt ("student" = étudiant / étudiante): any of them counts as right.
 const SAME_EN = {};
-ALLW_ALL.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
+classCards.forEach((x) => (SAME_EN[x.en[0].toLowerCase()] ||= []).push(x.fr));
 const GNAME = { le: 'masculine', la: 'feminine', les: 'plural' };
 // Gender label shown next to every noun (the user asked for it on all). Article-less nouns (days, months, jobs) are masculine.
 const PL_FEM = ['structures', 'infos', 'mathématiques', 'sciences politiques', 'lettres', 'langues étrangères', 'études supérieures'];
@@ -2115,7 +2119,7 @@ const FEM_DUP = new Set();
 {
   const stem = (fr) => fr.replace(ART, '');
   const byEn = {};
-  ALLW_ALL.forEach((x) => (byEn[x.en[0].toLowerCase()] ||= []).push(x));
+  classCards.forEach((x) => (byEn[x.en[0].toLowerCase()] ||= []).push(x));
   Object.values(byEn).forEach((ws) => ws.forEach((f) => {
     const n = nounForms(f.fr); if (!n || n.g !== 'la') return;
     const fb = stem(f.fr);
@@ -2154,7 +2158,7 @@ function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, f
     next: () => { const x = queue.shift(); return x ? (flip ? { ...wordQ(x[0], x[1]), flip: true } : wordQ(x[0], x[1])) : null; },
     summary: (log) => {
       if (pool) pool = pool.filter(w => !isHidden(w.id));
-      const missed = [...new Set(log.filter((r) => !r.ok && !isHidden(r.q.word)).map((r) => r.q.word))].map((id) => ALLW_ALL.find((w) => w.id === id)).filter(Boolean);
+      const missed = [...new Set(log.filter((r) => !r.ok && !isHidden(r.q.word)).map((r) => r.q.word))].map((id) => classCards.find((w) => w.id === id)).filter(Boolean);
       const left = pool ? pool.filter((w) => wstate(w) === 'new').length : 0;
       return h('div.stack', null,
         pool ? h('p.note', null, (pool.length - left) + ' of ' + pool.length + ' words checked in this set' + (left ? ', ' + left + ' to go.' : '. That’s all of them.')) : null,
@@ -2164,7 +2168,7 @@ function VocabRun(words, title, practice, back = () => go('vocab'), pool, dir, f
     } });
 }
 const sbar = (t) => h('div.sbar', { title: t.known + ' known, ' + t.missed + ' missed, ' + t.new + ' not checked' },
-  h('i.k', { style: 'width:' + (t.known / t.all) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / t.all) * 100 + '%' }));
+  h('i.k', { style: 'width:' + (t.known / (t.all || 1)) * 100 + '%' }), h('i.x', { style: 'width:' + (t.missed / (t.all || 1)) * 100 + '%' }));
 // Practice keeps old words fresh too (the user asked): up to 20 missed + known ones to fill 25, shortest right-streak first so shaky ones come back.
 const practiceSet = (pool) => { const missed = shuffle(pool.filter((w) => wstate(w) === 'missed')).slice(0, 20);
   const known = shuffle(pool.filter((w) => wstate(w) === 'known')).sort((a, b) => (P.words[a.id].s || 0) - (P.words[b.id].s || 0)).slice(0, 25 - missed.length);
@@ -2177,6 +2181,11 @@ const startCheck = (ws, n = 20, flip) => { const fresh = shuffle(ws.filter((w) =
 /* The complete reading deck keeps the exam sampler, hidden words and SRS sets independent. */
 function collectTerms() {
   const extra = [
+    // IMG_3866 translates “a thing”. IMG_3862 lists beaucoup without de.
+    ["1B.1", "People and things", [["la chose", "thing"]]],
+    ["2A", "Opinions", [["beaucoup", "a lot", "very much"]]],
+    // IMG_3881 §7g and french-3a-vocab.pdf p. 1 (un enfant unique).
+    ["3A", "Family", [["le grand-parent", "grandparent"], ["unique", "only", "unique"]]],
     ["2A.1", "Questions", [["une question", "question"]]],
     ["1B.2", "Personality adjectives", [
       ["dépendant", "dependent"]
@@ -2226,7 +2235,7 @@ function collectTerms() {
   add({id:'v:travailleur', sec:'3B', fr:'travailleur', en:['hardworking','hard-working'], kind:'adj', topic:'Personality adjectives'});
   for (const [sec,topic,rows] of extra) {
     for (const [fr,...en] of rows) add({id:'v:' + fr, fr, en, sec, topic,
-      kind:['dépendant','crucial','vulgaire'].includes(fr) ? 'adj' :
+      kind:['dépendant','crucial','vulgaire','unique'].includes(fr) ? 'adj' :
         ART.test(fr) ? 'noun' : 'phrase'});
   }
   // Keep the building blocks. Practise spelling changes in Numbers and the guide.
@@ -2238,10 +2247,9 @@ function collectTerms() {
   const lessons = SECTIONS.map((x) => x.id);
   return [...cards.values()].sort((a,b) => lessons.indexOf(a.sec) - lessons.indexOf(b.sec));
 }
-const classCards = collectTerms();
 // Show the translation on its own. Ask for context only when it changes the answer.
 const cardContext = {
-  'Ça va?':'casual', 'Comment ça va?':'casual',
+  'unique':'as in only child', 'Ça va?':'casual', 'Comment ça va?':'casual',
   'Comment vas-tu?':'one friend', 'Comment allez-vous?':'teacher or group',
   'Et toi?':'one friend', 'Et vous?':'teacher or group',
   "Je t'en prie":'one friend', 'Je vous en prie':'teacher or group',
@@ -2399,6 +2407,7 @@ handout('IMG_3808','Articles and plurals',[
   ["l'animal",'un anim[al] → des anim[aux]','an animal → some animals']
 ]);
 handout('IMG_3866','Être',[
+  ['la chose','une [chose]','a thing'],
   ['être','je [suis] · tu [es] · il / elle / on [est] · nous [sommes] · vous [êtes] · ils / elles [sont]','I am · you are · he / she / one is · we are · you are · they are'],
 ]);
 handout('IMG_3870','Professions',[
@@ -2422,6 +2431,7 @@ handout('IMG_3850','Le lycée',[
   ['être reçu','ils sont [reçus] au bac','they pass the bac']
 ]);
 handout('IMG_3862','Les cours',[
+  ['beaucoup','[beaucoup]','A lot. Before a noun, use beaucoup de.'],
   ["l'histoire",'[l’]histoire','History as a school subject. Une histoire means a story.'],
   ['facile|difficile','facile(s) · difficile(s)','easy · difficult'],
   ["le français|parce que|utile",'J’aime bien le français [parce que] c’est utile.','I like French because it’s useful.'],
@@ -2496,6 +2506,7 @@ handout('IMG_3901','Adjectifs possessifs',[
   ['aîné|cadet','un frère [aîné] · un frère [cadet]','an older brother · a younger brother']
 ]);
 handout('IMG_3881','La famille',[
+  ['le grand-parent|les grands-parents','un grand-parent → des grand[s]-parent[s]','one grandparent → several grandparents'],
   ['le voisin|veuf','Le voisin est [veuf]. · La voisine est [veuve].','The neighbor is widowed. Masculine and feminine forms.'],
   ['le demi-frère','un demi-frère → des demi-frère[s]','one half brother → several half brothers'],
   ['le beau-frère','un beau-frère → des beau[x]-frère[s]','one brother-in-law → several brothers-in-law'],
@@ -2513,6 +2524,9 @@ handout('16','Les cheveux',[
   ['châtain','Elle est [châtain]. → Elle a les cheveux [châtains].','She has brown hair.'],
   ['blond','Il a les cheveux [blonds].','He has blond hair.'],
   ['roux','Il a les cheveux [roux].','He has red hair.']
+]);
+handout('18','3B adjectives · 7',[
+  ['paresseux','paress[eux]','The feminine form is paresseuse. Both mean lazy.']
 ]);
 handout('17','Les professions',[
   ['le médecin','C’est [un médecin] intellectuel.','She’s an intellectual doctor.'],
@@ -2608,8 +2622,8 @@ const prepCards = [
 });
 const prepIndex = new Map(prepCards.map(w => [w.id,w]));
 const learnWord = (c,id) => (c.scope === 'prepositions' ? prepIndex : learnIndex).get(id);
-// Include both the original word check and cards unique to Learn (phrases, number patterns).
-const practiceIndex = new Map([...ALLW_ALL,...prepCards,...classCards].map(w=>[w.id,w]));
+// A removed preposition and a removed class card share the same restore control.
+const practiceIndex = new Map([...prepIndex,...learnIndex]);
 function removedWords() {
   return [...practiceIndex.values()].filter(w=>isHidden(w.id)).sort((a,b)=>P.hidden[b.id].t-P.hidden[a.id].t);
 }
@@ -2627,12 +2641,29 @@ function learnId(w,c) {
   return shared;
 }
 const learnCount = n => n + (n === 1 ? ' term' : ' terms');
+function matchesTerm(w,query) {
+  return !query || flat([w.fr,...w.en,...(w.forms || []),cleanExample(verbPatterns.get(w.fr)?.[0] || '')]
+    .join(' ')).replace(/œ/g,'oe').includes(query);
+}
+// Suggestions are for browsing only. Answer checking still requires correct spelling.
+function similarTerm(w,query) {
+  if (query.length < 5 || query.length > 55) return false;
+  return [w.fr,w.fr.replace(ART,''),...w.en,...(w.forms || [])].some(term=>{
+    const name = flat(term).replace(/œ/g,'oe');
+    return Math.abs(name.length-query.length)<=1 && editDist(name,query)===1;
+  });
+}
 function deckPool(scope, query) {
-  const reviewIn = {'3B2':['avec','sans','dans','sous'], '2B.1':['qui','avoir'], '3B1':['soixante']};
+  // Words explicitly taught in more than one lesson share a single ID.
+  const reviewIn = {
+    '2A':['facile','difficile'], '2B.1':['qui','avoir'],
+    '3A':['la femme','la fille',"l'animal"], '3A.1':['bon','mauvais'],
+    '3B':['le professeur'], '3B1':['soixante'], '3B2':['avec','sans','dans','sous']
+  };
   const focused = scope === 'prepositions';
   return (focused ? prepCards : classCards).filter(w => !isHidden(w.id) && (focused || scope === 'all' || (scope === 'verbs' && verbPatterns.has(w.fr)) || scope === w.sec || scope === 'u' + SEC[w.sec].unit ||
     Object.entries(reviewIn).some(([lesson,terms]) => [lesson,'u' + SEC[lesson].unit].includes(scope) && terms.includes(w.fr)))
-    && (!query || flat([w.fr,...w.en,...(w.forms || []),cleanExample(verbPatterns.get(w.fr)?.[0] || '')].join(' ')).replace(/œ/g,'oe').includes(query)));
+    && matchesTerm(w,query));
 }
 function pausedRound(c) {
   const s = store.get(learnKey(c),null);
@@ -2842,6 +2873,7 @@ function showClassPaper(sheet, section) {
 }
 function learnUsage(w) {
   const line = (title,...content) => h('div.learn-use',null,h('b',null,title),h('div',null,...content));
+  if (w.fr === 'unique') return line('3A · Family',h('span',{lang:'fr'},'un enfant ',h('mark',null,'unique')),' — an only child');
   const note = w.prepExample || classExamples.get(w.fr);
   const pattern = verbLine(w);
   if (pattern && !note) return pattern;
@@ -3082,7 +3114,7 @@ function ClassLearn(c = store.get('learnLast',learnDefaults)) {
   return wrap;
 }
 
-function Flashcards(home = false) {
+function Flashcards(home = false, lookup = '') {
   const last = store.get('learnLast',null);
   const resume = learnReturn || (home && last && pausedRound(last) && last.scope === store.get('cardScope',last.scope) ? last : null);
   learnReturn = null;
@@ -3105,7 +3137,11 @@ function Flashcards(home = false) {
   const direction = menu('Direction', [['en','English → French'],['fr','French → English']], 'cardDirection');
   const selection = menu('Mode', [['guided','Learn from scratch'],['mix','Review + new'],['new','Unseen only'],['missed','Missed only'],['all','Shuffle all']], 'cardFocus');
   const search = h('input', {type:'search', placeholder:'Find a term in either language', 'aria-label':'Find a term', oninput:paint});
-  if (resume) search.value = resume.query;
+  if (lookup) {
+    scope.value = 'all';
+    selection.value = 'all';
+    search.value = lookup;
+  } else if (resume) search.value = resume.query;
   const tallyBox = h('div.card-counts', {'aria-live':'polite'}), actions = h('div.row');
   const catalogue = h('div.card-list'), info = h('div.card-info');
   const exportAll = h('a.reader-pdf', {download:'French-1A-3B2.txt', href:'data:text/plain;charset=utf-8,' + encodeURIComponent(quizletRows(classCards))}, icon('book'), 'Quizlet import · ' + classCards.length);
@@ -3117,7 +3153,7 @@ function Flashcards(home = false) {
     const byState = (name) => pool.filter((w) => state(w) === name);
     const missed = byState('missed'), fresh = byState('new'), known = byState('known');
     const target = selection.value;
-    const selected = ['guided','mix','all'].includes(target) ? pool : byState(target);
+    const selected = target === 'new' ? fresh : target === 'missed' ? missed : pool;
     const stats = {known:known.length,missed:missed.length,new:fresh.length,all:pool.length};
     const counts = [[pool.length,'in set'], [fresh.length,'unseen'],[missed.length,'missed'],[known.length,'known']];
     tallyBox.replaceChildren(...counts.map(([n,label]) => h('span', null, h('b', null,String(n)), ' ' + label)), ...(pool.length ? [sbar(stats)] : []));
@@ -3152,7 +3188,8 @@ function Flashcards(home = false) {
     if (drills.length) {
       if (home) actions.append(h('details',null,h('summary',{style:'cursor:pointer'},'Flip or type cards'),h('div.row',null,drills)));
       else actions.append(...drills);
-    } else if (!launch) actions.append(h('p',null,pool.length ? 'No matching terms. Choose Learn from scratch.' : 'No matches in this lesson.'));
+    } else if (!launch) actions.append(h('p',null,pool.length ?
+      'No ' + (target === 'missed' ? 'missed' : 'unseen') + ' words in this set.' : 'No matches in this lesson.'));
     info.textContent = target === 'guided' && pool.length ?
       (pausedRound(config) ? 'Continue where you stopped.' : !plan.batch.length ?
         'You’ve seen every term. Learn again or choose Review + new for scheduled reviews.' :
@@ -3176,17 +3213,38 @@ function Flashcards(home = false) {
       return h('article',null,h('span.card-code',{title:SEC[w.sec].title},w.sec),
         h('div',null,h('b',{lang:'fr'},w.fr),gEl(cardGender(w)),h('div',null,cardDefinition(w),verbLine(w)),
           w.forms ? h('small',{lang:'fr'},[...new Set(w.forms)].join(' · ')) : null),
-        h('div.card-tools',null,!hidden && h('span.card-state.'+state(w),null,state(w)==='new'?'unseen':state(w)),button));
+        h('div.card-tools',null,!hidden && h('span.card-state.'+state(w),null,state(w)==='new'?'unseen':state(w)),
+          query && !hidden && h('button.word-action.try-term',{type:'button','aria-label':'Practise ' + w.fr,
+            onclick:()=>round(false,[w])},'Practise'),button));
     };
-    const gone = removedWords();
+    // Browse all matches even when the practice queue is set to Missed or Unseen.
+    // Do not add known, out-of-lesson or removed words to that queue.
+    const gone = removedWords().filter(w=>matchesTerm(w,query));
     removed.hidden = !gone.length;
     if (removed.hidden) removed.open = false;
+    else if (event && query) removed.open = true;
     removed.replaceChildren(h('summary',null,'Words you removed · ' + gone.length),
       h('p.note',null,'Removed from both directions of practice. Your scores and the full export stay intact.'),
       h('div.card-list',null,gone.map(w=>row(w,true))));
+    let results = query ? pool : selected;
+    let message = '';
+    if (query) {
+      if (pool.length !== selected.length) {
+        message = 'Showing all matches. Only ' + (target === 'missed' ? 'missed' : 'unseen') + ' cards enter this round.';
+      }
+      if (!pool.length) {
+        results = allw().filter(w=>matchesTerm(w,query));
+        if (results.length) message = 'Found in other lessons';
+        else if (!gone.length) {
+          results = allw().filter(w=>similarTerm(w,query));
+          message = results.length ? 'Similar spellings' : 'No matching words in the deck.';
+        }
+      }
+    }
     const list = () => {
-      catalogue.replaceChildren(...selected.slice(0,limit).map(w=>row(w,false)));
-      if (selected.length>limit) catalogue.append(h('button.linkbtn',{type:'button',onclick:()=>{limit+=20;list();}},'Show more terms ↓'));
+      catalogue.replaceChildren(...results.slice(0,limit).map(w=>row(w,false)));
+      if (message) catalogue.prepend(h('p.note',{role:'status'},message));
+      if (results.length>limit) catalogue.append(h('button.linkbtn',{type:'button',onclick:()=>{limit+=20;list();}},'Show more terms ↓'));
     };
     list();
   }
@@ -3204,13 +3262,12 @@ function Flashcards(home = false) {
 }
 function CheckTab() {
   let scope = store.get('vscope', 'all');
-  const lessons = SECTIONS.filter(x => allw().some(w => w.sec === x.id));
+  const lessons = SECTIONS.filter(x => deckPool(x.id).length);
   if (scope !== 'all' && !lessons.some(x => x.id === scope)) scope = 'all';
-  const inScope = () => allw().filter((w) => scope === 'all' || w.sec === scope);
-  const ws = inScope(), t = tally(ws), missed = ws.filter((w) => wstate(w) === 'missed');
+  const ws = deckPool(scope), t = tally(ws), missed = ws.filter((w) => wstate(w) === 'missed');
   const sel = h('select', { onchange: (e) => { store.set('vscope', e.target.value); store.set('vtab', 'check'); go('vocab'); } },
     h('option', { value: 'all', selected: scope === 'all' }, 'The whole year (' + allw().length + ' words)'),
-    lessons.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + allw().filter((w) => w.sec === x.id).length + ')')));
+    lessons.map((x) => h('option', { value: x.id, selected: scope === x.id }, x.id + ' · ' + x.title + ' (' + deckPool(x.id).length + ')')));
   const num = (v, label, cls) => h('div.vnum', null, h('b.' + cls, null, String(v)), h('span', null, label));
   const gone = removedWords();
   const removed = gone.length ? h('section.panel', null, h('details.vsec', null,
@@ -3224,13 +3281,13 @@ function CheckTab() {
       h('p.note', { style: 'margin:0.4rem 0 0' }, h('b', null, 'Quick check: '), 'see the English, say the French in your head, Space to see it, then → knew it or ← didn’t. A few seconds a word: use it to find what you don’t know. Then type the missed ones in “Practise”, that’s where you learn them.'),
       h('div.vnums', null, num(t.known, 'known', 'k'), num(t.missed, 'missed', 'x'), num(t.new, 'not checked yet', 'n'), h('div.grow', null, sbar(t))),
       h('div.row', { style: 'margin-top:1.1rem' },
-        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws, 40, true) }, (t.new ? 'Quick check: next ' + Math.min(40, t.new) : 'Quick re-check 40') + ' words', icon('arrow')),
-        h('button.btn', { type: 'button', onclick: () => startCheck(ws) }, 'Type them (20)'),
+        h('button.btn.primary', { type: 'button', onclick: () => startCheck(ws, 40, true) }, (t.new ? 'Quick check · ' : 'Re-check · ') + learnCount(Math.min(40,t.new || ws.length)), icon('arrow')),
+        h('button.btn', { type: 'button', onclick: () => startCheck(ws) }, 'Type ' + learnCount(Math.min(20,t.new || ws.length))),
         missed.length ? h('button.btn', { type: 'button', onclick: () => go('vocab', VocabRun(practiceSet(ws), 'Practise: missed + old words', true)) }, 'Practise the ' + missed.length + ' you missed + old ones') : null)),
     h('section.panel', null, h('h2', null, 'Your vocab map'),
       h('p.note', { style: 'margin:-0.3rem 0 0.6rem' }, 'Green: known. Red: missed. Grey: not checked yet. Open a section to see the words you missed.'),
       SECTIONS.map((x) => {
-        const sw = allw().filter((w) => w.sec === x.id);
+        const sw = deckPool(x.id);
         if (!sw.length) return null;
         const st = tally(sw), miss = sw.filter((w) => wstate(w) === 'missed');
         return h('details.vsec', null,

@@ -240,7 +240,7 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
 {
   const html = require('fs').readFileSync(require.resolve('./index.html'),'utf8');
   const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-  const code = slice('const handoutGlosses =','const ALLW_ALL =') + slice('const flat =','// fr: show French') +
+  const code = slice('const handoutGlosses =','// Words the user removed') + slice('const flat =','// fr: show French') +
     slice('const GNAME =','const gEl =') + slice('function articleSlip','function wordQ') + slice('function collectTerms()', '/* ---------- Learn a few');
   const ctx = {...FR, window: { FR }};
   require('vm').runInNewContext(code + '\nthis.cards = classCards; this.examples = classExamples; this.rows = quizletRows(classCards);',ctx);
@@ -279,7 +279,41 @@ console.log('mid-year ok', FR.WORDS.length, 'words');
   // The lesson filter, Learn and the export reuse the existing ID and answer.
   ctx.SEC = Object.fromEntries(FR.SECTIONS.map(s=>[s.id,s]));
   ctx.isHidden = () => false;
-  require('vm').runInNewContext(slice('function deckPool(', 'function pausedRound('),ctx);
+  require('vm').runInNewContext(slice('function matchesTerm(', 'function pausedRound('),ctx);
+  // Check lesson coverage from the notes, independently of the list of cards.
+  const targets = {
+    '1A':['Bonjour','Comment allez-vous?','enchanté','ici','là','là-bas'],
+    '1A.2':['la télévision', "l'objet",'soixante'],
+    '1B':['le bureau','la personne',"l'étudiant","l'ami","l'acteur",'le chanteur',"l'animal"],
+    '1B.1':['être','la chose','le problème'],
+    '1B.2':'agréable amical amusant désagréable égoïste élégant impatient impoli indépendant intelligent intéressant occupé optimiste patient pessimiste poli réservé sincère sympathique sympa allemand anglais chinois coréen cubain espagnol indien italien irlandais japonais martiniquais mexicain polonais portugais québécois russe'.split(' '),
+    '2A':['la note','le devoir','le cours','la cantine','facile','difficile','utile','inutile','beaucoup','beaucoup de','le bac','la seconde','la première','la terminale'],
+    '2A.1':['aimer mieux',...'parler adorer aimer arriver chercher commencer dessiner détester donner étudier habiter manger oublier partager penser regarder rencontrer retrouver travailler voyager'.split(' ')],
+    '2A.2':['oui','non','mais non','bien sûr','peut-être','moi non plus','toi non plus','pas du tout','comment','pourquoi','quand','où','qui'],
+    '2B':['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche','le matin','midi',"l'après-midi",'le soir','la soirée','la matinée','le lendemain','le mois','la semaine'],
+    '2B.1':['avoir besoin de','avoir peur de','avoir envie de','avoir honte de','avoir chaud','avoir froid','avoir sommeil','avoir faim','avoir soif','avoir raison','avoir tort','avoir de la chance','bien','bon','mal','mauvais'],
+    '2B.2':["l'heure",'minuit','pile','presque','vers','tard','tôt','en retard','en avance'],
+    '3A':['la famille','la femme','la fille','le grand-parent','les grands-parents','le petit-enfant','unique','le beau-frère','la demi-sœur','le voisin','célibataire','veuf','aîné','cadet'],
+    '3A.1':'bleu blond brun châtain court jeune joli laid marron noir petit raide vert roux beau nouveau bon mauvais fier gros heureux malheureux curieux nerveux intellectuel long naïf vieux grand'.split(' '),
+    // Sheet 18 including the easily overlooked extras under lines 4, 6, 7, 8 and 11.
+    '3B':[...'gentil cruel génial sportif actif doux pénible modeste faible antipathique rapide drôle triste courageux ennuyeux jaloux paresseux inquiet secret fou favori méchant fort prêt fatigué'.split(' '),
+      "l'architecte",'le dentiste',"l'artiste",'le journaliste',"l'athlète","l'avocat",'le musicien','le coiffeur',"l'ingénieur",'le travailleur',"l'homme d'affaires","la femme d'affaires",'le médecin','travailleur'],
+    '3B1':['plus','moins','fois','divisé par','font','soixante','soixante-dix','quatre-vingts','quatre-vingt-dix','cent','mille','un million'],
+    '3B2':Array.from(preps,w=>w.fr).filter(fr=>fr!=='en')
+  };
+  for (const [lesson,terms] of Object.entries(targets)) {
+    const list = new Set(ctx.deckPool(lesson).map(w=>w.fr));
+    for (const term of terms) assert.ok(list.has(term),lesson+' missing '+term);
+  }
+  const lazy = cards.get('paresseux');
+  assert.equal(lazy.id,'paresseux');
+  assert.equal(ctx.examples.get(lazy.fr).id,'18');
+  assert.equal(exported.get(lazy.fr),'lazy');
+  require('vm').runInNewContext(slice('function editDist(', 'const closest ='),ctx);
+  assert.ok(ctx.similarTerm(lazy,'parasseux'));
+  assert.ok(!check(ctx.cardQuestion(lazy,false,false),'parasseux').ok);
+  for (const query of ['lazy','paresseux','paresseuse','paresseuses'])
+    assert.deepEqual(Array.from(ctx.deckPool('all',query),w=>w.id),[lazy.id]);
   const verbs = ctx.deckPool('verbs','');
   assert.equal(verbs.length,29);
   for (const w of verbs) {
