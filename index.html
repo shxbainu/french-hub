@@ -1137,6 +1137,13 @@ body.printing .side { display: none; }
 
 /* The focused lesson uses the same examples and typography as the full reader. */
 .tricky .reader-lesson:first-child { border-top: 0; }
+.translation summary { cursor:pointer; font-weight:700; color:rgb(var(--navy)); padding:.5em 0; }
+.translation h4 { margin:1.25em 0 .4em; color:rgb(var(--good)); }
+.translation p { max-width:68ch; margin:.4em 0; }
+.translation .read-pair { display:flex; gap:1.6em; max-width:112ch; padding:.35em 0; border-bottom:1px solid rgb(var(--line)); }
+.translation .read-pair p { flex:1; }
+.translation .read-pair .ink-fr { font:1.12em/1.5 Georgia,serif; color:rgb(var(--navy)); }
+@container exam (max-width:44rem) { .translation .read-pair { display:block; } }
 .tricky .reader-lesson { scroll-margin-top: 1rem; }
 .tricky .ink-proof { margin: 0; min-width: 0; width: 46%; }
 .tricky .proof-pair { flex-direction: column; align-items: flex-start; }
@@ -1501,7 +1508,7 @@ function renderNav() {
 function go(page, view) {
   const lookup = page?.startsWith('flashcards?') && new URLSearchParams(page.split('?')[1]).get('find');
   if (lookup) page = 'flashcards';
-  const topic = page?.match(/^easy-to-miss\/(2A\.1|IMP|2B\.1|2B\.2|3B2|Pronouns)$/)?.[1];
+  const topic = page?.match(/^easy-to-miss\/(2A\.1|2A\.2|Replies|IMP|2B\.1|2B\.2|3B2|Pronouns|Lycee)$/)?.[1];
   if (topic) page = 'easy-to-miss';
   page = OLD[page] || page;
   if (!PAGES[page]) page = 'home';
@@ -1522,6 +1529,7 @@ function go(page, view) {
   window.scrollTo(0, 0);
   if (topic) requestAnimationFrame(() => {
     const target = document.getElementById('g-' + topic);
+    if (target) target.querySelectorAll('details.translation').forEach(d=>d.open=true);
     target?.focus({preventScroll:true});
     target?.scrollIntoView();
   });
@@ -3716,6 +3724,7 @@ function Study(print, reading = false) {
         h('div', null, label.trim() ? h('small', null, label) : null, french(fr),
           gloss ? h('span.ink-gloss', { lang: art && art !== 'clock' && art !== 'desk' ? 'fr' : 'en' }, gloss) : null))));
     const side = h('div.ink-side', null, figure, check?.terms && wordBank(id, check.terms),
+      reading === 'tricky' && id === '3B2' && h('a.ink-action',{href:'#prepositions'},'Practise prepositions',icon('arrow')),
       sheet.practice && h('button.ink-action',{type:'button',onclick:()=>{
         store.set('midyearSet',sheet.practice);
         location.hash = 'midyear-quiz';
@@ -3731,6 +3740,7 @@ function Study(print, reading = false) {
   const jumpTo = (list, label = 'Jump to lesson') => h('select.exam-jump', { 'aria-label': label, onchange: (e) => {
     const lesson = document.getElementById('g-' + e.target.value);
     e.target.selectedIndex = 0;
+    if (lesson) lesson.querySelectorAll('details.translation').forEach(d=>d.open=true);
     lesson?.focus({ preventScroll: true });
     lesson?.scrollIntoView();
   } }, h('option', { value: '' }, label), list.map((x) => h('option', { value: x.id }, (x.code || x.id) + ' · ' + x.title)));
@@ -3815,24 +3825,45 @@ function Study(print, reading = false) {
         models:[
           ['Listen to the teacher','J’écoute [le] professeur.','Écouter takes the person directly.'],
           ['Speak to the teacher','Je parle [au] professeur.','à + le → au'],
-          ['Need the teacher','J’ai besoin [du] professeur.','de + le → du']
+          ['Need the teacher','J’ai besoin [du] professeur.','de + le → du'],
+          ['Explain, give or ask','J’explique la règle [aux] élèves.','Expliquer, donner and poser une question put à before the recipient.']
         ],
         topics:[
           ['No preposition before the object','Skip ~pour~ after ~chercher~, ~à~ after ~écouter~ or ~regarder~, and ~avec~ after ~rencontrer~ or ~retrouver~.',['Je cherche [mon stylo].  ·  Je retrouve [mes amis].']],
           ['À before the person or event','Use ~parler [à]~ or ~téléphoner [à]~ with a person, ~assister [à]~ with a class and ~échouer [à]~ with an exam.',['J’assiste [au] cours.  ·  Je téléphone [aux] élèves.']],
           ['De after four avoir expressions','~Avoir besoin, envie, peur~ and ~honte~ take ~de~ before the object or action.',['J’ai besoin [d’]un stylo.  ·  J’ai peur [des] chiens.']],
-          ['A second verb','~Aimer, adorer, détester~ and ~aimer mieux~ go straight to the infinitive. Compare ~commencer [à]~ and ~oublier [de]~.',['J’aime étudier.  ·  Je commence [à] étudier.  ·  J’oublie [d’]étudier.']]
+          ['To someone or about someone?',['Je parle [à] Léa.  ·  Je parle [de] Léa.','I talk to Léa.  ·  I talk about Léa.']],
+          ['A second verb','~Aimer, adorer, détester~ and ~aimer mieux~ go straight to the infinitive. Learn ~commencer [à]~, ~oublier [de]~ and ~essayer [de]~ as pairs.',['J’aime étudier.  ·  Je commence [à] étudier.  ·  J’essaie [d’]étudier.']]
         ],
         notes:[['tip','Ask someone for something','~Je demande un crayon [à] Paul.~ The pencil goes right after ~demander~. Skip ~pour~ and put ~à~ before the person.']]
       },
       {
-        id:'2A.2', title:'When do you need de?',
+        id:'2A.2', title:'De, d’ and qu’ in sentences and questions',
         caption:'A question keeps the preposition',
-        models:[['You need a pen.','Tu as besoin [d’]un stylo.'],['What do you need?','[De quoi] as-tu besoin ?']],
+        models:[
+          ['You need a book','Tu as besoin [d’]un livre.','Avoir besoin de supplies de.'],
+          ['Which book do you need?','[De quel] livre as-tu besoin ?','Keep de in the question.'],
+          ['She has no calculator','Elle n’a pas [de] calculatrice.','Here de comes from the negative.'],
+          ['What doesn’t she have?','[Qu’]est-ce qu’elle n’a pas ?','Avoir takes a direct object. The question needs no de.']
+        ],
         topics:[
+          ['One link for each verb',['N’aie pas peur [de] téléphoner [aux] professeurs !','Don’t be afraid to call the teachers.'],'~Avoir peur de~ leads into the infinitive. Then ~téléphoner à~ gives ~à + les → aux~.'],
+          ['Before another action','Keep the infinitive after ~avant de~, ~sans~ and ~pour~.',['Pense avant [de parler].  ·  Je pars [sans manger].  ·  Je viens [pour étudier].']],
+          ['When the e drops','Shorten ~de~ and ~que~ before a vowel or silent h. ~Qui~ and ~quel~ keep their spelling.',['J’ai besoin [d’]aide.  ·  Je pense [qu’]il arrive.  ·  parce [qu’]elle parle']],
           ['After a negative','~Un, une, des~ usually become ~de~ or ~d’~. Compare ~J’ai des amis~ and ~Je n’ai pas [d’]amis.~'],
           ['When the article stays','Keep definite articles and the article after ~être~.',['Je n’aime pas [les] maths.  ·  Ce n’est pas [un] problème.']],
           ['Asking about a person or a thing','Keep the preposition and add ~qui~ for a person or ~quoi~ for a thing.',['[À qui] parles-tu ?  ·  [De quoi] as-tu besoin ?']]
+        ]
+      },
+      {
+        id:'Replies', code:'2A.2', title:'How to answer a negative question',
+        caption:'Tu n’aimes pas les maths ?',
+        models:[['You disagree','[Si], j’aime les maths !','Yes, I do!'],['You agree','[Non], je n’aime pas les maths.','No, I don’t.'],['A positive question','Tu aimes les maths ?  →  [Oui] !','Do you like math? Yes!']],
+        topics:[
+          ['Same here',['J’aime le français.  →  [Moi aussi].','Me too.'],['Je n’aime pas les maths.  →  [Moi non plus].','Me neither. Toi non plus ? asks “You don’t either?”']],
+          ['Different opinion',['J’aime les maths.  →  [Moi, non].','I like math.  ·  I don’t.'],['Je n’aime pas les maths.  →  [Moi, si] !','I don’t like math.  ·  I do!']],
+          ['How strongly?','~Mais non !~ is a firm “No way!” or “Of course not!” Use ~Pas du tout !~ for “Not at all!”',['[Bien sûr] !  ·  [Peut-être].','Of course!  ·  Maybe.']],
+          ['Check for agreement',['Tu viens, [n’est-ce pas] ?  ·  On commence, [d’accord] ?','You’re coming, right?  ·  Let’s start, okay?']]
         ]
       },
       {
@@ -3891,12 +3922,15 @@ function Study(print, reading = false) {
         ]
       },
       {
-        id:'3B2', title:'Place words and contractions',
+        id:'3B2', title:'Prepositions of place, time and direction',
         caption:'Keep the de in the expression',
-        models:[['près de + le lycée','près [du] lycée'],['à côté de + les fenêtres','à côté [des] fenêtres'],['No contraction with la or l’','près [de la] maison  ·  près [de l’]école']],
+        models:[['près de + le lycée','près [du] lycée'],['à côté de + les fenêtres','à côté [des] fenêtres'],['No contraction with la or l’','près [de la] maison  ·  près [de l’]école'],['Before a stressed pronoun','en face [d’eux]  ·  loin [d’elles]','De loses e before a vowel.']],
         topics:[
+          ['Movement and people',['Je passe [par] la porte.  ·  Je rentre [chez] moi.','I go through the door.  ·  I go home.'],['[avec] lui  ·  [sans] toi  ·  [pour] elle','with him  ·  without you  ·  for her']],
+          ['Find the opposite',['[sur] la table ↔ [sous] la table  ·  [devant] ↔ [derrière]','on ↔ under  ·  in front of ↔ behind'],['[près de] ↔ [loin de]  ·  [à gauche de] ↔ [à droite de]','near ↔ far from  ·  left of ↔ right of']],
+          ['Side by side or facing?',['[à côté de] lui  ·  [en face de] lui  ·  [entre] lui et moi','next to him  ·  across from him  ·  between him and me']],
           ['Which articles combine?','~de + le → [du]~ and ~de + les → [des]~. With ~à~, the same articles give ~[au] lycée~ and ~[aux] élèves~.'],
-          ['Devant or avant?','Use ~[devant] l’école~ for a place and ~[avant] le cours~ for a time. ~Devant~ never takes a final ~e~.'],
+          ['Devant or avant?','Use ~[devant] l’école~ for a place and ~[avant] le cours~ or ~[après] le cours~ for time. ~Devant~ never takes a final ~e~.'],
           ['En or dans?','Use ~[dans] la classe~ for being physically inside. Use ~[en] France~ for the country and ~[en] 30 minutes~ for the time a task takes.'],
         ]
       },
@@ -3942,15 +3976,45 @@ function Study(print, reading = false) {
     const top = review.sort((a,b) => misses(b) - misses(a)).slice(0,3);
     const rows = top.map(([,,,id,i]) => checks[id].rows[i]);
     rows.push(checks['3A'].rows[2]);
+    const readingPart = {id:'Lycee',code:'Text',title:'Le lycée · Full translation'};
+    const passage = [
+        ["Three school years", ["Quelle est l’expérience d’être étudiant en France ?", "What is it like to be a student in France?"],
+          ["À la fin du collège, les étudiants français commencent trois années de lycée.", "At the end of middle school, French students begin three years of high school."],
+          ["Ils commencent avec [la seconde] (10ᵗʰ grade), puis ils passent en [première] (11ᵗʰ grade) et finalement ils ont [la terminale] (12ᵗʰ grade).", "They start with seconde (10th grade), then move up to première (11th grade) and finally reach terminale (12th grade)."]],
+        ["The school day", ["L’expérience du lycée en France est très différente de l’expérience des étudiants américains.", "The high school experience in France is very different from that of American students."],
+          ["Par exemple, les jours d’école sont plus longs (8:00 à 5:00), [sauf le mercredi] parce que le jour finit à 12:00.", "For example, school days are longer (8 a.m. to 5 p.m.), except on Wednesdays, when the day ends at noon."],
+          ["Les lycées en France n’ont pas de sport mais les étudiants qui désirent jouer à un sport organisé vont à l’extérieur de l’école.", "French high schools don’t offer sports, but students who want to play an organized sport do so outside school."],
+          ["C’est la même chose pour l’art et la musique…", "The same goes for art and music."]],
+        ["Grades and specializations", ["Les notes sont de 0 à 20 et ne sont pas des A, B, C, ou D.", "Grades run from 0 to 20 instead of using the letters A, B, C or D."],
+          ["C’est très difficile [d’avoir] 16/20 dans les cours.", "It’s very difficult to get 16 out of 20 in your classes."],
+          ["Une autre différence majeure est que les étudiants français ont une spécialisation à la fin de la classe de seconde.", "Another major difference is that French students choose a specialization at the end of 10th grade."],
+          ["Ils ont la possibilité de se concentrer en maths et sciences (Série S), en série littérature (Série L), en série économie (B)… etc.", "They can focus on math and science (track S), literature (track L), economics (track B), and so on."]],
+        ["Why the choice matters", ["La sélection a une grande importance par rapport aux études supérieures.", "This choice is very important for higher education."],
+          ["Par exemple, un étudiant qui a une spécialisation en lettres ne peut pas être docteur ou ingénieur.", "For example, a student who specializes in the humanities cannot become a doctor or an engineer."]],
+        ["The final exam", ["À la fin de l’année terminale, les étudiants [passent] le baccalauréat ou le bac.", "At the end of their final year, students take the baccalaureate exam, or the bac."],
+          ["S’ils [sont reçus] au bac avec une note minimum de 10/20, ils peuvent aller à l’université.", "If they pass the bac with a minimum score of 10 out of 20, they can go to university."],
+          ["S’ils ne sont pas reçus, ils répètent l’année de terminale et essayent [d’être reçus] l’année suivante.", "If they don’t pass, they repeat their final year and try to pass the following year."]],
+        ["Questions", ["Donnez quatre différences entre l’éducation française et votre éducation.", "Give four differences between French education and your own education."],
+          ["Quelle éducation aimez-vous mieux ? Pourquoi ?", "Which education system do you prefer? Why?"]]
+    ];
+    const translation = h('details.translation',null,
+      h('summary',null,'Read the French and English side by side'),
+      h('p',null,'The passage describes an older school system. Answer the questions using the text.'),
+      passage.map(([heading,...lines])=>h('section',null,h('h4',null,heading),
+        lines.map(([fr,en])=>h('div.read-pair',null,h('p',{lang:'fr'},french(fr)),h('p',null,en))))),
+      h('h4',null,'Sample answers · adapt to your school'),
+      h('p',{lang:'fr'},'1. En France, le lycée dure trois ans. Chez nous, il dure quatre ans. Nos cours finissent plus tôt. En France, les notes sont sur vingt. Chez nous, nous avons des lettres. Les élèves français font du sport en dehors du lycée. Nous faisons du sport au lycée.'),
+      h('p',{lang:'fr'},'2. J’aime mieux le système américain parce que les cours finissent plus tôt et que je peux faire du sport au lycée.'));
     const practice = {id:'Review',title:'Repeat mistakes'};
     const lesson = (part, content) => h('article.reader-lesson',{id:'g-' + part.id,tabindex:-1},
       h('h3',null,h('span',null,part.code || part.id),part.title),content);
     return h('div.exam.reader.tricky',null,
       h('header.exam-line',null,h('div',null,h('a.reader-back',{href:'#study-guide'},'← Full study guide'),
         h('h1',null,'Tricky grammar')),
-        h('div.reader-tools',null,examLink(),jumpTo([...sections,practice], 'Jump to a topic'))),
+        h('div.reader-tools',null,examLink(),h('a.reader-pdf',{href:'guides/French-exam-review.pdf',target:'_blank',rel:'noopener'},icon('book'),'Review PDF · 6 pages'),jumpTo([...sections,readingPart,practice], 'Jump to a topic'))),
       h('section.reader-unit',{'aria-label':'Grammar contrasts'},
         sections.map(part => lesson(part,lessonContent(part.id,part))),
+        lesson(readingPart,translation),
         lesson(practice,h('div.sg-glance',null,h('div.ink-spread',null,
           proofLesson('repeat mistakes',rows,text),topicBody(top.map(([,title,rule])=>[title,rule])))))),
       h('button.linkbtn',{type:'button',onclick:()=>window.scrollTo(0,0)},'↑ Back to top'));
